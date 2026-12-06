@@ -205,12 +205,18 @@ describe('long jumps and chains', () => {
   });
 
   it('Review focus: a stack near the edge may continue from a transient square or stop and be returned', () => {
-    const pieces = { c3: 'kk', b2: 'P', b1: 'N' };
-    const list = jumps(pieces, 'c3');
+    const pieces = { b4: 'kk', a3: 'P', a1: 'N' };
+    const list = jumps(pieces, 'b4');
     expect(hasJump(list, 1, [2])).toBe(true);
-    const t = traceJump(state(pieces).board, jump('c3', 1, [2]));
-    expect(t.end).toBe('returned');
-    expect(names([t.finalSq!])).toEqual(['b2']);
+    expect(hasJump(list, 1, [2, 3])).toBe(true);
+    expect(hasJump(list, 2, [2])).toBe(true);
+    const stop = traceJump(state(pieces).board, jump('b4', 1, [2]));
+    expect(stop.end).toBe('returned');
+    expect(names([stop.finalSq!])).toEqual(['a3']);
+    const on = traceJump(state(pieces).board, jump('b4', 1, [2, 3]));
+    expect(on.end).toBe('returned');
+    expect(names([on.finalSq!])).toEqual(['a1']);
+    expect(names(on.captured)).toEqual(['a1', 'a3']);
   });
 });
 
