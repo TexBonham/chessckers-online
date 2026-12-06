@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Repo: `TexBonham/chesskers-online` (public). Site served at `https://texbonham.github.io/chesskers-online/` → Vite `base: '/chesskers-online/'`.
+- Repo: `TexBonham/chessckers-online` (public). Site served at `https://texbonham.github.io/chessckers-online/` → Vite `base: '/chessckers-online/'`.
 - The engine imports nothing from DOM or Firebase. The UI never decides a rule; it only offers what `legalMoves` returns.
 - Engine refuses illegal input (throws `IllegalMoveError`); it never repairs.
 - Every ruling in spec §9 (Q1–Q41) has at least one engine test (or, for Q33–Q41, a UI/net test) naming the Q in the test title, e.g. `it('Q16: a stack's suicide capture kills the whole stack')`.
@@ -42,7 +42,7 @@
 - Move: the spec into `docs/superpowers/specs/`
 
 - [ ] **Step 1:** `npm init`; dev deps `typescript vite vitest jsdom`; dep `firebase`. Scripts: `dev`, `build` (`tsc --noEmit && vite build`), `test` (`vitest run`), `preview`.
-- [ ] **Step 2:** `vite.config.ts` with `base: '/chesskers-online/'`; `vitest.config.ts` with `environment: 'node'` (UI tests opt into `jsdom` per file).
+- [ ] **Step 2:** `vite.config.ts` with `base: '/chessckers-online/'`; `vitest.config.ts` with `environment: 'node'` (UI tests opt into `jsdom` per file).
 - [ ] **Step 3:** Smoke test `tests/smoke.test.ts`: `expect(1 + 1).toBe(2)`; run `npm test` → PASS; `npm run build` → `dist/index.html` exists.
 - [ ] **Step 4:** `deploy.yml`: on push to `main` and `workflow_dispatch`; jobs `test` (checkout, setup-node 22, `npm ci`, `npm test`, `npm run build`, `actions/upload-pages-artifact` path `dist`) then `deploy` (`actions/deploy-pages`, permissions `pages: write`, `id-token: write`, environment `github-pages`).
 - [ ] **Step 5:** Commit `chore: scaffold vite + vitest + pages deploy`.
