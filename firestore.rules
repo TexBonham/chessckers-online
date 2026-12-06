@@ -1,0 +1,147 @@
+rules_version = '2';
+
+// Clients are trusted to follow the game rules (spec §5.4). These rules enforce who may
+// change what: seats, turn order, the move log, and results being final.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function seatUid(d, side) {
+      return d.seats[side] == null ? null : d.seats[side].uid;
+    }
+
+    function holds(d, side) {
+      return seatUid(d, side) == request.auth.uid;
+    }
+
+    function bothMine(d) {
+      return holds(d, 'chess') && holds(d, 'checkers');
+    }
+
+    function seated(d) {
+      return holds(d, 'chess') || holds(d, 'checkers');
+    }
+
+    function seatShapeOk(s) {
+      return s == null || (s.keys().hasOnly(['uid', 'name']) && s.uid is string && s.name is string && s.name.size() <= 40);
+    }
+
+    function other(side) {
+      return side == 'chess' ? 'checkers' : 'chess';
+    }
+
+    match /games/{gameId} {
+      function gamePath() {
+        return /databases/$(database)/documents/games/$(gameId);
+      }
+
+      function movePath(n) {
+        return /databases/$(database)/documents/games/$(gameId)/moves/$(string(n));
+      }
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function statusMatchesResult(d) {
+        return (d.result == null && d.status == 'active') || (d.result != null && d.status == 'finished');
+      }
+
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['status', 'createdBy', 'createdAtMs', 'updatedAtMs', 'seats', 'options',
+             'engineVersion', 'moveCount', 'sideToMove', 'stateJson', 'clock', 'drawOffer', 'result'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.moveCount == 0
+        && request.resource.data.sideToMove == 'chess'
+        && request.resource.data.result == null
+        && request.resource.data.drawOffer == null
+        && seatShapeOk(request.resource.data.seats.chess)
+        && seatShapeOk(request.resource.data.seats.checkers)
+        && (
+          (request.resource.data.status == 'waiting'
+            && ((holds(request.resource.data, 'chess') && request.resource.data.seats.checkers == null)
+              || (holds(request.resource.data, 'checkers') && request.resource.data.seats.chess == null)))
+          || (request.resource.data.status == 'active' && bothMine(request.resource.data))
+        );
+
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid && resource.data.status == 'waiting';
+
+      allow update: if signedIn() && (isJoin() || isMove() || isMeta() || isUndo());
+
+      function isJoin() {
+        return resource.data.status == 'waiting'
+          && request.resource.data.status == 'active'
+          && changed().hasOnly(['seats', 'status', 'clock', 'updatedAtMs'])
+          && seatShapeOk(request.resource.data.seats.chess)
+          && seatShapeOk(request.resource.data.seats.checkers)
+          && (
+            (resource.data.seats.chess == null && holds(request.resource.data, 'chess')
+              && request.resource.data.seats.checkers == resource.data.seats.checkers)
+            || (resource.data.seats.checkers == null && holds(request.resource.data, 'checkers')
+              && request.resource.data.seats.chess == resource.data.seats.chess)
+          );
+      }
+
+      function isMove() {
+        return resource.data.status == 'active'
+          && resource.data.result == null
+          && holds(resource.data, resource.data.sideToMove)
+          && request.resource.data.moveCount == resource.data.moveCount + 1
+          && existsAfter(movePath(request.resource.data.moveCount))
+          && changed().hasOnly(['stateJson', 'moveCount', 'sideToMove', 'clock', 'status', 'result', 'drawOffer', 'updatedAtMs'])
+          && statusMatchesResult(request.resource.data);
+      }
+
+      function resultAllowed() {
+        let r = request.resource.data.result;
+        return r == null
+          || (r.reason == 'resign' && holds(resource.data, other(r.winner)))
+          || (r.reason == 'agreement' && resource.data.drawOffer != null
+              && (holds(resource.data, other(resource.data.drawOffer)) || bothMine(resource.data)))
+          || r.reason == 'time';
+      }
+
+      function isMeta() {
+        return resource.data.status == 'active'
+          && resource.data.result == null
+          && seated(resource.data)
+          && changed().hasOnly(['status', 'result', 'drawOffer', 'clock', 'updatedAtMs'])
+          && (request.resource.data.drawOffer == null || holds(resource.data, request.resource.data.drawOffer))
+          && resultAllowed()
+          && statusMatchesResult(request.resource.data);
+      }
+
+      function isUndo() {
+        return bothMine(resource.data)
+          && resource.data.moveCount > 0
+          && request.resource.data.moveCount == resource.data.moveCount - 1
+          && !existsAfter(movePath(resource.data.moveCount))
+          && changed().hasOnly(['stateJson', 'moveCount', 'sideToMove', 'clock', 'status', 'result', 'drawOffer', 'updatedAtMs'])
+          && statusMatchesResult(request.resource.data);
+      }
+
+      match /moves/{n} {
+        allow read: if signedIn();
+
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['n', 'moveJson', 'by', 'atMs'])
+          && request.resource.data.n == int(n)
+          && request.resource.data.by == request.auth.uid
+          && get(gamePath()).data.status == 'active'
+          && holds(get(gamePath()).data, get(gamePath()).data.sideToMove)
+          && getAfter(gamePath()).data.moveCount == int(n);
+
+        allow delete: if signedIn()
+          && bothMine(get(gamePath()).data)
+          && get(gamePath()).data.moveCount == int(n)
+          && getAfter(gamePath()).data.moveCount == int(n) - 1;
+
+        allow update: if false;
+      }
+    }
+  }
+}
