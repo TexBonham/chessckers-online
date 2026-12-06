@@ -29,7 +29,8 @@ export function squareAttacked(board: Cell[], s: Sq): boolean {
 /** Chess moves that do not leave the chess king capturable. */
 export function chessLegalMoves(s: GameState): ChessMove[] {
   return chessPseudoMoves(s).filter((m) => {
-    const isCastle = m.from === E1 && (m.to === G1 || m.to === C1) && s.board[E1]?.side === 'chess' && s.board[E1]?.kind === 'K';
+    const mover = s.board[m.from];
+    const isCastle = m.from === E1 && (m.to === G1 || m.to === C1) && mover?.side === 'chess' && mover.kind === 'K';
     if (isCastle) {
       const through = m.to === G1 ? sq(6, 1) : sq(4, 1);
       if (isKingAttacked(s.board) || squareAttacked(s.board, through)) {
