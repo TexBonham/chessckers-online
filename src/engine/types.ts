@@ -55,6 +55,8 @@ export interface GameState {
   /** Completed turns since a chess pawn moved or any piece died (Q2). 100 = 50 per side. */
   quietTurns: number;
   repetition: Record<string, number>;
+  /** A reset event happened earlier in the current (unfinished) turn — chess's two-move opening. */
+  turnHadReset: boolean;
   /** Completed turns. */
   turn: number;
   result: Result | null;
