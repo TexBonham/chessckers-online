@@ -1,6 +1,96 @@
 import './style.css';
+import type { Move } from './engine/types';
+import { ensureSignedIn, isConfigured } from './net/firebase';
+import * as games from './net/games';
+import { mountGame } from './ui/game-screen';
+import { practiceSource, viewFromDoc, type GameSource } from './ui/game-source';
+import { header, renderLobby } from './ui/lobby-screen';
+import { getName, promptName } from './ui/name-prompt';
+import { parseRoute } from './ui/router';
+import { showToast } from './ui/toast';
 
-const app = document.querySelector<HTMLDivElement>('#app');
-if (app) {
-  app.textContent = 'Chessckers Online';
+const root = document.querySelector<HTMLDivElement>('#app') as HTMLDivElement;
+let cleanup: () => void = () => {};
+
+function message(host: HTMLElement, title: string, body: string): void {
+  host.innerHTML = `${header()}<main class="lobby"><section class="panel notice"><h2>${title}</h2><p>${body}</p>
+    <a class="btn primary" href="#/">Back to the lobby</a></section></main>`;
 }
+
+function onlineSource(id: string, uid: string, onMissing: () => void): GameSource {
+  let lastMoves: Move[] = [];
+  return {
+    mode: 'online',
+    subscribe(cb) {
+      return games.subscribeGame(id, (doc, moves) => {
+        if (!doc) {
+          onMissing();
+          return;
+        }
+        lastMoves = moves;
+        cb(viewFromDoc(doc, moves, uid));
+      }, (e) => showToast(e.message, 'alert', 5000));
+    },
+    submit: (move, expected) => games.submitMove(id, expected, move),
+    resign: (side) => games.resign(id, side),
+    offerDraw: (side) => games.offerDraw(id, side),
+    respondDraw: (accept) => games.respondDraw(id, accept),
+    claimTimeout: () => games.claimTimeout(id),
+    undo: () => games.undoLast(id, lastMoves),
+    join: (side) => games.joinGame(id, side, getName() ?? 'Player'),
+  };
+}
+
+async function show(): Promise<void> {
+  cleanup();
+  cleanup = () => {};
+  // A fresh host per screen so a screen's listeners never outlive it.
+  const host = document.createElement('div');
+  root.replaceChildren(host);
+  const route = parseRoute(location.hash);
+
+  if (route.name === 'practice') {
+    cleanup = mountGame(host, practiceSource());
+    return;
+  }
+  if (!isConfigured()) {
+    cleanup = renderLobby(host, { configured: false });
+    return;
+  }
+  let name = getName() ?? (await promptName(host));
+  let uid: string;
+  try {
+    uid = await ensureSignedIn();
+  } catch (e) {
+    message(host, "Couldn't connect to the game server",
+      `Check that Anonymous sign-in is enabled for this Firebase project. (${(e as Error).message})`);
+    return;
+  }
+  if (route.name === 'game') {
+    cleanup = mountGame(host, onlineSource(route.id, uid, () => {
+      cleanup();
+      message(host, 'This game doesn\'t exist', 'It may have been cancelled before anyone joined.');
+    }));
+    return;
+  }
+  cleanup = renderLobby(host, {
+    configured: true,
+    net: {
+      uid,
+      name,
+      subscribeLobby: games.subscribeLobby,
+      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock }),
+      joinGame: (id, seat) => games.joinGame(id, seat, name),
+      cancelGame: games.cancelGame,
+      renameMe: () => {
+        void promptName(host, name).then((n) => {
+          name = n;
+          void show();
+        });
+      },
+    },
+  });
+}
+
+window.addEventListener('hashchange', () => void show());
+void show();

@@ -1,0 +1,171 @@
+import type { Side } from '../engine/types';
+import type { ClockSpec, GameDoc } from '../net/game-logic';
+import { lobbySections, seatsOf } from '../net/game-logic';
+import { showToast } from './toast';
+
+export interface LobbyNet {
+  uid: string;
+  name: string;
+  subscribeLobby(cb: (games: GameDoc[]) => void, onError: (e: Error) => void): () => void;
+  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null }): Promise<string>;
+  joinGame(id: string, seat: Side): Promise<void>;
+  cancelGame(id: string): Promise<void>;
+  renameMe(): void;
+}
+
+export type LobbyDeps = { configured: false } | { configured: true; net: LobbyNet };
+
+export const CLOCKS: Record<string, ClockSpec | null> = {
+  none: null,
+  '5+0': { initialMs: 5 * 60_000, incrementMs: 0 },
+  '10+0': { initialMs: 10 * 60_000, incrementMs: 0 },
+  '15+10': { initialMs: 15 * 60_000, incrementMs: 10_000 },
+  '30+0': { initialMs: 30 * 60_000, incrementMs: 0 },
+};
+
+const CLOCK_LABEL: Record<string, string> = {
+  none: 'No clock', '5+0': '5 minutes', '10+0': '10 minutes', '15+10': '15 minutes + 10 s a move', '30+0': '30 minutes',
+};
+
+const SIDE_LABEL: Record<Side, string> = { chess: 'Chess', checkers: 'Checkers' };
+
+export function header(right = ''): string {
+  return `<header class="topbar"><a class="wordmark" href="#/">Chessckers</a><span class="tagline">Chess v. checkers, online prototype</span>${right}</header>`;
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+}
+
+function clockText(g: GameDoc): string {
+  const c = g.options.clock;
+  if (!c) {
+    return 'No clock';
+  }
+  const key = Object.keys(CLOCKS).find((k) => CLOCKS[k]?.initialMs === c.initialMs && CLOCKS[k]?.incrementMs === c.incrementMs);
+  return key ? CLOCK_LABEL[key] : `${Math.round(c.initialMs / 60_000)} minutes`;
+}
+
+export function resultText(r: NonNullable<GameDoc['result']>): string {
+  const w = r.winner ? SIDE_LABEL[r.winner] : '';
+  switch (r.reason) {
+    case 'checkmate': return 'Checkers wins by checkmate.';
+    case 'four-corners': return 'Chess wins: the king visited all four corners.';
+    case 'no-checkers-moves': return 'Chess wins: checkers has no legal move.';
+    case 'stalemate': return 'Draw by stalemate.';
+    case 'fifty-move': return 'Draw by the 50-move rule.';
+    case 'repetition': return 'Draw by threefold repetition.';
+    case 'resign': return `${w} wins by resignation.`;
+    case 'agreement': return 'Draw by agreement.';
+    case 'time': return `${w} wins on time.`;
+  }
+}
+
+function row(g: GameDoc, uid: string, section: string): string {
+  const name = (side: Side) => (g.seats[side] ? `${esc(g.seats[side]!.name)} (${SIDE_LABEL[side]})` : `open seat (${SIDE_LABEL[side]})`);
+  const mine = seatsOf(g, uid);
+  const buttons: string[] = [];
+  const open = (label: string) => buttons.push(`<a class="btn" href="#/game/${g.id}">${label}</a>`);
+  if (section === 'waiting') {
+    if (mine.length > 0) {
+      open('Open');
+      if (g.createdBy === uid) {
+        buttons.push(`<button class="btn quiet" data-action="cancel" data-game="${g.id}">Cancel</button>`);
+      }
+    } else {
+      for (const side of ['chess', 'checkers'] as const) {
+        if (!g.seats[side]) {
+          buttons.push(`<button class="btn primary" data-action="join" data-game="${g.id}" data-seat="${side}">Join as ${SIDE_LABEL[side]}</button>`);
+        }
+      }
+    }
+  } else if (section === 'active') {
+    open(mine.length > 0 ? 'Resume' : 'Watch');
+  } else {
+    open('View');
+  }
+  let meta = clockText(g);
+  if (section === 'active' || section === 'abandoned') {
+    meta = `Move ${g.moveCount} · ${meta}`;
+  }
+  if (g.result) {
+    meta = resultText(g.result);
+  }
+  return `<li class="game-row"><div><div class="who">${name('chess')} v. ${name('checkers')}</div><div class="meta">${meta}</div></div><div class="row-actions">${buttons.join('')}</div></li>`;
+}
+
+const SECTIONS: [keyof ReturnType<typeof lobbySections>, string][] = [
+  ['waiting', 'Waiting for an opponent'],
+  ['active', 'In progress'],
+  ['finished', 'Finished'],
+  ['abandoned', 'Abandoned (no move in 7 days)'],
+];
+
+export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
+  if (!deps.configured) {
+    root.innerHTML = `${header()}<main class="lobby"><section class="panel notice">
+      <h2>Online play isn't set up yet</h2>
+      <p>This site isn't connected to its Firebase database yet, so games can't be saved or shared. You can still try every rule on the practice board.</p>
+      <a class="btn primary" href="#/practice">Open the practice board</a></section></main>`;
+    return () => {};
+  }
+  const { net } = deps;
+  root.innerHTML = `${header(`<span class="me">Playing as <b>${esc(net.name)}</b> <button class="link" data-action="rename">Change name</button></span>`)}
+    <main class="lobby">
+      <section class="panel new-game">
+        <h2>New game</h2>
+        <fieldset><legend>Play as</legend>
+          <label><input type="radio" name="seat" value="chess" checked> Chess</label>
+          <label><input type="radio" name="seat" value="checkers"> Checkers</label>
+          <label><input type="radio" name="seat" value="both"> Both sides (solo test)</label>
+        </fieldset>
+        <fieldset><legend>Chess pieces</legend>
+          <label><input type="radio" name="colour" value="white" checked> White</label>
+          <label><input type="radio" name="colour" value="black"> Black</label>
+        </fieldset>
+        <label class="field">Clock <select name="clock">${Object.keys(CLOCKS).map((k) => `<option value="${k}">${CLOCK_LABEL[k]}</option>`).join('')}</select></label>
+        <button class="btn primary big" data-action="create">Create game</button>
+        <p class="hint">Want to try the rules alone first? <a href="#/practice">Open the practice board</a>.</p>
+      </section>
+      <section class="panel games"><p class="empty">Loading games…</p></section>
+    </main>`;
+
+  const list = root.querySelector('.games') as HTMLElement;
+  const stop = net.subscribeLobby((games) => {
+    const sections = lobbySections(games, Date.now());
+    const html = SECTIONS.filter(([key]) => sections[key].length > 0).map(([key, title]) =>
+      `<div class="game-section" data-section="${key}"><h2>${title}</h2><ul>${sections[key].map((g) => row(g, net.uid, key)).join('')}</ul></div>`);
+    list.innerHTML = html.length > 0 ? html.join('') : '<h2>Games</h2><p class="empty">No games yet. Create one and send the link to an opponent.</p>';
+  }, (e) => {
+    list.innerHTML = `<p class="empty">Couldn't load games: ${esc(e.message)}</p>`;
+  });
+
+  root.addEventListener('click', async (e) => {
+    const btn = (e.target as Element).closest('[data-action]') as HTMLElement | null;
+    if (!btn) {
+      return;
+    }
+    const action = btn.dataset.action;
+    try {
+      if (action === 'rename') {
+        net.renameMe();
+      } else if (action === 'join') {
+        await net.joinGame(btn.dataset.game as string, btn.dataset.seat as Side);
+        location.hash = `#/game/${btn.dataset.game}`;
+      } else if (action === 'cancel') {
+        await net.cancelGame(btn.dataset.game as string);
+      } else if (action === 'create') {
+        const seat = (root.querySelector('input[name="seat"]:checked') as HTMLInputElement).value as Side | 'both';
+        const chessColour = (root.querySelector('input[name="colour"]:checked') as HTMLInputElement).value as 'white' | 'black';
+        const clock = CLOCKS[(root.querySelector('select[name="clock"]') as HTMLSelectElement).value] ?? null;
+        btn.setAttribute('disabled', '');
+        const id = await net.createGame({ seat, chessColour, clock });
+        location.hash = `#/game/${id}`;
+      }
+    } catch (err) {
+      btn.removeAttribute('disabled');
+      showToast((err as Error).message, 'alert');
+    }
+  });
+  return stop;
+}

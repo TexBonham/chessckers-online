@@ -1,0 +1,443 @@
+import { inGrid, sq } from '../engine/board';
+import { chessPseudoMoves } from '../engine/chess';
+import { checkersCaptureTargets } from '../engine/checkers';
+import { status as engineStatus } from '../engine/rules';
+import type { GameState, PromotionChoice, Side, Sq } from '../engine/types';
+import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
+import { positionFromEvent, renderBoard } from './board-view';
+import type { GameSource, GameView } from './game-source';
+import { createController } from './input';
+import { header, resultText } from './lobby-screen';
+import { gameLink } from './router';
+import { showToast } from './toast';
+
+const LABEL: Record<Side, string> = { chess: 'Chess', checkers: 'Checkers' };
+const other = (s: Side): Side => (s === 'chess' ? 'checkers' : 'chess');
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+}
+
+function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Squares of the viewer's own pieces that the opponent could capture next turn (shown as hints). */
+function threatenedSquares(state: GameState, viewer: Side | null): Sq[] {
+  if (viewer === null || state.result) {
+    return [];
+  }
+  if (viewer === 'chess') {
+    return [...checkersCaptureTargets(state.board)];
+  }
+  const asChess: GameState = { ...state, sideToMove: 'chess' };
+  return [...new Set(chessPseudoMoves(asChess).map((m) => m.to).filter((t) => state.board[t]?.side === 'checkers'))];
+}
+
+export function mountGame(root: HTMLElement, source: GameSource): () => void {
+  const practice = source.mode === 'practice';
+  root.innerHTML = `${header(`<span class="me">${practice ? 'Practice board' : ''}</span>`)}
+    <main class="game">
+      <div class="board-wrap">
+        <div class="player top"></div>
+        <svg class="board" role="grid" aria-label="Chessckers board"></svg>
+        <div class="player bottom"></div>
+        <div class="action-bar" aria-live="polite"></div>
+      </div>
+      <aside class="panel side">
+        <p class="status"></p>
+        <div class="banner"></div>
+        <div class="corners"></div>
+        <h3>Moves</h3>
+        <ol class="move-list"></ol>
+        <div class="controls"></div>
+      </aside>
+    </main>`;
+
+  const svg = root.querySelector('svg.board') as SVGSVGElement;
+  const q = (sel: string) => root.querySelector(sel) as HTMLElement;
+  let view: GameView | null = null;
+  let hints = true;
+  let flipped = false;
+  let busy = false;
+  let flipChoice: number[] = [];
+  let lastNoticeKey = '';
+  let timeoutClaimed = false;
+
+  const controller = createController(() => (view as GameView).state, () => (busy || !view ? [] : view.mySides));
+
+  const orientation = (): Side => {
+    const v = view as GameView;
+    let base: Side = 'chess';
+    if (v.mySides.length === 1) {
+      base = v.mySides[0];
+    } else if (v.mySides.length === 2) {
+      base = v.state.sideToMove;
+    }
+    return flipped ? other(base) : base;
+  };
+
+  const viewerSide = (): Side | null => {
+    const v = view as GameView;
+    if (v.mySides.length === 1) {
+      return v.mySides[0];
+    }
+    return v.mySides.length === 2 ? v.state.sideToMove : null;
+  };
+
+  const clockText = (side: Side): string => {
+    const c = view?.clock;
+    if (!c) {
+      return '';
+    }
+    let ms = c.remaining[side];
+    if (c.runningSide === side) {
+      ms -= Date.now() - c.sinceMs;
+    }
+    return `<span class="clock${c.runningSide === side ? ' running' : ''}" data-clock="${side}">${formatClock(ms)}</span>`;
+  };
+
+  const playerLine = (side: Side): string => {
+    const v = view as GameView;
+    const name = v.players[side];
+    const you = v.mySides.includes(side) && v.mySides.length === 1 ? ' (you)' : '';
+    const turn = v.state.sideToMove === side && !v.result && v.status === 'active' ? ' to-move' : '';
+    return `<span class="who${turn}"><span class="side-dot ${side}"></span>${name ? esc(name) : 'Open seat'}${you} <small>${LABEL[side]}</small></span>${clockText(side)}`;
+  };
+
+  const statusText = (): string => {
+    const v = view as GameView;
+    if (v.result) {
+      return resultText(v.result);
+    }
+    if (v.status === 'waiting') {
+      return 'Waiting for an opponent to join.';
+    }
+    const st = engineStatus(v.state);
+    const side = v.state.sideToMove;
+    let text = v.mySides.length === 1 && v.mySides[0] === side ? 'Your move' : `${LABEL[side]} to move`;
+    if (side === 'chess' && v.state.chessMovesLeft === 2) {
+      text += ' (2 moves this turn)';
+    }
+    if (st.inCheck) {
+      text += '. Check!';
+    } else if (st.mustCapture) {
+      text += '. Checkers must capture.';
+    }
+    return text;
+  };
+
+  const renderActionBar = () => {
+    const bar = q('.action-bar');
+    const sel = controller.selection();
+    const t = controller.targets();
+    const parts: string[] = [];
+    if (sel.phase === 'piece' && t.countChoices.length > 1) {
+      parts.push(`<span>Pieces to move:</span>${t.countChoices.map((n) =>
+        `<button class="chip${sel.count === n ? ' on' : ''}" data-count="${n}">${n}</button>`).join('')}`);
+    }
+    if (sel.phase === 'chain') {
+      parts.push(t.canEndChain
+        ? '<button class="btn primary" data-action="end-chain">End turn</button><span>or keep jumping.</span>'
+        : '<span>This capture must continue.</span>');
+    }
+    if (sel.phase === 'flips') {
+      const cell = (view as GameView).state.board[sel.move.from];
+      const group = cell?.side === 'checkers' ? cell.stack.slice(cell.stack.length - sel.move.count) : [];
+      parts.push(`<span>Choose ${sel.move.dist} king${sel.move.dist > 1 ? 's' : ''} to turn into pawns:</span>`);
+      parts.push(sel.kingIndices.map((i) => {
+        const where = i === group.length - 1 ? 'top' : i === 0 ? 'bottom' : `${i + 1} from bottom`;
+        return `<button class="chip${flipChoice.includes(i) ? ' on' : ''}" data-flip="${i}">King (${where})</button>`;
+      }).join(''));
+      parts.push(`<button class="btn primary" data-action="confirm-flips"${flipChoice.length === sel.move.dist ? '' : ' disabled'}>Move</button>`);
+    }
+    if (sel.phase === 'promotion') {
+      const names: [PromotionChoice, string][] = [['Q', 'Queen'], ['R', 'Rook'], ['B', 'Bishop'], ['N', 'Knight'], ['P', 'Reversed pawn']];
+      parts.push(`<span>Promote to:</span>${names.map(([p, n]) => `<button class="chip" data-promote="${p}">${n}</button>`).join('')}`);
+    }
+    if (sel.phase !== 'idle') {
+      parts.push('<button class="btn quiet" data-action="cancel-selection">Cancel</button>');
+    }
+    bar.innerHTML = parts.join(' ');
+  };
+
+  const renderBanner = () => {
+    const v = view as GameView;
+    const parts: string[] = [];
+    if (!v.integrityOk) {
+      parts.push('<p class="warn">This game\'s saved position doesn\'t match its move log, so it may have been edited outside the game.</p>');
+    }
+    if (v.status === 'waiting') {
+      if (v.mySides.length > 0) {
+        parts.push(`<p>Send this link to your opponent:</p><div class="share"><input readonly value="${esc(gameLink(v.gameId as string))}"><button class="btn" data-action="copy-link">Copy link</button></div>`);
+      } else {
+        for (const side of ['chess', 'checkers'] as const) {
+          if (!v.players[side]) {
+            parts.push(`<button class="btn primary" data-action="join-seat" data-seat="${side}">Join as ${LABEL[side]}</button>`);
+          }
+        }
+      }
+    }
+    if (v.status === 'active' && v.mySides.length === 0 && !practice) {
+      parts.push('<p class="muted">You\'re watching this game.</p>');
+    }
+    if (v.drawOffer && v.status === 'active' && v.mySides.length === 1) {
+      if (v.mySides[0] === v.drawOffer) {
+        parts.push('<p>You offered a draw.</p>');
+      } else {
+        parts.push(`<p>${esc(v.players[v.drawOffer] ?? LABEL[v.drawOffer])} offers a draw.</p><button class="btn primary" data-action="accept-draw">Accept draw</button> <button class="btn" data-action="decline-draw">Decline</button>`);
+      }
+    }
+    q('.banner').innerHTML = parts.join('');
+  };
+
+  const renderControls = () => {
+    const v = view as GameView;
+    const active = v.status === 'active' && !v.result;
+    const b: string[] = [];
+    if (!practice && active && v.mySides.length === 1 && !v.drawOffer) {
+      b.push('<button class="btn" data-action="offer-draw">Offer draw</button>');
+    }
+    if (!practice && active && v.mySides.length > 0) {
+      b.push('<button class="btn" data-action="resign">Resign</button>');
+    }
+    if (v.mySides.length === 2 && (v.moves.length > 0 || v.result)) {
+      b.push('<button class="btn" data-action="undo">Undo</button>');
+    }
+    b.push('<button class="btn quiet" data-action="flip">Flip board</button>');
+    b.push(`<button class="btn quiet" data-action="hints" aria-pressed="${hints}">Hints: ${hints ? 'on' : 'off'}</button>`);
+    q('.controls').innerHTML = b.join(' ');
+  };
+
+  const render = () => {
+    if (!view) {
+      return;
+    }
+    const v = view;
+    const sel = controller.selection();
+    let selected: Sq | null = null;
+    if (sel.phase === 'piece') {
+      selected = sel.from;
+    } else if (sel.phase === 'chain' && inGrid(sel.at.f, sel.at.r)) {
+      selected = sq(sel.at.f, sel.at.r);
+    }
+    const o = orientation();
+    renderBoard(svg, v.state, {
+      orientation: o,
+      targets: controller.targets(),
+      selected,
+      lastMove: v.moves.length > 0 ? v.moves[v.moves.length - 1] : null,
+      threatened: hints ? threatenedSquares(v.state, viewerSide()) : [],
+      showHints: hints,
+    });
+    q('.player.top').innerHTML = playerLine(other(o));
+    q('.player.bottom').innerHTML = playerLine(o);
+    q('.status').textContent = statusText();
+    const c = v.state.corners;
+    q('.corners').innerHTML = `<span>Corners visited by the chess king:</span>${(['a1', 'h1', 'a8', 'h8'] as const).map((k) =>
+      `<span class="corner${c[k] ? ' on' : ''}" title="${k}">${k}</span>`).join('')}`;
+    q('.move-list').innerHTML = v.notation.map((n, i) => `<li><span class="side-dot ${v.moves[i].side}"></span>${esc(n)}</li>`).join('');
+    const list = q('.move-list');
+    list.scrollTop = list.scrollHeight;
+    renderBanner();
+    renderControls();
+    renderActionBar();
+  };
+
+  const notices = () => {
+    const v = view as GameView;
+    const st = engineStatus(v.state);
+    const key = `${v.moves.length}|${v.result?.reason ?? ''}|${v.status}`;
+    if (key === lastNoticeKey) {
+      return;
+    }
+    lastNoticeKey = key;
+    if (v.result) {
+      showToast(resultText(v.result), 'alert', 5000);
+      return;
+    }
+    if (st.inCheck && v.mySides.includes('chess')) {
+      showToast('Check!', 'alert');
+    }
+    if (st.mustCapture && v.mySides.includes('checkers')) {
+      showToast('You must capture.', 'alert');
+    }
+  };
+
+  const submit = async (move: Parameters<GameSource['submit']>[0]) => {
+    const expected = (view as GameView).moves.length;
+    busy = true;
+    render();
+    try {
+      await source.submit(move, expected);
+    } catch (e) {
+      if (e instanceof StaleMoveError) {
+        showToast('The game moved on before your move was sent. Make it again on the new position.', 'alert', 4000);
+      } else if (e instanceof TimeExpiredError) {
+        showToast('Your time ran out before the move was sent.', 'alert', 4000);
+      } else {
+        showToast(`That move wasn't sent: ${(e as Error).message}`, 'alert', 4000);
+      }
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+
+  svg.addEventListener('click', (e) => {
+    if (!view || busy) {
+      return;
+    }
+    const pos = positionFromEvent(e.target);
+    if (!pos) {
+      return;
+    }
+    const move = controller.clickAt(pos.f, pos.r);
+    flipChoice = [];
+    const sel = controller.selection();
+    if (sel.phase === 'flips') {
+      flipChoice = sel.kingIndices.slice(0, sel.move.dist);
+    }
+    if (move) {
+      void submit(move);
+    } else {
+      render();
+    }
+  });
+
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      showToast((err as Error).message, 'alert', 4000);
+    }
+  };
+
+  root.addEventListener('click', (e) => {
+    const el = (e.target as Element).closest('button') as HTMLButtonElement | null;
+    if (!el || !view) {
+      return;
+    }
+    const v = view;
+    const d = el.dataset;
+    if (d.count) {
+      controller.chooseCount(Number(d.count));
+      render();
+      return;
+    }
+    if (d.flip) {
+      const i = Number(d.flip);
+      flipChoice = flipChoice.includes(i) ? flipChoice.filter((x) => x !== i) : [...flipChoice, i];
+      renderActionBar();
+      return;
+    }
+    if (d.promote) {
+      const m = controller.choosePromotion(d.promote as PromotionChoice);
+      if (m) {
+        void submit(m);
+      }
+      return;
+    }
+    const mySide = v.mySides.length === 1 ? v.mySides[0] : v.state.sideToMove;
+    switch (d.action) {
+      case 'end-chain': {
+        const m = controller.endChain();
+        if (m) {
+          void submit(m);
+        }
+        break;
+      }
+      case 'confirm-flips': {
+        const m = controller.chooseFlips(flipChoice);
+        flipChoice = [];
+        if (m) {
+          void submit(m);
+        }
+        break;
+      }
+      case 'cancel-selection':
+        controller.cancel();
+        render();
+        break;
+      case 'flip':
+        flipped = !flipped;
+        render();
+        break;
+      case 'hints':
+        hints = !hints;
+        render();
+        break;
+      case 'undo':
+        void run(() => source.undo());
+        break;
+      case 'resign':
+        if (window.confirm?.(`Resign as ${LABEL[mySide]}?`) ?? true) {
+          void run(() => source.resign(mySide));
+        }
+        break;
+      case 'offer-draw':
+        void run(() => source.offerDraw(mySide));
+        break;
+      case 'accept-draw':
+        void run(() => source.respondDraw(true));
+        break;
+      case 'decline-draw':
+        void run(() => source.respondDraw(false));
+        break;
+      case 'join-seat':
+        void run(() => source.join(d.seat as Side));
+        break;
+      case 'copy-link':
+        void navigator.clipboard?.writeText(gameLink(v.gameId as string)).then(() => showToast('Link copied.'));
+        break;
+      default:
+        break;
+    }
+  });
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      controller.cancel();
+      render();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+
+  const tick = window.setInterval(() => {
+    const v = view;
+    if (!v?.clock) {
+      return;
+    }
+    for (const side of ['chess', 'checkers'] as const) {
+      const el = root.querySelector(`[data-clock="${side}"]`);
+      if (el) {
+        let ms = v.clock.remaining[side];
+        if (v.clock.runningSide === side) {
+          ms -= Date.now() - v.clock.sinceMs;
+        }
+        el.textContent = formatClock(ms);
+      }
+    }
+    const running = v.clock.runningSide;
+    if (running && !timeoutClaimed && v.mySides.length > 0 && v.clock.remaining[running] - (Date.now() - v.clock.sinceMs) <= 0) {
+      timeoutClaimed = true;
+      void run(() => source.claimTimeout());
+    }
+  }, 500);
+
+  const unsubscribe = source.subscribe((v) => {
+    view = v;
+    timeoutClaimed = false;
+    render();
+    notices();
+  });
+
+  return () => {
+    unsubscribe();
+    window.clearInterval(tick);
+    document.removeEventListener('keydown', onKey);
+  };
+}

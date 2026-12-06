@@ -37,7 +37,8 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
   while (svg.firstChild) {
     svg.removeChild(svg.firstChild);
   }
-  svg.setAttribute('viewBox', '0 0 12 12');
+  // Half of the one-cell margin is shown: enough for off-board landing markers.
+  svg.setAttribute('viewBox', '0.5 0.5 11 11');
   svg.classList.add('board');
 
   for (let f = -1; f <= 10; f++) {
@@ -96,7 +97,7 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
     const { x, y } = cellXY({ f: i % 10, r: Math.floor(i / 10) }, o.orientation);
     const g = el('g', { class: `piece ${c.side}`, 'data-sq': squareName(i), transform: `translate(${x} ${y})` }, svg);
     if (c.side === 'chess') {
-      const flip = c.reversed !== (o.orientation === 'checkers');
+      const flip = c.reversed;
       const t = el('text', {
         class: `chess-glyph ${s.options.chessColour}`,
         x: 0.5,
@@ -127,7 +128,10 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
   if (o.targets && o.showHints) {
     const mark = (p: Pos, kind: string) => {
       const { x, y } = cellXY(p, o.orientation);
-      el('circle', { class: `target hint ${kind}`, cx: x + 0.5, cy: y + 0.5, r: kind === 'move' ? 0.14 : 0.42, 'data-f': p.f, 'data-r': p.r }, svg);
+      // Margin markers sit in the visible inner half of their margin cell.
+      const nudge = (v: number) => (v < 1 ? 0.25 : v > 10 ? -0.25 : 0);
+      const r = kind === 'move' ? 0.14 : kind === 'off' ? 0.2 : 0.42;
+      el('circle', { class: `target hint ${kind}`, cx: x + 0.5 + nudge(x), cy: y + 0.5 + nudge(y), r, 'data-f': p.f, 'data-r': p.r }, svg);
     };
     const pos = (t: Sq) => ({ f: t % 10, r: Math.floor(t / 10) });
     o.targets.moveTo.forEach((t) => mark(pos(t), 'move'));
