@@ -1,109 +1,132 @@
-// Runs only against the Firestore emulator: `npm run test:rules` (needs Java + network access to download it).
-import 'firebase/compat/firestore';
-import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+// Runs only against the Firestore emulator: `npm run test:rules` (needs Java; CI runs it on every push).
+// The emulator loads firestore.rules from firebase.json and accepts fake sign-ins via mockUserToken.
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore, setDoc, updateDoc, writeBatch, type Firestore,
+} from 'firebase/firestore';
 import { newGameDoc } from '../../src/net/game-logic';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
+const PROJECT = 'demo-chessckers';
 const opts = { chessColour: 'white' as const };
+const apps: FirebaseApp[] = [];
+
+function dbAs(uid: string | null): Firestore {
+  const app = initializeApp({ projectId: PROJECT, apiKey: 'demo-key' }, `t-${uid}-${apps.length}`);
+  apps.push(app);
+  const db = getFirestore(app);
+  const [h, p] = (host as string).split(':');
+  connectFirestoreEmulator(db, h, Number(p), uid === null ? {} : { mockUserToken: uid === 'owner' ? 'owner' : { sub: uid, user_id: uid } });
+  return db;
+}
+
+const denied = async (p: Promise<unknown>) => {
+  await expect(p).rejects.toMatchObject({ code: 'permission-denied' });
+};
+const allowed = async (p: Promise<unknown>) => {
+  await expect(p).resolves.not.toThrow();
+};
 
 describe.skipIf(!host)('firestore security rules', () => {
-  let env: RulesTestEnvironment;
-  const as = (uid: string) => env.authenticatedContext(uid).firestore();
-
-  beforeAll(async () => {
-    const [h, p] = (host as string).split(':');
-    env = await initializeTestEnvironment({
-      projectId: 'demo-chessckers',
-      firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: h, port: Number(p) },
-    });
-  });
-  afterAll(async () => env?.cleanup());
-  beforeEach(async () => env.clearFirestore());
-
-  const seed = async (id: string, data: Record<string, unknown>) =>
-    env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().collection('games').doc(id).set(data);
-    });
+  const admin = () => dbAs('owner');
+  const seed = (id: string, data: Record<string, unknown>) => setDoc(doc(admin(), 'games', id), data);
   const waiting = () => newGameDoc({ uid: 'ana', name: 'Ana', seat: 'chess', options: opts, clock: null, nowMs: 1 });
   const active = () => ({ ...waiting(), status: 'active', seats: { chess: { uid: 'ana', name: 'Ana' }, checkers: { uid: 'ben', name: 'Ben' } } });
   const solo = () => newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: opts, clock: null, nowMs: 1 });
 
+  beforeEach(async () => {
+    await fetch(`http://${host}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
+  });
+  afterAll(async () => {
+    await Promise.all(apps.map((a) => deleteApp(a)));
+  });
+
   it('signed-out visitors cannot read games', async () => {
     await seed('g', waiting());
-    await assertFails(env.unauthenticatedContext().firestore().collection('games').doc('g').get());
+    await denied(getDoc(doc(dbAs(null), 'games', 'g')));
   });
 
   it('anyone signed in can read a game', async () => {
     await seed('g', waiting());
-    await assertSucceeds(as('zoe').collection('games').doc('g').get());
+    await allowed(getDoc(doc(dbAs('zoe'), 'games', 'g')));
   });
 
   it('a creator may only seat themselves in a fresh game', async () => {
-    await assertSucceeds(as('ana').collection('games').doc('a').set(waiting()));
-    await assertFails(as('zoe').collection('games').doc('b').set(waiting()));
-    await assertFails(as('ana').collection('games').doc('c').set({ ...waiting(), moveCount: 1 }));
+    await allowed(setDoc(doc(dbAs('ana'), 'games', 'a'), waiting()));
+    await denied(setDoc(doc(dbAs('zoe'), 'games', 'b'), waiting()));
+    await denied(setDoc(doc(dbAs('ana'), 'games', 'c'), { ...waiting(), moveCount: 1 }));
+    await allowed(setDoc(doc(dbAs('ana'), 'games', 'd'), solo()));
   });
 
   it('a player may join an empty seat but not a taken one', async () => {
     await seed('g', waiting());
     const seats = { chess: { uid: 'ana', name: 'Ana' }, checkers: { uid: 'ben', name: 'Ben' } };
-    await assertSucceeds(as('ben').collection('games').doc('g').update({ seats, status: 'active', updatedAtMs: 2 }));
+    await allowed(updateDoc(doc(dbAs('ben'), 'games', 'g'), { seats, status: 'active', updatedAtMs: 2 }));
     const stolen = { chess: { uid: 'zoe', name: 'Zoe' }, checkers: { uid: 'ben', name: 'Ben' } };
-    await assertFails(as('zoe').collection('games').doc('g').update({ seats: stolen, updatedAtMs: 3 }));
+    await denied(updateDoc(doc(dbAs('zoe'), 'games', 'g'), { seats: stolen, updatedAtMs: 3 }));
   });
 
   it('only the player on move may move, and only with the matching move-log entry', async () => {
     await seed('g', active());
-    const ok = as('ana').batch();
-    ok.update(as('ana').collection('games').doc('g'), { moveCount: 1, stateJson: '{}', updatedAtMs: 2 });
-    ok.set(as('ana').collection('games').doc('g').collection('moves').doc('1'), { n: 1, moveJson: '{}', by: 'ana', atMs: 2 });
-    await assertSucceeds(ok.commit());
+    const ana = dbAs('ana');
+    const ok = writeBatch(ana);
+    ok.update(doc(ana, 'games', 'g'), { moveCount: 1, stateJson: '{}', updatedAtMs: 2 });
+    ok.set(doc(ana, 'games', 'g', 'moves', '1'), { n: 1, moveJson: '{}', by: 'ana', atMs: 2 });
+    await allowed(ok.commit());
 
     await seed('h', active());
-    const wrongSide = as('ben').batch();
-    wrongSide.update(as('ben').collection('games').doc('h'), { moveCount: 1, stateJson: '{}', updatedAtMs: 2 });
-    wrongSide.set(as('ben').collection('games').doc('h').collection('moves').doc('1'), { n: 1, moveJson: '{}', by: 'ben', atMs: 2 });
-    await assertFails(wrongSide.commit());
+    const ben = dbAs('ben');
+    const wrongSide = writeBatch(ben);
+    wrongSide.update(doc(ben, 'games', 'h'), { moveCount: 1, stateJson: '{}', updatedAtMs: 2 });
+    wrongSide.set(doc(ben, 'games', 'h', 'moves', '1'), { n: 1, moveJson: '{}', by: 'ben', atMs: 2 });
+    await denied(wrongSide.commit());
 
-    await assertFails(as('ana').collection('games').doc('h').update({ moveCount: 1, stateJson: '{}', updatedAtMs: 2 }));
-    await assertFails(as('zoe').collection('games').doc('h').collection('moves').doc('1').set({ n: 1, moveJson: '{}', by: 'zoe', atMs: 2 }));
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'h'), { moveCount: 1, stateJson: '{}', updatedAtMs: 2 }));
+    await denied(setDoc(doc(dbAs('zoe'), 'games', 'h', 'moves', '1'), { n: 1, moveJson: '{}', by: 'zoe', atMs: 2 }));
   });
 
   it('a stranger cannot resign, and a result is final', async () => {
     await seed('g', active());
-    await assertFails(as('zoe').collection('games').doc('g').update({ status: 'finished', result: { winner: 'checkers', reason: 'resign' }, updatedAtMs: 2 }));
-    await assertSucceeds(as('ana').collection('games').doc('g').update({ status: 'finished', result: { winner: 'checkers', reason: 'resign' }, updatedAtMs: 2 }));
-    await assertFails(as('ben').collection('games').doc('g').update({ result: { winner: 'chess', reason: 'resign' }, updatedAtMs: 3 }));
+    const resign = { status: 'finished', result: { winner: 'checkers', reason: 'resign' }, updatedAtMs: 2 };
+    await denied(updateDoc(doc(dbAs('zoe'), 'games', 'g'), resign));
+    await allowed(updateDoc(doc(dbAs('ana'), 'games', 'g'), resign));
+    await denied(updateDoc(doc(dbAs('ben'), 'games', 'g'), { result: { winner: 'chess', reason: 'resign' }, updatedAtMs: 3 }));
   });
 
   it('a player cannot resign for their opponent', async () => {
     await seed('g', active());
-    await assertFails(as('ana').collection('games').doc('g').update({ status: 'finished', result: { winner: 'chess', reason: 'resign' }, updatedAtMs: 2 }));
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'g'), { status: 'finished', result: { winner: 'chess', reason: 'resign' }, updatedAtMs: 2 }));
+  });
+
+  it('draws need an offer from the other player', async () => {
+    await seed('g', active());
+    const agree = { status: 'finished', result: { winner: null, reason: 'agreement' }, drawOffer: null, updatedAtMs: 3 };
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'g'), agree));
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'g'), { drawOffer: 'checkers', updatedAtMs: 2 }));
+    await allowed(updateDoc(doc(dbAs('ana'), 'games', 'g'), { drawOffer: 'chess', updatedAtMs: 2 }));
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'g'), agree));
+    await allowed(updateDoc(doc(dbAs('ben'), 'games', 'g'), agree));
   });
 
   it('only the creator may delete, and only while waiting', async () => {
     await seed('w', waiting());
     await seed('a', active());
-    await assertFails(as('ben').collection('games').doc('w').delete());
-    await assertSucceeds(as('ana').collection('games').doc('w').delete());
-    await assertFails(as('ana').collection('games').doc('a').delete());
+    await denied(deleteDoc(doc(dbAs('ben'), 'games', 'w')));
+    await allowed(deleteDoc(doc(dbAs('ana'), 'games', 'w')));
+    await denied(deleteDoc(doc(dbAs('ana'), 'games', 'a')));
   });
 
   it('undo is only for someone holding both seats', async () => {
     await seed('s', { ...solo(), moveCount: 1 });
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().collection('games').doc('s').collection('moves').doc('1').set({ n: 1, moveJson: '{}', by: 'ana', atMs: 2 });
-    });
-    const undo = as('ana').batch();
-    undo.update(as('ana').collection('games').doc('s'), { moveCount: 0, stateJson: '{}', updatedAtMs: 3 });
-    undo.delete(as('ana').collection('games').doc('s').collection('moves').doc('1'));
-    await assertSucceeds(undo.commit());
+    await setDoc(doc(admin(), 'games', 's', 'moves', '1'), { n: 1, moveJson: '{}', by: 'ana', atMs: 2 });
+    const ana = dbAs('ana');
+    const undo = writeBatch(ana);
+    undo.update(doc(ana, 'games', 's'), { moveCount: 0, stateJson: '{}', updatedAtMs: 3 });
+    undo.delete(doc(ana, 'games', 's', 'moves', '1'));
+    await allowed(undo.commit());
 
     await seed('t', { ...active(), moveCount: 1 });
-    const cheat = as('ana').batch();
-    cheat.update(as('ana').collection('games').doc('t'), { moveCount: 0, stateJson: '{}', updatedAtMs: 3 });
-    await assertFails(cheat.commit());
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 't'), { moveCount: 0, stateJson: '{}', updatedAtMs: 3 }));
   });
 });
