@@ -76,6 +76,9 @@ try {
   await zoe.goto(gameUrl);
   await waitFor('spectator sees the moves', async () => (await moves(zoe)) === 3);
   if ((await zoe.locator('.banner').textContent())?.includes('watching') !== true) fail('spectator banner missing');
+  for (const [who, page] of [['ana', ana], ['ben', ben], ['zoe', zoe]]) {
+    if ((await page.locator('.warn').count()) !== 0) fail(`${who} sees the integrity warning`);
+  }
 
   // A move by the wrong player is not possible: Ben clicks a chess pawn, nothing happens.
   await click(ben, 'g2'); await click(ben, 'g4');

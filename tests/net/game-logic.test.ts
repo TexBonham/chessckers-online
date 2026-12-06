@@ -142,6 +142,17 @@ describe('guards and helpers', () => {
     expect(s.abandoned.map((g) => g.id)).toEqual(['x', 'y']);
   });
 
+  it('verifyReplay accepts the snapshots afterMove writes, move after move', () => {
+    let d = doc({ status: 'active', seats: { chess: { uid: 'u1', name: 'A' }, checkers: { uid: 'u2', name: 'B' } } });
+    const played: Move[] = [];
+    const script: Move[] = [c('e2', 'e4'), c('g1', 'f3'), { side: 'checkers', kind: 'step', from: parseSquare('a6'), count: 1, to: parseSquare('b5') }, c('f1', 'd3')];
+    for (const m of script) {
+      d = { ...d, ...afterMove(d, m, 5000) } as GameDoc;
+      played.push(m);
+      expect(verifyReplay(d, played)).toBe(true);
+    }
+  });
+
   it('verifyReplay accepts an honest snapshot and catches a tampered one', () => {
     const moves = [c('e2', 'e4'), c('d2', 'd4')];
     const state = applyMove(applyMove(newGame(opts), moves[0]), moves[1]);
