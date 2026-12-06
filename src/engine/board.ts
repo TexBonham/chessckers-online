@@ -94,6 +94,7 @@ export function newGame(options: GameOptions): GameState {
     corners: { a1: false, h1: false, a8: false, h8: false },
     quietTurns: 0,
     repetition: {},
+    turnHadReset: false,
     turn: 0,
     result: null,
     options: { ...options },
