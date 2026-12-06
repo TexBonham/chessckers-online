@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-chessckers \"vitest run tests/rules\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-chessckers \"vitest run tests/rules\"",
+    "test:e2e": "VITE_USE_EMULATORS=1 vite build && firebase emulators:exec --only auth,firestore --project demo-chessckers \"node tests/e2e/two-players.mjs\""
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
@@ -20,6 +21,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "firebase": "^12.19.0"
+    "firebase": "^13.4.0"
   }
 }

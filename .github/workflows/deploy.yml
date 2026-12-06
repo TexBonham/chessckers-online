@@ -30,7 +30,7 @@ jobs:
         with:
           path: dist
 
-  rules:
+  online:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +44,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run test:rules
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run test:e2e
 
   deploy:
     if: github.ref == 'refs/heads/main'
