@@ -25,7 +25,8 @@ describe('single checkers', () => {
   });
 
   it('never steps onto an enemy piece or the transient ring', () => {
-    expect(steps({ d5: 'p', c4: 'N' }, 'd5')).toEqual(['e4']);
+    // b3 is occupied so the knight is not a forcing capture
+    expect(steps({ d5: 'p', c4: 'N', b3: 'R' }, 'd5')).toEqual(['e4']);
     expect(steps({ a2: 'p' }, 'a2')).toEqual(['b1']);
   });
 });
@@ -40,7 +41,7 @@ describe('stacks', () => {
   });
 
   it('Q19: a stack cannot pass an enemy piece without capturing', () => {
-    expect(steps({ e6: 'ppp', d5: 'P' }, 'e6', 3)).toEqual(['f5', 'g4', 'h3']);
+    expect(steps({ e6: 'ppp', d5: 'P', c4: 'R' }, 'e6', 3)).toEqual(['f5', 'g4', 'h3']);
   });
 
   it('Q20: k pieces lifted off the top move as a k-stack captained by their own top piece', () => {
