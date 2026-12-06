@@ -1,4 +1,5 @@
 // Runs only against the Firestore emulator: `npm run test:rules` (needs Java + network access to download it).
+import 'firebase/compat/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
