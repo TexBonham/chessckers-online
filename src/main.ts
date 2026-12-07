@@ -3,6 +3,7 @@ import type { Move } from './engine/types';
 import { ensureSignedIn, isConfigured } from './net/firebase';
 import * as games from './net/games';
 import { mountGame } from './ui/game-screen';
+import { computerSource } from './ui/computer-source';
 import { practiceSource, viewFromDoc, type GameSource } from './ui/game-source';
 import { header, renderLobby } from './ui/lobby-screen';
 import { getName, promptName } from './ui/name-prompt';
@@ -51,6 +52,10 @@ async function show(): Promise<void> {
 
   if (route.name === 'practice') {
     cleanup = mountGame(host, practiceSource());
+    return;
+  }
+  if (route.name === 'computer') {
+    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side }));
     return;
   }
   if (!isConfigured()) {

@@ -1,0 +1,218 @@
+import { LEVEL_TIME_MS } from '../bot/registry';
+import type { ThinkReply, ThinkRequest } from '../bot/worker';
+import { newGame } from '../engine/board';
+import { notate } from '../engine/notation';
+import { applyMove } from '../engine/rules';
+import type { GameState, Move, Result, Side } from '../engine/types';
+import type { GameSource, GameView } from './game-source';
+import type { BotKind, BotLevel } from './router';
+
+export interface ComputerOptions {
+  bot: BotKind;
+  level: BotLevel;
+  human: Side;
+  /** Chooses the computer's move; defaults to the bot running in a Web Worker. */
+  think?: (s: GameState) => Promise<Move>;
+  /** The reply never comes sooner than this, so an instant move is still visible as a reply. */
+  minThinkMs?: number;
+}
+
+const BOT_LABEL: Record<BotKind, string> = { search: 'Search', mcts: 'Monte Carlo' };
+const LEVEL_LABEL: Record<BotLevel, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const DEFAULT_MIN_THINK_MS = 400;
+
+function other(side: Side): Side {
+  if (side === 'chess') {
+    return 'checkers';
+  }
+  return 'chess';
+}
+
+function workerThinker(spec: string, timeMs: number): { think: (s: GameState) => Promise<Move>; stop: () => void } {
+  let worker: Worker | null = null;
+  let nextId = 1;
+  const waiting = new Map<number, { resolve: (m: Move) => void; reject: (e: Error) => void }>();
+  const start = (): Worker => {
+    if (worker !== null) {
+      return worker;
+    }
+    const w = new Worker(new URL('../bot/worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<ThinkReply>) => {
+      const entry = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (entry === undefined) {
+        return;
+      }
+      if (e.data.move !== undefined) {
+        entry.resolve(e.data.move);
+      } else {
+        entry.reject(new Error(e.data.error ?? 'The computer did not answer'));
+      }
+    };
+    w.onerror = (e) => {
+      for (const entry of waiting.values()) {
+        entry.reject(new Error(e.message));
+      }
+      waiting.clear();
+    };
+    worker = w;
+    return w;
+  };
+  return {
+    think: (state) => new Promise<Move>((resolve, reject) => {
+      const id = nextId++;
+      waiting.set(id, { resolve, reject });
+      const request: ThinkRequest = { id, state, spec, timeMs, seed: Math.floor(Math.random() * 2 ** 31) };
+      start().postMessage(request);
+    }),
+    stop: () => {
+      worker?.terminate();
+      worker = null;
+      waiting.clear();
+    },
+  };
+}
+
+/** A local game against a bot: you play `human`, the computer plays the other side. Works without Firebase. */
+export function computerSource(o: ComputerOptions): GameSource {
+  const computer = other(o.human);
+  const states: GameState[] = [newGame({ chessColour: 'white' })];
+  const moves: Move[] = [];
+  const notation: string[] = [];
+  let listener: ((v: GameView) => void) | null = null;
+  let manualResult: Result | null = null;
+  let thinking = false;
+  let notice: string | undefined;
+  /** Bumped by undo and resign so a reply computed for an abandoned position is dropped. */
+  let generation = 0;
+  let minThinkMs = DEFAULT_MIN_THINK_MS;
+  if (o.minThinkMs !== undefined) {
+    minThinkMs = o.minThinkMs;
+  }
+  let think = o.think;
+  let stopWorker = () => {};
+  if (think === undefined) {
+    const w = workerThinker(`${o.bot}:${o.level}`, LEVEL_TIME_MS[o.level]);
+    think = w.think;
+    stopWorker = w.stop;
+  }
+  const chooseMove = think;
+  const computerName = `Computer (${BOT_LABEL[o.bot]}, ${LEVEL_LABEL[o.level]})`;
+
+  const current = () => states[states.length - 1];
+  const result = (): Result | null => manualResult ?? current().result;
+
+  const view = (): GameView => {
+    const players = { chess: 'You', checkers: 'You' };
+    players[computer] = computerName;
+    let status: GameView['status'] = 'active';
+    if (result() !== null) {
+      status = 'finished';
+    }
+    return {
+      state: current(), moves: [...moves], mySides: [o.human], players, status, result: result(), drawOffer: null,
+      clock: null, integrityOk: true, gameId: null, isCreator: true, notation: [...notation], thinking,
+      canUndo: !thinking && moves.some((m) => m.side === o.human), notice,
+    };
+  };
+  const emit = () => listener?.(view());
+
+  const play = (m: Move) => {
+    const before = current();
+    states.push(applyMove(before, m));
+    notation.push(notate(before, m));
+    moves.push(m);
+  };
+
+  const runComputer = async () => {
+    const mine = generation;
+    while (result() === null && current().sideToMove === computer && mine === generation) {
+      thinking = true;
+      notice = undefined;
+      emit();
+      try {
+        const [m] = await Promise.all([chooseMove(current()), new Promise((r) => setTimeout(r, minThinkMs))]);
+        if (mine !== generation) {
+          return;
+        }
+        play(m as Move);
+      } catch (e) {
+        if (mine === generation) {
+          thinking = false;
+          notice = `The computer couldn't move: ${(e as Error).message}`;
+          emit();
+        }
+        return;
+      }
+    }
+    if (mine === generation) {
+      thinking = false;
+      emit();
+    }
+  };
+
+  return {
+    mode: 'computer',
+    subscribe(cb) {
+      listener = cb;
+      cb(view());
+      void runComputer();
+      return () => {
+        listener = null;
+        generation++;
+        stopWorker();
+      };
+    },
+    async submit(move) {
+      if (thinking || result() !== null || current().sideToMove !== o.human) {
+        return;
+      }
+      play(move);
+      emit();
+      await runComputer();
+    },
+    async resign(side) {
+      generation++;
+      thinking = false;
+      manualResult = { winner: other(side), reason: 'resign' };
+      emit();
+    },
+    async offerDraw() {},
+    async respondDraw() {},
+    async claimTimeout() {},
+    async undo() {
+      if (thinking) {
+        return;
+      }
+      if (manualResult !== null) {
+        manualResult = null;
+        generation++;
+        emit();
+        void runComputer();
+        return;
+      }
+      if (!moves.some((m) => m.side === o.human)) {
+        return;
+      }
+      generation++;
+      let tookHumanMove = false;
+      while (moves.length > 0) {
+        const m = moves.pop() as Move;
+        states.pop();
+        notation.pop();
+        if (m.side === o.human) {
+          tookHumanMove = true;
+        }
+        const top = current();
+        const prev = states[states.length - 2];
+        const turnStart = top.sideToMove === o.human && (prev === undefined || prev.sideToMove !== o.human);
+        if (tookHumanMove && turnStart) {
+          break;
+        }
+      }
+      notice = undefined;
+      emit();
+    },
+    async join() {},
+  };
+}
