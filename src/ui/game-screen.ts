@@ -39,7 +39,13 @@ function threatenedSquares(state: GameState, viewer: Side | null): Sq[] {
 
 export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const practice = source.mode === 'practice';
-  root.innerHTML = `${header(`<span class="me">${practice ? 'Practice board' : ''}</span>`)}
+  let screenLabel = '';
+  if (practice) {
+    screenLabel = 'Practice board';
+  } else if (source.mode === 'computer') {
+    screenLabel = 'Play vs computer';
+  }
+  root.innerHTML = `${header(`<span class="me">${screenLabel}</span>`)}
     <main class="game">
       <div class="board-wrap">
         <div class="player top"></div>
@@ -48,7 +54,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
         <div class="action-bar" aria-live="polite"></div>
       </div>
       <aside class="panel side">
-        <p class="status"></p>
+        <p class="status" aria-live="polite"></p>
         <div class="banner"></div>
         <div class="corners"></div>
         <h3>Moves</h3>
@@ -67,7 +73,13 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   let lastNoticeKey = '';
   let timeoutClaimed = false;
 
-  const controller = createController(() => (view as GameView).state, () => (busy || !view ? [] : view.mySides));
+  const inputSides = (): Side[] => {
+    if (busy || !view || view.thinking || (source.mode === 'computer' && view.result)) {
+      return [];
+    }
+    return view.mySides;
+  };
+  const controller = createController(() => (view as GameView).state, inputSides);
 
   const orientation = (): Side => {
     const v = view as GameView;
@@ -103,7 +115,10 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const playerLine = (side: Side): string => {
     const v = view as GameView;
     const name = v.players[side];
-    const you = v.mySides.includes(side) && v.mySides.length === 1 ? ' (you)' : '';
+    let you = '';
+    if (source.mode === 'online' && v.mySides.includes(side) && v.mySides.length === 1) {
+      you = ' (you)';
+    }
     const turn = v.state.sideToMove === side && !v.result && v.status === 'active' ? ' to-move' : '';
     return `<span class="who${turn}"><span class="side-dot ${side}"></span>${name ? esc(name) : 'Open seat'}${you} <small>${LABEL[side]}</small></span>${clockText(side)}`;
   };
@@ -115,6 +130,9 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     }
     if (v.status === 'waiting') {
       return 'Waiting for an opponent to join.';
+    }
+    if (v.thinking) {
+      return 'Computer is thinking…';
     }
     const st = engineStatus(v.state);
     const side = v.state.sideToMove;
@@ -167,6 +185,9 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const renderBanner = () => {
     const v = view as GameView;
     const parts: string[] = [];
+    if (v.notice) {
+      parts.push(`<p class="warn">${esc(v.notice)}</p>`);
+    }
     if (!v.integrityOk) {
       parts.push('<p class="warn">This game\'s saved position doesn\'t match its move log, so it may have been edited outside the game.</p>');
     }
@@ -198,13 +219,13 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     const v = view as GameView;
     const active = v.status === 'active' && !v.result;
     const b: string[] = [];
-    if (!practice && active && v.mySides.length === 1 && !v.drawOffer) {
+    if (source.mode === 'online' && active && v.mySides.length === 1 && !v.drawOffer) {
       b.push('<button class="btn" data-action="offer-draw">Offer draw</button>');
     }
     if (!practice && active && v.mySides.length > 0) {
       b.push('<button class="btn" data-action="resign">Resign</button>');
     }
-    if (v.mySides.length === 2 && (v.moves.length > 0 || v.result)) {
+    if ((v.mySides.length === 2 && (v.moves.length > 0 || v.result)) || v.canUndo === true) {
       b.push('<button class="btn" data-action="undo">Undo</button>');
     }
     b.push('<button class="btn quiet" data-action="flip">Flip board</button>');
