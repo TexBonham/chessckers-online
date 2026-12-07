@@ -1,0 +1,192 @@
+import { newGame } from '../engine/board';
+import { fastLegalMoves } from '../engine/fast';
+import { applyMove } from '../engine/rules';
+import type { Move, Result, Side } from '../engine/types';
+import type { Bot } from './bot';
+import { greedyMove } from './bot';
+import { mctsMove } from './mcts';
+import { seeded } from './random';
+import { searchMove } from './search';
+
+export type Level = 'easy' | 'medium' | 'hard';
+
+export const LEVEL_TIME_MS: Record<Level, number> = { easy: 300, medium: 1000, hard: 3000 };
+
+/** Easy search picks at random among moves within this many points of the best one-move score. */
+const EASY_SLACK = 0.75;
+
+export interface NamedBot extends Bot {
+  name: string;
+  /** The level's thinking time; callers pass it as timeMs unless they override it (the arena's --time). */
+  timeMs: number;
+}
+
+const LEVELS: Level[] = ['easy', 'medium', 'hard'];
+
+export function makeBot(spec: string): NamedBot {
+  if (spec === 'random') {
+    return {
+      name: spec,
+      timeMs: 0,
+      chooseMove: (s, o) => {
+        const moves = fastLegalMoves(s);
+        return moves[Math.floor(seeded(o.seed)() * moves.length)];
+      },
+    };
+  }
+  const [kind, levelName] = spec.split(':');
+  const level = LEVELS.find((l) => l === levelName);
+  if (level === undefined || (kind !== 'search' && kind !== 'mcts')) {
+    throw new Error(`Unknown bot "${spec}": use random, search:<level> or mcts:<level> with easy, medium or hard`);
+  }
+  const timeMs = LEVEL_TIME_MS[level];
+  if (kind === 'mcts') {
+    return { name: spec, timeMs, chooseMove: (s, o) => mctsMove(s, o).move };
+  }
+  if (level === 'easy') {
+    return { name: spec, timeMs, chooseMove: (s, o) => greedyMove(s, seeded(o.seed), EASY_SLACK) };
+  }
+  return { name: spec, timeMs, chooseMove: (s, o) => searchMove(s, o).move };
+}
+
+export interface MatchOptions {
+  games: number;
+  /** Thinking time per move for both bots. */
+  timeMs: number;
+  seed: number;
+  /** A game still running after this many moves is a draw. */
+  maxMoves: number;
+}
+
+export interface GameRecord {
+  index: number;
+  /** Which bot played chess in this game. */
+  chess: 'a' | 'b';
+  /** null when the game was stopped at maxMoves. */
+  result: Result | null;
+  winner: 'a' | 'b' | null;
+  moves: Move[];
+  ms: number;
+}
+
+export interface Tally {
+  wins: number;
+  draws: number;
+  losses: number;
+}
+
+export interface BotTally extends Tally {
+  name: string;
+  asChess: Tally;
+  asCheckers: Tally;
+}
+
+export interface MatchReport {
+  a: BotTally;
+  b: BotTally;
+  draws: number;
+  chessWins: number;
+  checkersWins: number;
+  averageMoves: number;
+  games: GameRecord[];
+}
+
+function tally(): Tally {
+  return { wins: 0, draws: 0, losses: 0 };
+}
+
+function botName(bot: Bot, fallback: string): string {
+  const named = bot as Partial<NamedBot>;
+  if (typeof named.name === 'string') {
+    return named.name;
+  }
+  return fallback;
+}
+
+/** Plays one game; seeds differ per game and per move so a match never repeats the same game by accident. */
+export function playGame(chessBot: Bot, checkersBot: Bot, o: MatchOptions, index: number): { result: Result | null; moves: Move[] } {
+  let s = newGame({ chessColour: 'white' });
+  const moves: Move[] = [];
+  while (s.result === null && moves.length < o.maxMoves) {
+    let bot = chessBot;
+    if (s.sideToMove === 'checkers') {
+      bot = checkersBot;
+    }
+    const m = bot.chooseMove(s, { timeMs: o.timeMs, seed: o.seed * 1_000_003 + index * 1009 + moves.length });
+    s = applyMove(s, m);
+    moves.push(m);
+  }
+  return { result: s.result, moves };
+}
+
+function record(t: BotTally, side: Side, outcome: keyof Tally): void {
+  t[outcome]++;
+  if (side === 'chess') {
+    t.asChess[outcome]++;
+  } else {
+    t.asCheckers[outcome]++;
+  }
+}
+
+/** Bot `a` plays chess in even-numbered games and checkers in odd ones. */
+export function playMatch(a: Bot, b: Bot, o: MatchOptions, onGame?: (g: GameRecord) => void): MatchReport {
+  const report: MatchReport = {
+    a: { name: botName(a, 'a'), ...tally(), asChess: tally(), asCheckers: tally() },
+    b: { name: botName(b, 'b'), ...tally(), asChess: tally(), asCheckers: tally() },
+    draws: 0,
+    chessWins: 0,
+    checkersWins: 0,
+    averageMoves: 0,
+    games: [],
+  };
+  for (let i = 0; i < o.games; i++) {
+    const start = performance.now();
+    let chess: 'a' | 'b' = 'a';
+    let played = playGame(a, b, o, i);
+    if (i % 2 === 1) {
+      chess = 'b';
+      played = playGame(b, a, o, i);
+    }
+    let winner: 'a' | 'b' | null = null;
+    const won = played.result?.winner ?? null;
+    if (won === 'chess') {
+      winner = chess;
+      report.chessWins++;
+    } else if (won === 'checkers') {
+      winner = 'a';
+      if (chess === 'a') {
+        winner = 'b';
+      }
+      report.checkersWins++;
+    } else {
+      report.draws++;
+    }
+    let aSide: Side = 'checkers';
+    let bSide: Side = 'chess';
+    if (chess === 'a') {
+      aSide = 'chess';
+      bSide = 'checkers';
+    }
+    if (winner === 'a') {
+      record(report.a, aSide, 'wins');
+      record(report.b, bSide, 'losses');
+    } else if (winner === 'b') {
+      record(report.b, bSide, 'wins');
+      record(report.a, aSide, 'losses');
+    } else {
+      record(report.a, aSide, 'draws');
+      record(report.b, bSide, 'draws');
+    }
+    const g: GameRecord = { index: i, chess, result: played.result, winner, moves: played.moves, ms: Math.round(performance.now() - start) };
+    report.games.push(g);
+    onGame?.(g);
+  }
+  let total = 0;
+  for (const g of report.games) {
+    total += g.moves.length;
+  }
+  if (report.games.length > 0) {
+    report.averageMoves = total / report.games.length;
+  }
+  return report;
+}

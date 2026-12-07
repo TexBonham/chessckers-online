@@ -1,3 +1,4 @@
+import { isKingAttacked } from '../engine/check';
 import { fastApply, fastLegalMoves, fastResult } from '../engine/fast';
 import type { GameState, Move, Result, Side } from '../engine/types';
 import { WEIGHTS, evaluate, material } from './evaluate';
@@ -213,9 +214,60 @@ class Tree {
   }
 }
 
+/** Chess can only win next move by its fourth corner or by leaving checkers no move, so few stacks or three corners. */
+const FEW_STACKS = 3;
+
+/**
+ * Can the side to move in `next` win with its very next move? Checkmate replies are found exactly; chess wins
+ * are looked for only when three corners are visited or checkers is down to a few stacks. Past `until` the
+ * answer is "not that we found".
+ */
+function opponentWinsAtOnce(next: GameState, mover: Side, until: number): boolean {
+  if (next.sideToMove === mover) {
+    return false;
+  }
+  const replies = fastLegalMoves(next);
+  if (next.sideToMove === 'checkers') {
+    for (const r of replies) {
+      if (performance.now() > until) {
+        return false;
+      }
+      const after = fastApply(next, r);
+      if (isKingAttacked(after.board) && fastLegalMoves(after).length === 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+  let stacks = 0;
+  for (const c of next.board) {
+    if (c !== null && c.side === 'checkers') {
+      stacks++;
+    }
+  }
+  const corners = [next.corners.a1, next.corners.h1, next.corners.a8, next.corners.h8].filter(Boolean).length;
+  if (stacks > FEW_STACKS && corners < 3) {
+    return false;
+  }
+  for (const r of replies) {
+    if (performance.now() > until) {
+      return false;
+    }
+    const after = fastApply(next, r);
+    const result = fastResult(after, fastLegalMoves(after));
+    if (result !== null && result.winner === 'chess') {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** UCT (PUCT with a prior) over greedy playouts until `timeMs` runs out; plays the most visited move. */
 export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
-  const deadline = performance.now() + o.timeMs;
+  const start = performance.now();
+  const deadline = start + o.timeMs;
+  // The safety scan below may use half the budget; the tree gets the rest.
+  const scanUntil = start + o.timeMs / 2;
   const legal = fastLegalMoves(s);
   if (legal.length === 0) {
     throw new Error('No legal moves: the game is over');
@@ -223,19 +275,34 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
   if (legal.length === 1) {
     return { move: legal[0], iterations: 0 };
   }
-  for (const m of legal) {
-    const next = fastApply(s, m);
-    const r = fastResult(next, fastLegalMoves(next));
+  const nexts = legal.map((m) => fastApply(s, m));
+  const ended: (Result | null)[] = [];
+  for (let i = 0; i < legal.length; i++) {
+    const r = fastResult(nexts[i], fastLegalMoves(nexts[i]));
     if (r !== null && r.winner === s.sideToMove) {
-      return { move: m, iterations: 0 };
+      return { move: legal[i], iterations: 0 };
     }
+    ended.push(r);
+  }
+  const safe: Move[] = [];
+  for (let i = 0; i < legal.length; i++) {
+    if (ended[i] === null && !opponentWinsAtOnce(nexts[i], s.sideToMove, scanUntil)) {
+      safe.push(legal[i]);
+    }
+  }
+  let candidates = legal;
+  if (safe.length > 0) {
+    candidates = safe;
+  }
+  if (candidates.length === 1) {
+    return { move: candidates[0], iterations: 0 };
   }
   const root: Node = {
     move: null,
     parent: null,
     mover: s.sideToMove,
     state: s,
-    legal,
+    legal: candidates,
     result: null,
     children: null,
     prior: 1,
@@ -251,7 +318,7 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
     tree.iterate(root);
   }
   if (root.children === null) {
-    return { move: legal[0], iterations: tree.iterations };
+    return { move: candidates[0], iterations: tree.iterations };
   }
   let best = root.children[0];
   for (const c of root.children) {
