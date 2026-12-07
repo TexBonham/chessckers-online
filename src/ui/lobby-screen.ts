@@ -1,6 +1,8 @@
 import type { Side } from '../engine/types';
 import type { ClockSpec, GameDoc } from '../net/game-logic';
 import { lobbySections, seatsOf } from '../net/game-logic';
+import type { BotKind, BotLevel } from './router';
+import { computerLink } from './router';
 import { showToast } from './toast';
 
 export interface LobbyNet {
@@ -94,6 +96,37 @@ function row(g: GameDoc, uid: string, section: string): string {
   return `<li class="game-row"><div><div class="who">${name('chess')} v. ${name('checkers')}</div><div class="meta">${meta}</div></div><div class="row-actions">${buttons.join('')}</div></li>`;
 }
 
+function computerPanel(): string {
+  return `<section class="panel vs-computer">
+    <h2>Play vs computer</h2>
+    <label class="field">Opponent <select name="bot">
+      <option value="search">Search bot: looks several moves ahead</option>
+      <option value="mcts">Monte Carlo bot: plays out many quick games</option>
+    </select></label>
+    <fieldset><legend>Difficulty</legend>
+      <label><input type="radio" name="level" value="easy"> Easy</label>
+      <label><input type="radio" name="level" value="medium" checked> Medium</label>
+      <label><input type="radio" name="level" value="hard"> Hard</label>
+    </fieldset>
+    <fieldset><legend>Play as</legend>
+      <label><input type="radio" name="vs-side" value="chess" checked> Chess</label>
+      <label><input type="radio" name="vs-side" value="checkers"> Checkers</label>
+    </fieldset>
+    <button class="btn primary big" data-action="play-computer">Start game</button>
+  </section>`;
+}
+
+function wireComputerPanel(root: HTMLElement): void {
+  const panel = root.querySelector('.vs-computer') as HTMLElement;
+  const start = panel.querySelector('[data-action="play-computer"]') as HTMLElement;
+  start.addEventListener('click', () => {
+    const bot = (panel.querySelector('select[name="bot"]') as HTMLSelectElement).value as BotKind;
+    const level = (panel.querySelector('input[name="level"]:checked') as HTMLInputElement).value as BotLevel;
+    const side = (panel.querySelector('input[name="vs-side"]:checked') as HTMLInputElement).value as Side;
+    location.hash = computerLink(bot, level, side);
+  });
+}
+
 const SECTIONS: [keyof ReturnType<typeof lobbySections>, string][] = [
   ['waiting', 'Waiting for an opponent'],
   ['active', 'In progress'],
@@ -106,12 +139,14 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
     root.innerHTML = `${header()}<main class="lobby"><section class="panel notice">
       <h2>Online play isn't set up yet</h2>
       <p>This site isn't connected to its Firebase database yet, so games can't be saved or shared. You can still try every rule on the practice board.</p>
-      <a class="btn primary" href="#/practice">Open the practice board</a></section></main>`;
+      <a class="btn primary" href="#/practice">Open the practice board</a></section>${computerPanel()}</main>`;
+    wireComputerPanel(root);
     return () => {};
   }
   const { net } = deps;
   root.innerHTML = `${header(`<span class="me">Playing as <b>${esc(net.name)}</b> <button class="link" data-action="rename">Change name</button></span>`)}
     <main class="lobby">
+      <div class="lobby-start">
       <section class="panel new-game">
         <h2>New game</h2>
         <fieldset><legend>Play as</legend>
@@ -127,9 +162,12 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
         <button class="btn primary big" data-action="create">Create game</button>
         <p class="hint">Want to try the rules alone first? <a href="#/practice">Open the practice board</a>.</p>
       </section>
+      ${computerPanel()}
+      </div>
       <section class="panel games"><p class="empty">Loading games…</p></section>
     </main>`;
 
+  wireComputerPanel(root);
   const list = root.querySelector('.games') as HTMLElement;
   const stop = net.subscribeLobby((games) => {
     const sections = lobbySections(games, Date.now());

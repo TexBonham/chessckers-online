@@ -9,13 +9,16 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore --project demo-chessckers \"vitest run tests/rules\"",
-    "test:e2e": "VITE_USE_EMULATORS=1 vite build && firebase emulators:exec --only auth,firestore --project demo-chessckers \"node tests/e2e/two-players.mjs\""
+    "test:e2e": "VITE_USE_EMULATORS=1 vite build && firebase emulators:exec --only auth,firestore --project demo-chessckers \"node tests/e2e/two-players.mjs\"",
+    "bench": "tsx scripts/bench.ts",
+    "arena": "tsx scripts/arena.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "firebase-tools": "^15.38.1",
     "jsdom": "^31.0.1",
     "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

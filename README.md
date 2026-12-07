@@ -8,6 +8,9 @@ and playtesters. Anyone with the link can play: no accounts, no installs.
 - **Lobby:** create a game as Chess, Checkers or both sides (solo testing), pick the chess colour and an optional
   clock, then send the game link to an opponent. Anyone else can watch a game live.
 - **Practice board:** `#/practice` plays both sides locally with undo, and works even without Firebase.
+- **Play vs computer:** pick the Search or Monte Carlo bot, Easy / Medium / Hard and your side in the lobby
+  (`#/computer?bot=search&level=medium&side=chess`). Local only, no Firebase; Undo takes back your move and the
+  computer's reply.
 - **Rules:** the [Learn page on chessckers.com](https://chessckers.com/learn#/learn) plus the rulings in
   [the design spec](docs/superpowers/specs/2026-12-06-chessckers-online-design.md) §9. Only legal moves are offered.
 
@@ -18,6 +21,7 @@ and playtesters. Anyone with the link can play: no accounts, no installs.
 | Rules engine | `src/engine/` | Pure TypeScript. The only place a rule lives. |
 | Online layer | `src/net/` | Firebase anonymous sign-in + Firestore. Pure document logic in `game-logic.ts`. |
 | Screens | `src/ui/` | Vanilla DOM + an SVG board. Input is a pure controller over the engine's legal moves. |
+| Computer opponents | `src/bot/` | Search and Monte Carlo bots on a fast path beside the engine (`src/engine/fast.ts`); in the browser they run in a Web Worker. |
 | Security rules | `firestore.rules` | Enforce seats, turn order, the move log and final results. Clients are trusted for game legality. |
 
 Each move is stored twice: in a move log (`games/{id}/moves/{n}`, the source of truth) and as a snapshot on the game.
@@ -43,9 +47,37 @@ npm test             # engine, UI and online-logic tests
 npm run test:rules   # security rules against the Firestore emulator (needs Java)
 npm run test:e2e     # two players + a spectator online, against the emulators (needs Java + Chrome)
 npm run build
+npm run bench        # engine speed: generate+apply cycles per second
+npm run arena -- --a search:medium --b mcts:medium --games 20 --time 500   # bot v. bot
 ```
 
 CI runs `npm test`, the build, the rules tests and the two-player test on every push.
+
+## Computer opponents
+
+| Level | Search bot | Monte Carlo bot |
+| --- | --- | --- |
+| Easy | best move one move deep, random among near-best | 0.3 s per move |
+| Medium | 1 s per move | 1 s per move |
+| Hard | 3 s per move | 3 s per move |
+
+- **Search** (`src/bot/search.ts`): alpha-beta with iterative deepening, a transposition table, move ordering and a
+  capture-only extension so it doesn't stop mid-exchange.
+- **Monte Carlo** (`src/bot/mcts.ts`): tree search over short greedy playouts, scored by the evaluation. Its
+  `prior`/`value` hooks are where a self-trained network will plug in.
+- **Evaluation** (`src/bot/evaluate.ts`): the strategy guide's point values, threats, the four-corners race and checkers'
+  progress; every weight is a named constant in `WEIGHTS`.
+- **Arena** (`npm run arena`): both bots play both sides with fixed seeds, games capped at 300 moves (a draw). It prints
+  wins per bot and per side, the overall chess-v.-checkers record (the balance number) and saves every game's moves as
+  JSON under `arena-results/` for replay.
+
+Strength at 0.5 s per move, 20 games per match with each bot playing both sides (`arena-results/`, seed 1):
+
+| Match | Result |
+| --- | --- |
+| Search Medium v. Search Easy | Search 20 W 0 D 0 L (gate: at least 80%) |
+| Monte Carlo Medium v. Search Easy | Monte Carlo 16 W 2 D 2 L, 80% (gate: at least 70%) |
+| Search Medium v. Monte Carlo Medium | Search 20 W 0 D 0 L (reported, not gated) |
 
 ### Manual security-rules checklist (if you can't run the emulator)
 
