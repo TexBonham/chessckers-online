@@ -73,39 +73,54 @@ export function applyMove(s: GameState, m: Move): GameState {
     throw new IllegalMoveError('Illegal move');
   }
   const { state: next, resetsQuiet } = applyRaw(s, m);
-  next.turnHadReset = s.turnHadReset || resetsQuiet;
   let completedKey: string | null = null;
-  if (s.sideToMove === 'chess' && s.chessMovesLeft === 2) {
-    next.chessMovesLeft = 1;
-  } else {
-    next.sideToMove = other(s.sideToMove);
-    next.chessMovesLeft = 1;
-    next.turn = s.turn + 1;
-    next.quietTurns = next.turnHadReset ? 0 : s.quietTurns + 1;
-    next.turnHadReset = false;
+  if (advanceTurn(s, next, resetsQuiet)) {
     completedKey = positionKey(next);
     next.repetition = { ...next.repetition, [completedKey]: (next.repetition[completedKey] ?? 0) + 1 };
   }
-  next.result = score(next, completedKey);
+  next.result = terminalResult(next, legalMoves(next), completedKey !== null);
+  if (next.result === null && completedKey !== null && (next.repetition[completedKey] ?? 0) >= 3) {
+    next.result = { winner: null, reason: 'repetition' };
+  }
   return next;
 }
 
-function score(s: GameState, completedKey: string | null): Result | null {
+/** Turn flow once a move is on the board of `next` (a copy of `prev`). Returns whether a turn completed. */
+export function advanceTurn(prev: GameState, next: GameState, resetsQuiet: boolean): boolean {
+  next.turnHadReset = prev.turnHadReset || resetsQuiet;
+  if (prev.sideToMove === 'chess' && prev.chessMovesLeft === 2) {
+    next.chessMovesLeft = 1;
+    return false;
+  }
+  next.sideToMove = other(prev.sideToMove);
+  next.chessMovesLeft = 1;
+  next.turn = prev.turn + 1;
+  if (next.turnHadReset) {
+    next.quietTurns = 0;
+  } else {
+    next.quietTurns = prev.quietTurns + 1;
+  }
+  next.turnHadReset = false;
+  return true;
+}
+
+/** Every ending except repetition, given the legal moves of `s`. */
+export function terminalResult(s: GameState, legal: Move[], turnCompleted: boolean): Result | null {
   const c = s.corners;
   if (c.a1 && c.h1 && c.a8 && c.h8) {
     return { winner: 'chess', reason: 'four-corners' };
   }
-  if (legalMoves(s).length === 0) {
+  if (legal.length === 0) {
     if (s.sideToMove === 'checkers') {
       return { winner: 'chess', reason: 'no-checkers-moves' };
     }
-    return isKingAttacked(s.board) ? { winner: 'checkers', reason: 'checkmate' } : { winner: null, reason: 'stalemate' };
+    if (isKingAttacked(s.board)) {
+      return { winner: 'checkers', reason: 'checkmate' };
+    }
+    return { winner: null, reason: 'stalemate' };
   }
-  if (completedKey !== null && s.quietTurns >= 100) {
+  if (turnCompleted && s.quietTurns >= 100) {
     return { winner: null, reason: 'fifty-move' };
-  }
-  if (completedKey !== null && (s.repetition[completedKey] ?? 0) >= 3) {
-    return { winner: null, reason: 'repetition' };
   }
   return null;
 }
