@@ -1,7 +1,7 @@
 import { cloneState, fileOf, rankOf, sq } from './board';
 import { A1, C1, E1, G1, H1 } from './chess';
 import { traceJump, traceOrtho } from './checkers';
-import type { CheckerPiece, ChessMove, CheckersMove, GameState, Move, Sq } from './types';
+import type { Cell, CheckerPiece, ChessMove, CheckersMove, GameState, Move, Sq } from './types';
 import { IllegalMoveError } from './types';
 
 const CORNERS: Record<Sq, keyof GameState['corners']> = {
@@ -20,18 +20,28 @@ export interface Applied {
 /** Applies a move already known to be legal. Does not switch turns or score the game. */
 export function applyRaw(s: GameState, m: Move): Applied {
   const next = cloneState(s);
-  const resetsQuiet = m.side === 'chess' ? applyChess(next, m) : applyCheckers(next, m);
+  const resetsQuiet = applyInPlace(next, m);
   return { state: next, resetsQuiet };
 }
 
-function applyChess(s: GameState, m: ChessMove): boolean {
-  const b = s.board;
+/**
+ * Applies a move already known to be legal to `s` itself; returns whether it resets the quiet count.
+ * Cells are replaced, never edited, so `s.board` may share cell objects with another state.
+ */
+export function applyInPlace(s: GameState, m: Move): boolean {
+  if (m.side === 'chess') {
+    return applyChess(s, m);
+  }
+  return applyCheckers(s, m);
+}
+
+/** Moves the pieces for a chess move on `b` alone (captures, castling rook, promotion, di passaggio). */
+export function moveChessPieces(b: Cell[], m: ChessMove, dp: GameState['diPassaggio']): boolean {
   const piece = b[m.from];
   if (piece === null || piece.side !== 'chess') {
     throw new IllegalMoveError('No chess piece on that square');
   }
   let resets = piece.kind === 'P' || b[m.to] !== null;
-  const dp = s.diPassaggio;
   if (piece.kind === 'P' && dp !== null && m.to === dp.passed && b[m.to] === null) {
     b[dp.checker] = null;
     resets = true;
@@ -48,7 +58,13 @@ function applyChess(s: GameState, m: ChessMove): boolean {
       ? { side: 'chess', kind: 'P', reversed: !piece.reversed }
       : { side: 'chess', kind: m.promotion, reversed: false };
   }
-  if (piece.kind === 'K') {
+  return resets;
+}
+
+function applyChess(s: GameState, m: ChessMove): boolean {
+  const piece = s.board[m.from];
+  const resets = moveChessPieces(s.board, m, s.diPassaggio);
+  if (piece !== null && piece.side === 'chess' && piece.kind === 'K') {
     s.castling = { kingSide: false, queenSide: false };
     const corner = CORNERS[m.to];
     if (corner) {

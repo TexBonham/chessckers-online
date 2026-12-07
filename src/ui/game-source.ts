@@ -26,10 +26,16 @@ export interface GameView {
   isCreator: boolean;
   /** Notation for each move, in order (Q3). */
   notation: string[];
+  /** Against the computer: it is choosing a move, so the board takes no input. */
+  thinking?: boolean;
+  /** Against the computer: there is a move of yours to take back. */
+  canUndo?: boolean;
+  /** A message to show above the move list, such as the computer failing to move. */
+  notice?: string;
 }
 
 export interface GameSource {
-  mode: 'online' | 'practice';
+  mode: 'online' | 'practice' | 'computer';
   subscribe(cb: (view: GameView) => void): () => void;
   submit(move: Move, expectedMoveCount: number): Promise<void>;
   resign(side: Side): Promise<void>;
