@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { LEVEL_TIME_MS, makeBot, playMatch } from '../../src/bot/registry';
+import { newGame } from '../../src/engine/board';
+import { legalMoves, movesEqual, replay } from '../../src/engine/rules';
+
+describe('makeBot', () => {
+  it('builds every named bot and level, each returning a legal opening move', () => {
+    const s = newGame({ chessColour: 'white' });
+    for (const spec of ['random', 'search:easy', 'search:medium', 'search:hard', 'mcts:easy', 'mcts:medium', 'mcts:hard']) {
+      const bot = makeBot(spec);
+      expect(bot.name).toBe(spec);
+      const m = bot.chooseMove(s, { timeMs: 30, seed: 1 });
+      expect(legalMoves(s).some((l) => movesEqual(l, m))).toBe(true);
+    }
+  });
+
+  it('gives each level its thinking time: Easy 0.3 s, Medium 1 s, Hard 3 s', () => {
+    expect(LEVEL_TIME_MS).toEqual({ easy: 300, medium: 1000, hard: 3000 });
+    expect(makeBot('mcts:easy').timeMs).toBe(300);
+    expect(makeBot('search:medium').timeMs).toBe(1000);
+    expect(makeBot('mcts:hard').timeMs).toBe(3000);
+  });
+
+  it('rejects an unknown bot or level by name', () => {
+    expect(() => makeBot('alphazero:medium')).toThrow(/alphazero:medium/);
+    expect(() => makeBot('search:extreme')).toThrow(/search:extreme/);
+    expect(() => makeBot('search')).toThrow(/search/);
+  });
+});
+
+describe('playMatch', () => {
+  it('plays a 2-game match between random bots, alternating sides, and the report adds up', () => {
+    const report = playMatch(makeBot('random'), makeBot('random'), { games: 2, timeMs: 10, seed: 3, maxMoves: 300 });
+    expect(report.games).toHaveLength(2);
+    expect(report.games[0].chess).toBe('a');
+    expect(report.games[1].chess).toBe('b');
+    expect(report.a.wins + report.b.wins + report.draws).toBe(2);
+    expect(report.a.wins).toBe(report.b.losses);
+    expect(report.a.asChess.wins + report.a.asCheckers.wins).toBe(report.a.wins);
+    expect(report.chessWins + report.checkersWins + report.draws).toBe(2);
+    for (const g of report.games) {
+      expect(g.moves.length).toBeLessThanOrEqual(300);
+      const end = replay({ chessColour: 'white' }, g.moves);
+      expect(end.result).toEqual(g.result);
+    }
+    expect(report.averageMoves).toBe((report.games[0].moves.length + report.games[1].moves.length) / 2);
+  });
+
+  it('stops a game at maxMoves and scores it as a draw', () => {
+    const report = playMatch(makeBot('random'), makeBot('random'), { games: 1, timeMs: 10, seed: 3, maxMoves: 6 });
+    expect(report.games[0].moves).toHaveLength(6);
+    expect(report.games[0].result).toBeNull();
+    expect(report.games[0].winner).toBeNull();
+    expect(report.draws).toBe(1);
+  });
+
+  it('is reproducible for the same seed', () => {
+    const run = () => playMatch(makeBot('random'), makeBot('search:easy'), { games: 2, timeMs: 10, seed: 8, maxMoves: 40 })
+      .games.map((g) => ({ ...g, ms: 0 }));
+    expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
+  });
+});

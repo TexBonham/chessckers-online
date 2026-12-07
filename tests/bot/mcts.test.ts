@@ -42,6 +42,26 @@ describe('mctsMove', () => {
     expect(applyMove(last, mctsMove(last, { timeMs: 300, seed: 1 }).move).result?.reason).toBe('no-checkers-moves');
   });
 
+  it('avoids a move that lets the opponent win at once when a safe move exists', () => {
+    const s = position({ h1: 'K', a1: 'R', f3: 'p', f2: 'p', g3: 'k', h3: 'p' }, chessTurn);
+    const allowsMate = (m: Move) => {
+      const next = applyMove(s, m);
+      return legalMoves(next).some((r) => applyMove(next, r).result?.reason === 'checkmate');
+    };
+    expect(legalMoves(s).filter(allowsMate).length).toBeGreaterThan(legalMoves(s).length / 2);
+    for (let seed = 0; seed < 8; seed++) {
+      expect(allowsMate(mctsMove(s, { timeMs: 60_000, seed, maxIterations: 3 }).move)).toBe(false);
+    }
+  });
+
+  it('still returns a legal move when every move lets the opponent win at once', () => {
+    const s = position({ h1: 'K', f3: 'p', f2: 'p', g3: 'k', h3: 'p', a6: 'P!', c6: 'P!' }, chessTurn);
+    expect(legalMoves(s).length).toBe(2);
+    for (let seed = 0; seed < 4; seed++) {
+      expect(isLegal(s, mctsMove(s, { timeMs: 60_000, seed, maxIterations: 3 }).move)).toBe(true);
+    }
+  });
+
   it('is deterministic per seed for a fixed number of iterations', () => {
     const s = newGame({ chessColour: 'white' });
     const a = mctsMove(s, { timeMs: 60_000, seed: 4, maxIterations: 150 });
@@ -57,6 +77,17 @@ describe('mctsMove', () => {
     expect(performance.now() - start).toBeLessThan(400);
     expect(isLegal(s, r.move)).toBe(true);
     expect(r.iterations).toBeGreaterThan(0);
+  });
+
+  it('keeps to the time limit when checkers has a few tall stacks and chess has a queen (root safety scan)', () => {
+    const s = towers();
+    s.board[sq(8, 3)] = { side: 'chess', kind: 'Q', reversed: false };
+    for (const timeMs of [0, 300]) {
+      const start = performance.now();
+      const r = mctsMove(s, { timeMs, seed: 1 });
+      expect(performance.now() - start).toBeLessThan(timeMs + 100);
+      expect(isLegal(s, r.move)).toBe(true);
+    }
   });
 
   it('still returns a legal move with no time at all', () => {
