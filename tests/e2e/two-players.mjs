@@ -57,6 +57,20 @@ try {
   await ben.fill('.name-form input', 'Ben');
   await ben.click('.name-form button');
   await ben.waitForSelector('[data-action="join"]');
+  for (const width of [1024, 1280, 1600]) {
+    await ben.setViewportSize({ width, height: 900 });
+    const overlaps = await ben.evaluate(() => {
+      const games = document.querySelector('.games').getBoundingClientRect();
+      return [...document.querySelectorAll('.lobby-start > .panel')].some((panel) => {
+        const r = panel.getBoundingClientRect();
+        return r.right > games.left && r.left < games.right && r.bottom > games.top && r.top < games.bottom;
+      });
+    });
+    if (overlaps) {
+      fail(`a lobby panel overlaps the games list at ${width}px wide`);
+    }
+  }
+  await ben.setViewportSize({ width: 1280, height: 900 });
   await ben.click('[data-action="join"]');
   await ben.waitForURL(/#\/game\//);
   await waitFor('ana sees the game start', async () => (await ana.locator('.status').textContent())?.includes('Your move'));
