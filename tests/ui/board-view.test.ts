@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { newGame, parseSquare } from '../../src/engine/board';
-import { renderBoard } from '../../src/ui/board-view';
+import { moveSlide, renderBoard } from '../../src/ui/board-view';
+import type { Slide } from '../../src/ui/slide';
 
 const svg = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const empty = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
@@ -92,5 +93,24 @@ describe('renderBoard', () => {
     s.board[parseSquare('d4')] = { side: 'checkers', stack: [{ king: false, colour: 'red' }, { king: true, colour: 'black' }, { king: false, colour: 'red' }] };
     renderBoard(el, s, { orientation: 'chess', targets: null, selected: null, lastMove: null, threatened: [], showHints: true });
     expect(el.querySelector('[data-sq="d4"] .stack-height')?.textContent).toBe('3');
+  });
+});
+
+describe('moveSlide', () => {
+  const s = newGame({ chessColour: 'white' });
+  const slide: Slide = { piece: s.board[parseSquare('e2')], points: [{ f: 5, r: 2 }, { f: 5, r: 4 }], lands: parseSquare('e4') };
+  const options = { targets: null, selected: null, lastMove: null, threatened: [], showHints: false };
+
+  it('moves only the sliding piece between frames, leaving every square and other piece in place', () => {
+    for (const [orientation, at] of [['chess', 'translate(6 7)'], ['checkers', 'translate(5 4)']] as const) {
+      const el = svg();
+      renderBoard(el, s, { ...options, orientation, slide: { slide, progress: 0 } });
+      const before = [...el.children];
+      moveSlide(el, slide, 0.5, orientation);
+      const after = [...el.children];
+      expect(after).toHaveLength(before.length);
+      expect(after.every((node, i) => node === before[i])).toBe(true);
+      expect(el.querySelector('g.piece.sliding')?.getAttribute('transform')).toBe(at);
+    }
   });
 });
