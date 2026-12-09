@@ -253,6 +253,10 @@ export function createController(getState: () => GameState, mySides: () => Side[
       if (s.phase === 'chain') {
         return null;
       }
+      if (s.phase === 'piece' && inGrid(f, r) && sq(f, r) === s.from) {
+        set({ phase: 'idle' });
+        return null;
+      }
       if (inGrid(f, r) && state.board[sq(f, r)]?.side === state.sideToMove && selectPiece(state, sq(f, r))) {
         return null;
       }

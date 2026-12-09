@@ -37,6 +37,29 @@ function threatenedSquares(state: GameState, viewer: Side | null): Sq[] {
   return [...new Set(chessPseudoMoves(asChess).map((m) => m.to).filter((t) => state.board[t]?.side === 'checkers'))];
 }
 
+const HINTS_KEY = 'chesskers.hints';
+
+/** Hints start off; a player's choice is remembered for their next game. Storage can be unavailable. */
+function readHints(): boolean {
+  try {
+    return localStorage.getItem(HINTS_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+function saveHints(on: boolean): void {
+  try {
+    let value = 'off';
+    if (on) {
+      value = 'on';
+    }
+    localStorage.setItem(HINTS_KEY, value);
+  } catch {
+    // Not remembered this time; the switch still works for this game.
+  }
+}
+
 export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const practice = source.mode === 'practice';
   let screenLabel = '';
@@ -49,7 +72,10 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     <main class="game">
       <div class="board-wrap">
         <div class="player top"></div>
-        <svg class="board" role="grid" aria-label="Chessckers board"></svg>
+        <div class="board-row">
+          <div class="count-picker" aria-live="polite"></div>
+          <svg class="board" role="grid" aria-label="Chessckers board"></svg>
+        </div>
         <div class="player bottom"></div>
         <div class="action-bar" aria-live="polite"></div>
       </div>
@@ -66,7 +92,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const svg = root.querySelector('svg.board') as SVGSVGElement;
   const q = (sel: string) => root.querySelector(sel) as HTMLElement;
   let view: GameView | null = null;
-  let hints = true;
+  let hints = readHints();
   let flipped = false;
   let busy = false;
   let flipChoice: number[] = [];
@@ -153,9 +179,17 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     const sel = controller.selection();
     const t = controller.targets();
     const parts: string[] = [];
+    const picker = q('.count-picker');
+    picker.innerHTML = '';
     if (sel.phase === 'piece' && t.countChoices.length > 1) {
-      parts.push(`<span>Pieces to move:</span>${t.countChoices.map((n) =>
-        `<button class="chip${sel.count === n ? ' on' : ''}" data-count="${n}">${n}</button>`).join('')}`);
+      const chips = t.countChoices.map((n) => {
+        let cls = 'chip';
+        if (sel.count === n) {
+          cls += ' on';
+        }
+        return `<button class="${cls}" data-count="${n}" aria-pressed="${sel.count === n}">${n}</button>`;
+      });
+      picker.innerHTML = `<span class="count-label">Pieces to move</span>${chips.join('')}`;
     }
     if (sel.phase === 'chain') {
       parts.push(t.canEndChain
@@ -389,6 +423,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
         break;
       case 'hints':
         hints = !hints;
+        saveHints(hints);
         render();
         break;
       case 'undo':

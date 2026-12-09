@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WEIGHTS, evaluate, material } from '../../src/bot/evaluate';
+import { WEIGHTS, evaluate, material, piecesOnBoard, stackLevelBonus } from '../../src/bot/evaluate';
+import { newGame } from '../../src/engine/board';
 import { position } from '../engine/helpers';
 import type { GameState } from '../../src/engine/types';
 
@@ -79,5 +80,49 @@ describe('evaluate', () => {
     const before = JSON.stringify(s);
     evaluate(s);
     expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('stack value by stage of the game', () => {
+  it('counts every piece on the board, each checker in a stack included: 40 at the start', () => {
+    expect(piecesOnBoard(newGame({ chessColour: 'white' }).board)).toBe(40);
+    expect(piecesOnBoard(position({ a8: 'K', d4: 'pkp', f6: 'Q' }).board)).toBe(5);
+  });
+
+  it('pays 1.0 per extra stack level on a full board, falling linearly to the standard 0.5 at 16 pieces', () => {
+    expect(WEIGHTS.stackLevelEarly).toBe(1);
+    expect(WEIGHTS.stackLevel).toBe(0.5);
+    expect(WEIGHTS.stackLevelStandardAt).toBe(16);
+    expect(stackLevelBonus(40)).toBe(1);
+    expect(stackLevelBonus(28)).toBe(0.75);
+    expect(stackLevelBonus(16)).toBe(0.5);
+    expect(stackLevelBonus(5)).toBe(0.5);
+    expect(stackLevelBonus(0)).toBe(0.5);
+  });
+
+  it('never rises as pieces come off the board', () => {
+    let previous = Infinity;
+    for (let pieces = 40; pieces >= 0; pieces--) {
+      const bonus = stackLevelBonus(pieces);
+      expect(bonus).toBeLessThanOrEqual(previous);
+      previous = bonus;
+    }
+  });
+
+  it('values a stack’s height more on a crowded board than on a sparse one', () => {
+    const crowd: Record<string, string> = { a8: 'K', b2: 'P', c2: 'P', d2: 'P', e2: 'P', f2: 'P', g2: 'P', h2: 'P', b1: 'N', c1: 'B', f1: 'B', g1: 'N', a1: 'R', h1: 'R', d1: 'Q' };
+    const checkers = ['a6', 'c6', 'e6', 'g6', 'b7', 'd7', 'f7', 'h7', 'a8', 'c8', 'e8', 'g8', 'b6', 'd6', 'f6', 'h6', 'a7', 'c7', 'e7', 'g7'];
+    for (const at of checkers) {
+      if (crowd[at] === undefined) {
+        crowd[at] = 'p';
+      }
+    }
+    const tall = (pieces: Record<string, string>) => evaluate(position({ ...pieces, d4: 'kkk' }, { sideToMove: 'chess', chessMovesLeft: 1 }));
+    const short = (pieces: Record<string, string>) => evaluate(position({ ...pieces, d4: 'k' }, { sideToMove: 'chess', chessMovesLeft: 1 }));
+    const sparse = { a8: 'K', h1: 'R' };
+    const crowdedGain = short(crowd) - tall(crowd);
+    const sparseGain = short(sparse) - tall(sparse);
+    expect(sparseGain).toBeCloseTo(2 * WEIGHTS.king + 2 * WEIGHTS.stackLevel, 5);
+    expect(crowdedGain).toBeGreaterThan(sparseGain);
   });
 });

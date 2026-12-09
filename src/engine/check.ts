@@ -169,22 +169,25 @@ export function squareAttacked(board: Cell[], s: Sq): boolean {
   return squareCapturable(copy, s);
 }
 
+/** Whether one pseudo-legal chess move leaves the king safe (and castles only out of, and through, safe squares). */
+export function isChessMoveLegal(s: GameState, m: ChessMove): boolean {
+  const mover = s.board[m.from];
+  const isCastle = m.from === E1 && (m.to === G1 || m.to === C1) && mover?.side === 'chess' && mover.kind === 'K';
+  if (isCastle) {
+    let through = sq(4, 1);
+    if (m.to === G1) {
+      through = sq(6, 1);
+    }
+    if (isKingAttacked(s.board) || squareAttacked(s.board, through)) {
+      return false;
+    }
+  }
+  const board = s.board.slice();
+  moveChessPieces(board, m, s.diPassaggio);
+  return !isKingAttacked(board);
+}
+
 /** Chess moves that do not leave the chess king capturable. Tested on a board copy, not a state copy. */
 export function chessLegalMoves(s: GameState): ChessMove[] {
-  return chessPseudoMoves(s).filter((m) => {
-    const mover = s.board[m.from];
-    const isCastle = m.from === E1 && (m.to === G1 || m.to === C1) && mover?.side === 'chess' && mover.kind === 'K';
-    if (isCastle) {
-      let through = sq(4, 1);
-      if (m.to === G1) {
-        through = sq(6, 1);
-      }
-      if (isKingAttacked(s.board) || squareAttacked(s.board, through)) {
-        return false;
-      }
-    }
-    const board = s.board.slice();
-    moveChessPieces(board, m, s.diPassaggio);
-    return !isKingAttacked(board);
-  });
+  return chessPseudoMoves(s).filter((m) => isChessMoveLegal(s, m));
 }
