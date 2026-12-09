@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_TIME_MS, makeBot, playMatch } from '../../src/bot/registry';
+import { LEVEL_TIME_MS, SEARCH_DEPTH_CAP, makeBot, playMatch } from '../../src/bot/registry';
+import { searchMove } from '../../src/bot/search';
+import { applyMove } from '../../src/engine/rules';
 import { newGame } from '../../src/engine/board';
 import { legalMoves, movesEqual, replay } from '../../src/engine/rules';
 
@@ -19,6 +21,16 @@ describe('makeBot', () => {
     expect(makeBot('mcts:easy').timeMs).toBe(300);
     expect(makeBot('search:medium').timeMs).toBe(1000);
     expect(makeBot('mcts:hard').timeMs).toBe(3000);
+  });
+
+  it('caps Medium search at depth 3 and leaves Hard uncapped, so Hard is reliably deeper (2026-12-09)', () => {
+    expect(SEARCH_DEPTH_CAP).toEqual({ medium: 3 });
+    let s = newGame({ chessColour: 'white' });
+    const moves = legalMoves(s);
+    s = applyMove(s, moves[3]);
+    s = applyMove(s, legalMoves(s)[5]);
+    const medium = makeBot('search:medium').chooseMove(s, { timeMs: 60_000, seed: 4 });
+    expect(medium).toEqual(searchMove(s, { timeMs: 60_000, seed: 4, maxDepth: 3 }).move);
   });
 
   it('rejects an unknown bot or level by name', () => {

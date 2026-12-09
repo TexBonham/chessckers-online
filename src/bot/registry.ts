@@ -12,6 +12,12 @@ export type Level = 'easy' | 'medium' | 'hard';
 
 export const LEVEL_TIME_MS: Record<Level, number> = { easy: 300, medium: 1000, hard: 3000 };
 
+/**
+ * Search depth caps by level. Time alone left Hard only about half a move deeper than Medium (each level of depth
+ * costs several times the last), so Medium stops at depth 3 and Hard searches as deep as its time allows.
+ */
+export const SEARCH_DEPTH_CAP: Partial<Record<Level, number>> = { medium: 3 };
+
 /** Easy search picks at random among moves within this many points of the best one-move score. */
 const EASY_SLACK = 0.75;
 
@@ -46,7 +52,8 @@ export function makeBot(spec: string): NamedBot {
   if (level === 'easy') {
     return { name: spec, timeMs, chooseMove: (s, o) => greedyMove(s, seeded(o.seed), EASY_SLACK) };
   }
-  return { name: spec, timeMs, chooseMove: (s, o) => searchMove(s, o).move };
+  const maxDepth = SEARCH_DEPTH_CAP[level];
+  return { name: spec, timeMs, chooseMove: (s, o) => searchMove(s, { ...o, maxDepth }).move };
 }
 
 export interface MatchOptions {
