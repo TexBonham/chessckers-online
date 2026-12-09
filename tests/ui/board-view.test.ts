@@ -36,14 +36,16 @@ describe('renderBoard', () => {
     expect(el.querySelectorAll('.target.hint')).toHaveLength(0);
   });
 
-  it('draws file and rank labels outside the 10x10 grid, never on the transient squares', () => {
+  it('labels every file and rank outside the grid, the transient ring marked T1, T8, TA and TH as the rules doc has it', () => {
     for (const orientation of ['chess', 'checkers'] as const) {
       const el = svg();
       renderBoard(el, newGame({ chessColour: 'white' }), { orientation, targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
       const labels = [...el.querySelectorAll('text.coord')];
-      expect(labels).toHaveLength(16);
-      const files = labels.filter((t) => /[a-h]/.test(t.textContent ?? ''));
-      const ranks = labels.filter((t) => /[1-8]/.test(t.textContent ?? ''));
+      expect(labels).toHaveLength(20);
+      const files = labels.filter((t) => /^(T[AH]|[a-h])$/.test(t.textContent ?? ''));
+      const ranks = labels.filter((t) => /^(T[18]|[1-8])$/.test(t.textContent ?? ''));
+      expect(files).toHaveLength(10);
+      expect(ranks).toHaveLength(10);
       expect(files.every((t) => Number(t.getAttribute('y')) > 11)).toBe(true);
       expect(ranks.every((t) => Number(t.getAttribute('x')) < 1)).toBe(true);
       const [vx, vy, vw, vh] = (el.getAttribute('viewBox') ?? '').split(' ').map(Number);
@@ -52,8 +54,12 @@ describe('renderBoard', () => {
         expect(Number(t.getAttribute('y'))).toBeLessThan(vy + vh);
       }
       expect(vw).toBe(vh);
-      const leftToRight = files.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x'))).map((t) => t.textContent).join('');
-      expect(leftToRight).toBe(orientation === 'chess' ? 'abcdefgh' : 'hgfedcba');
+      const byX = files.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x'))).map((t) => t.textContent);
+      const leftToRight = ['TA', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'TH'];
+      expect(byX).toEqual(orientation === 'chess' ? leftToRight : [...leftToRight].reverse());
+      const byY = ranks.sort((a, b) => Number(a.getAttribute('y')) - Number(b.getAttribute('y'))).map((t) => t.textContent);
+      const topToBottom = ['T8', '8', '7', '6', '5', '4', '3', '2', '1', 'T1'];
+      expect(byY).toEqual(orientation === 'chess' ? topToBottom : [...topToBottom].reverse());
     }
   });
 

@@ -1,6 +1,7 @@
 import { isBlackSquare, isTransient, onBoard, sq, squareName } from '../engine/board';
 import type { Cell, GameState, Move, Side, Sq } from '../engine/types';
 import type { Pos, Targets } from './input';
+import { fileLabel, rankLabel } from './edge-labels';
 import { CHESS_GLYPH } from './pieces';
 import { pointAlong, type Slide } from './slide';
 
@@ -35,7 +36,7 @@ export function cellXY(p: Pos, orientation: Side): { x: number; y: number } {
 }
 
 const FILES = 'zabcdefghi';
-const LABEL_GUTTER = 0.35;
+const LABEL_GUTTER = 0.45;
 const FRAME = 0.12;
 const SHADOW = 0.1;
 const LEFT_LABEL_X = 0.5 - LABEL_GUTTER / 2;
@@ -98,11 +99,11 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
     }
   }
 
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 0; i <= 9; i++) {
     const file = cellXY({ f: i, r: 0 }, o.orientation);
-    el('text', { class: 'coord', x: file.x + 0.5, y: BOTTOM_LABEL_Y }, svg).textContent = FILES[i];
+    el('text', { class: 'coord', x: file.x + 0.5, y: BOTTOM_LABEL_Y }, svg).textContent = fileLabel(i);
     const rank = cellXY({ f: 0, r: i }, o.orientation);
-    el('text', { class: 'coord', x: LEFT_LABEL_X, y: rank.y + 0.5 }, svg).textContent = String(i);
+    el('text', { class: 'coord', x: LEFT_LABEL_X, y: rank.y + 0.5 }, svg).textContent = rankLabel(i);
   }
 
   let hidden: Sq | null = null;

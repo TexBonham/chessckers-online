@@ -1,4 +1,5 @@
 import type { Cell, CheckerPiece, Side } from '../../engine/types';
+import { fileLabel, rankLabel } from '../edge-labels';
 import type { Pos } from '../input';
 
 /** One world unit per square; the 10x10 grid (board plus transient ring) is centred on the origin. */
@@ -28,6 +29,19 @@ export function cellAt(x: number, z: number, orientation: Side): Pos | null {
     return null;
   }
   return { f, r };
+}
+
+/** Labels sit beyond the margin cells (which end at 6), on the near and left edges of the table. */
+const LABEL_EDGE = 6.1;
+
+/** Every file and rank, the transient ring included, with where its label lies on the table. */
+export function boardLabels(orientation: Side): { text: string; x: number; z: number }[] {
+  const out: { text: string; x: number; z: number }[] = [];
+  for (let i = 0; i <= 9; i++) {
+    out.push({ text: fileLabel(i), x: cellCenter({ f: i, r: 0 }, orientation).x, z: LABEL_EDGE });
+    out.push({ text: rankLabel(i), x: -LABEL_EDGE, z: cellCenter({ f: 0, r: i }, orientation).z });
+  }
+  return out;
 }
 
 export function stackLevels(stack: CheckerPiece[]): { y: number; king: boolean; colour: string }[] {
