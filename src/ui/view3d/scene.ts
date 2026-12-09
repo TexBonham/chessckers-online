@@ -4,7 +4,7 @@ import type { Cell, GameState, Side, Sq } from '../../engine/types';
 import type { BoardOptions } from '../board-view';
 import type { Pos } from '../input';
 import { pointAlong } from '../slide';
-import { cellAt, cellCenter, modelKey, stackLevels, upsideDown } from './geometry';
+import { boardLabels, cellAt, cellCenter, modelKey, stackLevels, upsideDown } from './geometry';
 import { PieceModels, buildDisc } from './models';
 
 export interface Board3d {
@@ -13,10 +13,8 @@ export interface Board3d {
   dispose(): void;
 }
 
-const FILES = 'zabcdefghi';
-
 /** Tilted about 50 degrees, from the viewer's side (+z); the orientation flips the board, not the camera. */
-export const CAMERA = { fov: 38, position: [0, 15.6, 13.2] as const, target: [0, -0.6, 0.6] as const };
+export const CAMERA = { fov: 40, position: [0, 15.6, 13.2] as const, target: [0, -0.6, 0.6] as const };
 const MARK_Y = 0.012;
 const HOP = 0.35;
 
@@ -191,15 +189,11 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
         boardGroup.add(tile);
       }
     }
-    for (let i = 1; i <= 8; i++) {
-      const file = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), new THREE.MeshBasicMaterial({ map: labelTexture(FILES[i]), transparent: true }));
-      file.rotation.x = -Math.PI / 2;
-      file.position.set(cellCenter({ f: i, r: 0 }, orientation).x, -0.3, 6.1);
-      boardGroup.add(file);
-      const rank = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), new THREE.MeshBasicMaterial({ map: labelTexture(String(i)), transparent: true }));
-      rank.rotation.x = -Math.PI / 2;
-      rank.position.set(-6.1, -0.3, cellCenter({ f: 0, r: i }, orientation).z);
-      boardGroup.add(rank);
+    for (const label of boardLabels(orientation)) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), new THREE.MeshBasicMaterial({ map: labelTexture(label.text), transparent: true }));
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(label.x, -0.3, label.z);
+      boardGroup.add(mesh);
     }
     builtFor = orientation;
   };

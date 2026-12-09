@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISC_HEIGHT, cellAt, cellCenter, modelKey, stackLevels, upsideDown } from '../../src/ui/view3d/geometry';
+import { DISC_HEIGHT, boardLabels, cellAt, cellCenter, modelKey, stackLevels, upsideDown } from '../../src/ui/view3d/geometry';
 import type { Cell, CheckerPiece } from '../../src/engine/types';
 
 describe('3D board coordinates', () => {
@@ -32,6 +32,27 @@ describe('3D board coordinates', () => {
   it('answers null for points beyond the margin', () => {
     expect(cellAt(7, 0, 'chess')).toBeNull();
     expect(cellAt(0, -7, 'checkers')).toBeNull();
+  });
+});
+
+describe('3D labels', () => {
+  it('labels all ten files and ranks beyond the margin on the near and left edges, the ring marked T1, T8, TA and TH', () => {
+    for (const o of ['chess', 'checkers'] as const) {
+      const labels = boardLabels(o);
+      expect(labels).toHaveLength(20);
+      const files = labels.filter((l) => /^(T[AH]|[a-h])$/.test(l.text));
+      const ranks = labels.filter((l) => /^(T[18]|[1-8])$/.test(l.text));
+      expect(files).toHaveLength(10);
+      expect(ranks).toHaveLength(10);
+      expect(files.every((l) => l.z > 6)).toBe(true);
+      expect(ranks.every((l) => l.x < -6)).toBe(true);
+      const byX = files.sort((a, b) => a.x - b.x).map((l) => l.text);
+      const leftToRight = ['TA', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'TH'];
+      expect(byX).toEqual(o === 'chess' ? leftToRight : [...leftToRight].reverse());
+      const nearToFar = ranks.sort((a, b) => b.z - a.z).map((l) => l.text);
+      const upward = ['T1', '1', '2', '3', '4', '5', '6', '7', '8', 'T8'];
+      expect(nearToFar).toEqual(o === 'chess' ? upward : [...upward].reverse());
+    }
   });
 });
 
