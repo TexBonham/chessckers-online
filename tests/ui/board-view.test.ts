@@ -36,6 +36,27 @@ describe('renderBoard', () => {
     expect(el.querySelectorAll('.target.hint')).toHaveLength(0);
   });
 
+  it('draws file and rank labels outside the 10x10 grid, never on the transient squares', () => {
+    for (const orientation of ['chess', 'checkers'] as const) {
+      const el = svg();
+      renderBoard(el, newGame({ chessColour: 'white' }), { orientation, targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
+      const labels = [...el.querySelectorAll('text.coord')];
+      expect(labels).toHaveLength(16);
+      const files = labels.filter((t) => /[a-h]/.test(t.textContent ?? ''));
+      const ranks = labels.filter((t) => /[1-8]/.test(t.textContent ?? ''));
+      expect(files.every((t) => Number(t.getAttribute('y')) > 11)).toBe(true);
+      expect(ranks.every((t) => Number(t.getAttribute('x')) < 1)).toBe(true);
+      const [vx, vy, vw, vh] = (el.getAttribute('viewBox') ?? '').split(' ').map(Number);
+      for (const t of labels) {
+        expect(Number(t.getAttribute('x'))).toBeGreaterThan(vx);
+        expect(Number(t.getAttribute('y'))).toBeLessThan(vy + vh);
+      }
+      expect(vw).toBe(vh);
+      const leftToRight = files.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x'))).map((t) => t.textContent).join('');
+      expect(leftToRight).toBe(orientation === 'chess' ? 'abcdefgh' : 'hgfedcba');
+    }
+  });
+
   it('labels stacks with their height', () => {
     const el = svg();
     const s = newGame({ chessColour: 'white' });

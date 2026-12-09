@@ -39,6 +39,24 @@ describe('input controller', () => {
     expect(ctl.selection().phase).toBe('idle');
   });
 
+  it('clicking the selected piece again deselects it', () => {
+    const { ctl, click } = setup(newGame({ chessColour: 'white' }));
+    click('e2');
+    expect(ctl.selection().phase).toBe('piece');
+    expect(click('e2')).toBeNull();
+    expect(ctl.selection().phase).toBe('idle');
+    click('g1');
+    expect(ctl.selection().phase).toBe('piece');
+  });
+
+  it('clicking a selected checkers stack again deselects it too', () => {
+    const { ctl, click } = setup(position({ a1: 'K', d4: 'kkp' }, checkersTurn));
+    click('d4');
+    expect(ctl.selection().phase).toBe('piece');
+    click('d4');
+    expect(ctl.selection().phase).toBe('idle');
+  });
+
   it('switches selection when another own piece is clicked', () => {
     const { ctl, click } = setup(newGame({ chessColour: 'white' }));
     click('e2');

@@ -32,13 +32,17 @@ export function cellXY(p: Pos, orientation: Side): { x: number; y: number } {
 }
 
 const FILES = 'zabcdefghi';
+const LABEL_GUTTER = 0.35;
+const LEFT_LABEL_X = 0.5 - LABEL_GUTTER / 2;
+const BOTTOM_LABEL_Y = 11.5 + LABEL_GUTTER / 2;
 
 export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): void {
   while (svg.firstChild) {
     svg.removeChild(svg.firstChild);
   }
-  // Half of the one-cell margin is shown: enough for off-board landing markers.
-  svg.setAttribute('viewBox', '0.5 0.5 11 11');
+  // Half of the one-cell margin is shown, enough for off-board landing markers, plus a label gutter on the
+  // left and bottom so the square labels never sit on the transient ring or under those markers.
+  svg.setAttribute('viewBox', `${0.5 - LABEL_GUTTER} 0.5 ${11 + LABEL_GUTTER} ${11 + LABEL_GUTTER}`);
   svg.classList.add('board');
 
   for (let f = -1; f <= 10; f++) {
@@ -84,9 +88,9 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
 
   for (let i = 1; i <= 8; i++) {
     const file = cellXY({ f: i, r: 0 }, o.orientation);
-    el('text', { class: 'coord', x: file.x + 0.5, y: file.y + 0.62 }, svg).textContent = FILES[i];
+    el('text', { class: 'coord', x: file.x + 0.5, y: BOTTOM_LABEL_Y }, svg).textContent = FILES[i];
     const rank = cellXY({ f: 0, r: i }, o.orientation);
-    el('text', { class: 'coord', x: rank.x + 0.5, y: rank.y + 0.62 }, svg).textContent = String(i);
+    el('text', { class: 'coord', x: LEFT_LABEL_X, y: rank.y + 0.5 }, svg).textContent = String(i);
   }
 
   for (let i = 0; i < 100; i++) {

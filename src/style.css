@@ -131,8 +131,12 @@ select, input:not([type='radio']) {
   padding: 0.5rem clamp(0.5rem, 3vw, 2rem) 3rem;
 }
 .board-wrap { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; }
+.board-row { display: flex; align-items: center; gap: 0.5rem; }
+.count-picker { flex: 0 0 4.25rem; display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; }
+.count-picker .chip { font-size: 1rem; padding: 0.4rem 0; justify-content: center; }
+.count-label { color: #fff; font-weight: 700; font-size: 0.8rem; line-height: 1.15; text-align: center; }
 svg.board {
-  width: min(96vw, calc(100vh - 190px), 760px);
+  width: min(calc(96vw - 4.75rem), calc(100vh - 250px), 760px);
   height: auto;
   aspect-ratio: 1;
   display: block;
@@ -195,7 +199,7 @@ svg.board {
 .board .cell.last { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.06; }
 .board .cell.selected { stroke: var(--gold); stroke-width: 0.1; }
 .board .cell.threat { stroke: #ff7eb6; stroke-width: 0.08; stroke-dasharray: 0.16 0.08; }
-.board .coord { font-size: 0.3px; fill: rgba(255, 255, 255, 0.85); text-anchor: middle; font-weight: 600; pointer-events: none; }
+.board .coord { font-size: 0.28px; fill: #fff; text-anchor: middle; dominant-baseline: central; font-weight: 700; pointer-events: none; }
 .board .piece { pointer-events: none; }
 .board .cell { cursor: pointer; }
 .board .chess-glyph { font-size: 0.82px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; }
