@@ -92,10 +92,10 @@ a { color: inherit; }
   max-width: 1180px;
 }
 .lobby .notice { grid-column: 1 / -1; max-width: 640px; }
-.lobby-start { display: grid; gap: 1.25rem; align-content: start; }
+.lobby-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
 .vs-computer fieldset { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .vs-computer legend { font-weight: 600; margin-bottom: 0.25rem; }
-.vs-computer select { max-width: 100%; }
+.vs-computer select { width: 100%; }
 .new-game fieldset { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .new-game legend { font-weight: 600; margin-bottom: 0.25rem; }
 .field { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; margin-bottom: 1.1rem; }
