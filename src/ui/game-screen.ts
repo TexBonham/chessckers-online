@@ -6,8 +6,10 @@ import type { GameState, PromotionChoice, Side, Sq, Move } from '../engine/types
 import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
 import { positionFromEvent, renderBoard } from './board-view';
 import { SLIDE_MS, prefersReducedMotion, slideFor, type Slide } from './slide';
+import { canUseWebGL, loadBoard3d } from './view3d/index';
+import type { Board3d } from './view3d/scene';
 import type { GameSource, GameView } from './game-source';
-import { createController } from './input';
+import { createController, type Pos } from './input';
 import { header, resultText } from './lobby-screen';
 import { gameLink } from './router';
 import { showToast } from './toast';
@@ -39,23 +41,24 @@ function threatenedSquares(state: GameState, viewer: Side | null): Sq[] {
 }
 
 const HINTS_KEY = 'chesskers.hints';
+const VIEW3D_KEY = 'chesskers.view3d';
 
-/** Hints start off; a player's choice is remembered for their next game. Storage can be unavailable. */
-function readHints(): boolean {
+/** Hints and 3D start off; a player's choice is remembered for their next game. Storage can be unavailable. */
+function readFlag(key: string): boolean {
   try {
-    return localStorage.getItem(HINTS_KEY) === 'on';
+    return localStorage.getItem(key) === 'on';
   } catch {
     return false;
   }
 }
 
-function saveHints(on: boolean): void {
+function saveFlag(key: string, on: boolean): void {
   try {
     let value = 'off';
     if (on) {
       value = 'on';
     }
-    localStorage.setItem(HINTS_KEY, value);
+    localStorage.setItem(key, value);
   } catch {
     // Not remembered this time; the switch still works for this game.
   }
@@ -76,6 +79,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
         <div class="board-row">
           <div class="count-picker" aria-live="polite"></div>
           <svg class="board" role="grid" aria-label="Chessckers board"></svg>
+          <div class="board3d" hidden></div>
         </div>
         <div class="player bottom"></div>
         <div class="action-bar" aria-live="polite"></div>
@@ -93,7 +97,12 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   const svg = root.querySelector('svg.board') as SVGSVGElement;
   const q = (sel: string) => root.querySelector(sel) as HTMLElement;
   let view: GameView | null = null;
-  let hints = readHints();
+  let hints = readFlag(HINTS_KEY);
+  const webgl = canUseWebGL();
+  let view3d = webgl && readFlag(VIEW3D_KEY);
+  let board3d: Board3d | null = null;
+  let loading3d = false;
+  let unmounted = false;
   let flipped = false;
   let busy = false;
   let flipChoice: number[] = [];
@@ -265,6 +274,15 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     }
     b.push('<button class="btn quiet" data-action="flip">Flip board</button>');
     b.push(`<button class="btn quiet" data-action="hints" aria-pressed="${hints}">Hints: ${hints ? 'on' : 'off'}</button>`);
+    if (webgl) {
+      let label = '3D: off';
+      if (view3d) {
+        label = '3D: on';
+      }
+      b.push(`<button class="btn quiet" data-action="view3d" aria-pressed="${view3d}">${label}</button>`);
+    } else {
+      b.push('<button class="btn quiet" data-action="view3d" disabled title="This browser cannot draw 3D (no WebGL)">3D: needs WebGL</button>');
+    }
     q('.controls').innerHTML = b.join(' ');
   };
 
@@ -290,7 +308,12 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     if (hints) {
       threatened = threatenedSquares(v.state, viewerSide());
     }
-    renderBoard(svg, v.state, { orientation: o, targets: controller.targets(), selected, lastMove, threatened, showHints: hints, slide });
+    const options = { orientation: o, targets: controller.targets(), selected, lastMove, threatened, showHints: hints, slide };
+    if (view3d && board3d !== null) {
+      board3d.render(v.state, options);
+      return;
+    }
+    renderBoard(svg, v.state, options);
   };
 
   const nextFrame = (cb: () => void) => {
@@ -398,12 +421,43 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     }
   };
 
-  svg.addEventListener('click', (e) => {
-    if (!view || busy) {
-      return;
+  /** Shows the 3D view or the flat board to match `view3d`; three.js loads the first time it is needed. */
+  const apply3d = async () => {
+    const host = q('.board3d');
+    if (view3d) {
+      if (board3d === null && !loading3d) {
+        loading3d = true;
+        const scene = await loadBoard3d();
+        loading3d = false;
+        if (!view3d || unmounted) {
+          return;
+        }
+        board3d = scene.createBoard3d(host);
+        board3d.onPick(handlePick);
+      }
+      host.hidden = false;
+      svg.style.display = 'none';
+    } else {
+      if (board3d !== null) {
+        board3d.dispose();
+        board3d = null;
+      }
+      host.hidden = true;
+      svg.style.display = '';
     }
+    render();
+  };
+
+  svg.addEventListener('click', (e) => {
     const pos = positionFromEvent(e.target);
-    if (!pos) {
+    if (pos) {
+      handlePick(pos);
+    }
+  });
+
+  /** A click on a square from either view: the flat board or the 3D scene. */
+  function handlePick(pos: Pos): void {
+    if (!view || busy) {
       return;
     }
     const move = controller.clickAt(pos.f, pos.r);
@@ -417,7 +471,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     } else {
       render();
     }
-  });
+  }
 
   const run = async (fn: () => Promise<void>) => {
     try {
@@ -429,7 +483,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
 
   root.addEventListener('click', (e) => {
     const el = (e.target as Element).closest('button') as HTMLButtonElement | null;
-    if (!el || !view) {
+    if (!el || el.disabled || !view) {
       return;
     }
     const v = view;
@@ -477,9 +531,14 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
         flipped = !flipped;
         render();
         break;
+      case 'view3d':
+        view3d = !view3d;
+        saveFlag(VIEW3D_KEY, view3d);
+        void apply3d();
+        break;
       case 'hints':
         hints = !hints;
-        saveHints(hints);
+        saveFlag(HINTS_KEY, hints);
         render();
         break;
       case 'undo':
@@ -548,7 +607,16 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     notices();
   });
 
+  if (view3d) {
+    void apply3d();
+  }
+
   return () => {
+    unmounted = true;
+    if (board3d !== null) {
+      board3d.dispose();
+      board3d = null;
+    }
     unsubscribe();
     window.clearInterval(tick);
     document.removeEventListener('keydown', onKey);
