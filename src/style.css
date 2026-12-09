@@ -135,6 +135,13 @@ select, input:not([type='radio']) {
 .count-picker { flex: 0 0 4.25rem; display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; }
 .count-picker .chip { font-size: 1rem; padding: 0.4rem 0; justify-content: center; }
 .count-label { color: #fff; font-weight: 700; font-size: 0.8rem; line-height: 1.15; text-align: center; }
+.board3d {
+  width: min(calc(96vw - 4.75rem), calc(100vh - 250px), 760px);
+  aspect-ratio: 1;
+  position: relative;
+}
+.board3d[hidden] { display: none; }
+.board3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
 svg.board {
   width: min(calc(96vw - 4.75rem), calc(100vh - 250px), 760px);
   height: auto;
