@@ -36,14 +36,16 @@ describe('renderBoard', () => {
     expect(el.querySelectorAll('.target.hint')).toHaveLength(0);
   });
 
-  it('draws file and rank labels outside the 10x10 grid, never on the transient squares', () => {
+  it('labels every file and rank outside the grid, the transient ring marked T1, T8, TA and TH as the rules doc has it', () => {
     for (const orientation of ['chess', 'checkers'] as const) {
       const el = svg();
       renderBoard(el, newGame({ chessColour: 'white' }), { orientation, targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
       const labels = [...el.querySelectorAll('text.coord')];
-      expect(labels).toHaveLength(16);
-      const files = labels.filter((t) => /[a-h]/.test(t.textContent ?? ''));
-      const ranks = labels.filter((t) => /[1-8]/.test(t.textContent ?? ''));
+      expect(labels).toHaveLength(20);
+      const files = labels.filter((t) => /^(T[AH]|[a-h])$/.test(t.textContent ?? ''));
+      const ranks = labels.filter((t) => /^(T[18]|[1-8])$/.test(t.textContent ?? ''));
+      expect(files).toHaveLength(10);
+      expect(ranks).toHaveLength(10);
       expect(files.every((t) => Number(t.getAttribute('y')) > 11)).toBe(true);
       expect(ranks.every((t) => Number(t.getAttribute('x')) < 1)).toBe(true);
       const [vx, vy, vw, vh] = (el.getAttribute('viewBox') ?? '').split(' ').map(Number);
@@ -52,9 +54,36 @@ describe('renderBoard', () => {
         expect(Number(t.getAttribute('y'))).toBeLessThan(vy + vh);
       }
       expect(vw).toBe(vh);
-      const leftToRight = files.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x'))).map((t) => t.textContent).join('');
-      expect(leftToRight).toBe(orientation === 'chess' ? 'abcdefgh' : 'hgfedcba');
+      const byX = files.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x'))).map((t) => t.textContent);
+      const leftToRight = ['TA', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'TH'];
+      expect(byX).toEqual(orientation === 'chess' ? leftToRight : [...leftToRight].reverse());
+      const byY = ranks.sort((a, b) => Number(a.getAttribute('y')) - Number(b.getAttribute('y'))).map((t) => t.textContent);
+      const topToBottom = ['T8', '8', '7', '6', '5', '4', '3', '2', '1', 'T1'];
+      expect(byY).toEqual(orientation === 'chess' ? topToBottom : [...topToBottom].reverse());
     }
+  });
+
+  it('frames the 10x10 grid once, with the site\'s hard shadow behind it', () => {
+    const el = svg();
+    renderBoard(el, newGame({ chessColour: 'white' }), { orientation: 'chess', targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
+    expect(el.querySelectorAll('rect.frame')).toHaveLength(1);
+    expect(el.querySelectorAll('rect.frame-shadow')).toHaveLength(1);
+    const frame = el.querySelector('rect.frame') as SVGRectElement;
+    expect(Number(frame.getAttribute('x'))).toBeLessThan(1);
+    expect(Number(frame.getAttribute('x')) + Number(frame.getAttribute('width'))).toBeGreaterThan(11);
+    const children = [...el.children];
+    expect(children.indexOf(el.querySelector('rect.frame') as Element)).toBeLessThan(children.indexOf(el.querySelector('rect.cell') as Element));
+  });
+
+  it('gives every piece a soft shadow and every checker a rim', () => {
+    const el = svg();
+    renderBoard(el, newGame({ chessColour: 'white' }), { orientation: 'chess', targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
+    expect(el.querySelectorAll('filter#piece-shadow')).toHaveLength(1);
+    const pieces = [...el.querySelectorAll('g.piece')];
+    expect(pieces.every((g) => g.getAttribute('filter') === 'url(#piece-shadow)')).toBe(true);
+    const checkers = [...el.querySelectorAll('g.piece.checkers')];
+    expect(checkers).toHaveLength(24);
+    expect(checkers.every((g) => g.querySelectorAll('circle.rim').length === 1)).toBe(true);
   });
 
   it('labels stacks with their height', () => {
