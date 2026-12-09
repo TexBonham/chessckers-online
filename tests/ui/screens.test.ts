@@ -83,14 +83,49 @@ describe('game screen (practice board)', () => {
     expect([...document.querySelectorAll('.toast')].map((t) => t.textContent)).toContain('You must capture.');
   });
 
-  it('Q36: the hints switch hides move highlights', async () => {
+  it('Q36: hints start off; the switch shows and hides move highlights', async () => {
+    localStorage.removeItem('chesskers.hints');
     const root = document.createElement('div');
     document.body.appendChild(root);
     mountGame(root, practiceSource());
     click(sqEl(root, 'e2'));
+    expect(root.querySelector('rect.cell.selected')).not.toBeNull();
+    expect(root.querySelectorAll('.target.hint')).toHaveLength(0);
+    expect(root.querySelector('[data-action="hints"]')!.textContent).toBe('Hints: off');
+    click(root.querySelector('[data-action="hints"]'));
     expect(root.querySelectorAll('.target.hint').length).toBeGreaterThan(0);
     click(root.querySelector('[data-action="hints"]'));
     expect(root.querySelectorAll('.target.hint')).toHaveLength(0);
+  });
+
+  it('remembers the hints choice for the next game', async () => {
+    localStorage.removeItem('chesskers.hints');
+    const first = document.createElement('div');
+    document.body.appendChild(first);
+    mountGame(first, practiceSource());
+    click(first.querySelector('[data-action="hints"]'));
+    first.remove();
+    const second = document.createElement('div');
+    document.body.appendChild(second);
+    mountGame(second, practiceSource());
+    expect(second.querySelector('[data-action="hints"]')!.textContent).toBe('Hints: on');
+    localStorage.removeItem('chesskers.hints');
+  });
+
+  it('shows the pieces-to-move choice in its own column left of the board, not under it', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource(position({ a1: 'K', d4: 'kkp' }, { sideToMove: 'checkers', chessMovesLeft: 1 })));
+    click(sqEl(root, 'd4'));
+    const row = root.querySelector('.board-row') as HTMLElement;
+    const picker = row.querySelector('.count-picker') as HTMLElement;
+    expect(row.firstElementChild).toBe(picker);
+    expect([...picker.querySelectorAll('[data-count]')].map((b) => b.textContent)).toEqual(['1', '2', '3']);
+    expect(root.querySelector('.action-bar [data-count]')).toBeNull();
+    click(picker.querySelector('[data-count="1"]'));
+    expect(picker.querySelector('.chip.on')!.textContent).toBe('1');
+    click(sqEl(root, 'd4'));
+    expect(picker.querySelectorAll('[data-count]')).toHaveLength(0);
   });
 
   it('undo takes back the last move on the practice board', async () => {

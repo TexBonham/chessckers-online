@@ -157,13 +157,13 @@ describe('game screen against the computer (review focus 5)', () => {
     expect(root.querySelector('[data-action="undo"]')).toBeNull();
     expect(root.querySelector('[data-action="offer-draw"]')).toBeNull();
     click(sqEl(root, 'b6'));
-    expect(root.querySelectorAll('.target').length).toBe(0);
+    expect(root.querySelector('rect.cell.selected')).toBeNull();
     await release();
     expect(root.querySelector('.status')!.textContent).toBe('Your move');
     expect(root.textContent).toContain('Play vs computer');
     expect(root.querySelector('.player.bottom .who')!.textContent).not.toContain('(you)');
     click(sqEl(root, 'b6'));
-    expect(root.querySelectorAll('.target').length).toBeGreaterThan(0);
+    expect(root.querySelector('rect.cell.selected')).not.toBeNull();
   });
 });
 
