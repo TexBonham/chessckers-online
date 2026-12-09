@@ -62,6 +62,26 @@ describe('turn flow', () => {
   });
 });
 
+describe('sideways captures (ruling 2026-12-09)', () => {
+  it('may take several pieces in one move', () => {
+    const s = position({ h1: 'K', d4: 'kkk', c4: 'Q', b4: 'P' }, checkersTurn);
+    const m: OrthoMove = { side: 'checkers', kind: 'ortho', from: at('d4'), count: 3, dir: 1, dist: 3, flips: [0, 1, 2] };
+    const next = applyMove(s, m);
+    expect([next.board[at('c4')], next.board[at('b4')]]).toEqual([null, null]);
+    expect(next.board[at('a4')]?.side).toBe('checkers');
+  });
+
+  it('never chain: the turn ends even when a jump is open from where the stack lands', () => {
+    const s = position({ h1: 'K', d4: 'kkk', c4: 'Q', a5: 'N' }, checkersTurn);
+    const m: OrthoMove = { side: 'checkers', kind: 'ortho', from: at('d4'), count: 3, dir: 1, dist: 2, flips: [0, 1] };
+    const next = applyMove(s, m);
+    expect(next.board[at('c4')]).toBeNull();
+    expect(next.board[at('b4')]?.side).toBe('checkers');
+    expect(next.sideToMove).toBe('chess');
+    expect(legalMoves(next).every((l) => l.side === 'chess')).toBe(true);
+  });
+});
+
 describe('results', () => {
   it('Q1: chess wins the moment its king reaches the fourth corner', () => {
     const s = position({ g8: 'K', a3: 'p' }, { ...chessTurn, corners: { a1: true, h1: true, a8: true, h8: false } });
