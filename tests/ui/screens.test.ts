@@ -142,6 +142,21 @@ describe('game screen (practice board)', () => {
     expect(root.querySelector('g.piece[data-sq="e4"]')).not.toBeNull();
   });
 
+  it('keeps the squares in place while a piece slides, so a click mid-slide still lands on its square', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource());
+    click(sqEl(root, 'e2'));
+    click(sqEl(root, 'e4'));
+    await flush();
+    const d2 = sqEl(root, 'd2');
+    await new Promise((r) => setTimeout(r, 80));
+    expect(root.querySelectorAll('g.piece.sliding')).toHaveLength(1);
+    expect(d2!.isConnected).toBe(true);
+    click(d2);
+    expect(root.querySelector('rect.cell.selected[data-sq="d2"]')).not.toBeNull();
+  });
+
   it('does not slide when the player prefers reduced motion', async () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as unknown as typeof window.matchMedia;

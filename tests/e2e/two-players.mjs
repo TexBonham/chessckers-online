@@ -2,6 +2,7 @@
 // Run with: npm run test:e2e (builds with VITE_USE_EMULATORS=1, needs Java for the emulators).
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
+import { failedRequestLog } from './failed-requests.mjs';
 
 const BASE = 'http://localhost:4173/chessckers-online/';
 const preview = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
@@ -19,9 +20,11 @@ async function waitForServer() {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 const errors = [];
+const failedRequests = failedRequestLog();
 async function player(name) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
+  failedRequests.watch(page, name);
   page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
   return page;
@@ -107,6 +110,12 @@ try {
 
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
   console.log('E2E PASSED');
+} catch (err) {
+  const lines = await failedRequests.report();
+  if (lines.length) {
+    console.error(`requests that came back with an error status:\n${lines.join('\n')}`);
+  }
+  throw err;
 } finally {
   await browser.close();
   preview.kill();
