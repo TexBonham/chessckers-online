@@ -57,6 +57,29 @@ describe('renderBoard', () => {
     }
   });
 
+  it('frames the 10x10 grid once, with the site\'s hard shadow behind it', () => {
+    const el = svg();
+    renderBoard(el, newGame({ chessColour: 'white' }), { orientation: 'chess', targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
+    expect(el.querySelectorAll('rect.frame')).toHaveLength(1);
+    expect(el.querySelectorAll('rect.frame-shadow')).toHaveLength(1);
+    const frame = el.querySelector('rect.frame') as SVGRectElement;
+    expect(Number(frame.getAttribute('x'))).toBeLessThan(1);
+    expect(Number(frame.getAttribute('x')) + Number(frame.getAttribute('width'))).toBeGreaterThan(11);
+    const children = [...el.children];
+    expect(children.indexOf(el.querySelector('rect.frame') as Element)).toBeLessThan(children.indexOf(el.querySelector('rect.cell') as Element));
+  });
+
+  it('gives every piece a soft shadow and every checker a rim', () => {
+    const el = svg();
+    renderBoard(el, newGame({ chessColour: 'white' }), { orientation: 'chess', targets: null, selected: null, lastMove: null, threatened: [], showHints: false });
+    expect(el.querySelectorAll('filter#piece-shadow')).toHaveLength(1);
+    const pieces = [...el.querySelectorAll('g.piece')];
+    expect(pieces.every((g) => g.getAttribute('filter') === 'url(#piece-shadow)')).toBe(true);
+    const checkers = [...el.querySelectorAll('g.piece.checkers')];
+    expect(checkers).toHaveLength(24);
+    expect(checkers.every((g) => g.querySelectorAll('circle.rim').length === 1)).toBe(true);
+  });
+
   it('labels stacks with their height', () => {
     const el = svg();
     const s = newGame({ chessColour: 'white' });
