@@ -1,3 +1,4 @@
+import { newGame } from '../engine/board';
 import { chessPseudoMoves } from '../engine/chess';
 import { checkersCaptureTargets } from '../engine/checkers';
 import type { Cell, CheckerPiece, ChessKind, GameState, Sq } from '../engine/types';
@@ -6,8 +7,12 @@ export interface Weights {
   chess: Record<ChessKind, number>;
   pawn: number;
   king: number;
-  /** Added for each piece of stack height above one. */
+  /** Added for each piece of stack height above one, once the game is down to stackLevelStandardAt pieces. */
   stackLevel: number;
+  /** The same bonus on a full board; it falls linearly to stackLevel as pieces come off. */
+  stackLevelEarly: number;
+  /** Pieces left on the board (each checker in a stack counted) at which the stack bonus reaches stackLevel. */
+  stackLevelStandardAt: number;
   /** Share of a piece's value lost when the side to move can capture it. */
   threatShare: number;
   /** Bonus by number of corners the chess king has visited (0–3; the fourth wins). */
@@ -24,6 +29,8 @@ export const WEIGHTS: Weights = {
   pawn: 1,
   king: 2,
   stackLevel: 0.5,
+  stackLevelEarly: 1,
+  stackLevelStandardAt: 16,
   threatShare: 0.25,
   corners: [0, 1, 3, 6],
   progressPerRank: 0.05,
@@ -31,8 +38,33 @@ export const WEIGHTS: Weights = {
   win: 10_000,
 };
 
-export function stackValue(stack: CheckerPiece[], w: Weights = WEIGHTS): number {
-  let value = w.stackLevel * (stack.length - 1);
+/** Chess pieces plus every checker, stacked or not: the game's clock, since pieces only ever come off. */
+export function piecesOnBoard(board: Cell[]): number {
+  let pieces = 0;
+  for (const c of board) {
+    if (c === null) {
+      continue;
+    }
+    if (c.side === 'chess') {
+      pieces++;
+    } else {
+      pieces += c.stack.length;
+    }
+  }
+  return pieces;
+}
+
+const START_PIECES = piecesOnBoard(newGame({ chessColour: 'white' }).board);
+
+/** The bonus per stack level with `pieces` left: stackLevelEarly on a full board down to stackLevel. */
+export function stackLevelBonus(pieces: number, w: Weights = WEIGHTS): number {
+  const span = START_PIECES - w.stackLevelStandardAt;
+  const early = Math.min(1, Math.max(0, (pieces - w.stackLevelStandardAt) / span));
+  return w.stackLevel + (w.stackLevelEarly - w.stackLevel) * early;
+}
+
+export function stackValue(stack: CheckerPiece[], w: Weights = WEIGHTS, levelBonus: number = w.stackLevel): number {
+  let value = levelBonus * (stack.length - 1);
   for (const p of stack) {
     if (p.king) {
       value += w.king;
@@ -59,9 +91,9 @@ export function material(board: Cell[], w: Weights = WEIGHTS): number {
   return score;
 }
 
-function checkersWorth(stack: CheckerPiece[], at: Sq, w: Weights): number {
+function checkersWorth(stack: CheckerPiece[], at: Sq, w: Weights, levelBonus: number): number {
   const rank = Math.floor(at / 10);
-  const value = stackValue(stack, w);
+  const value = stackValue(stack, w, levelBonus);
   let pawns = 0;
   for (const p of stack) {
     if (!p.king) {
@@ -113,6 +145,7 @@ export function evaluate(s: GameState, w: Weights = WEIGHTS): number {
     return w.win;
   }
   let score = w.corners[corners];
+  const levelBonus = stackLevelBonus(piecesOnBoard(s.board), w);
   for (let at = 0; at < 100; at++) {
     const cell = s.board[at];
     if (cell === null) {
@@ -121,7 +154,7 @@ export function evaluate(s: GameState, w: Weights = WEIGHTS): number {
     if (cell.side === 'chess') {
       score += w.chess[cell.kind];
     } else {
-      score -= checkersWorth(cell.stack, at, w);
+      score -= checkersWorth(cell.stack, at, w, levelBonus);
     }
   }
   if (s.sideToMove === 'checkers') {
@@ -135,7 +168,7 @@ export function evaluate(s: GameState, w: Weights = WEIGHTS): number {
     for (const t of chessThreats(s)) {
       const target = s.board[t];
       if (target !== null && target.side === 'checkers') {
-        score += w.threatShare * stackValue(target.stack, w);
+        score += w.threatShare * stackValue(target.stack, w, levelBonus);
       }
     }
   }
