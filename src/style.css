@@ -205,7 +205,12 @@ svg.board {
 .board .chess-glyph { font-size: 0.82px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; }
 .board .chess-glyph.white { fill: #fff; stroke: #000; stroke-width: 0.045px; }
 .board .chess-glyph.black { fill: #111; stroke: #f0f0f0; stroke-width: 0.03px; }
+.board .frame { fill: #1a1a1a; stroke: var(--ink); stroke-width: 0.05; }
+.board .frame-shadow { fill: var(--ink); }
 .board .disc { stroke-width: 0.045; }
+.board .rim { fill: none; stroke-width: 0.035; }
+.board .rim.red { stroke: rgba(0, 0, 0, 0.35); }
+.board .rim.black { stroke: rgba(255, 255, 255, 0.28); }
 .board .disc.red { fill: #e53935; stroke: #000; }
 .board .disc.black { fill: #151515; stroke: #c9c9c9; }
 .board .crown { fill: none; stroke: var(--gold); stroke-width: 0.075; }

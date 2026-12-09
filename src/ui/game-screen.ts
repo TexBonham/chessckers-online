@@ -2,9 +2,10 @@ import { inGrid, sq } from '../engine/board';
 import { chessPseudoMoves } from '../engine/chess';
 import { checkersCaptureTargets } from '../engine/checkers';
 import { status as engineStatus } from '../engine/rules';
-import type { GameState, PromotionChoice, Side, Sq } from '../engine/types';
+import type { GameState, PromotionChoice, Side, Sq, Move } from '../engine/types';
 import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
 import { positionFromEvent, renderBoard } from './board-view';
+import { SLIDE_MS, prefersReducedMotion, slideFor, type Slide } from './slide';
 import type { GameSource, GameView } from './game-source';
 import { createController } from './input';
 import { header, resultText } from './lobby-screen';
@@ -267,6 +268,68 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     q('.controls').innerHTML = b.join(' ');
   };
 
+  let activeSlide: { slide: Slide; startedAt: number } | null = null;
+  let lastSelected: Sq | null = null;
+
+  const drawBoard = (v: GameView, selected: Sq | null, o: Side) => {
+    lastSelected = selected;
+    let slide: { slide: Slide; progress: number } | null = null;
+    if (activeSlide !== null) {
+      const progress = (performance.now() - activeSlide.startedAt) / SLIDE_MS;
+      if (progress >= 1) {
+        activeSlide = null;
+      } else {
+        slide = { slide: activeSlide.slide, progress: Math.max(0, progress) };
+      }
+    }
+    let lastMove: Move | null = null;
+    if (v.moves.length > 0) {
+      lastMove = v.moves[v.moves.length - 1];
+    }
+    let threatened: Sq[] = [];
+    if (hints) {
+      threatened = threatenedSquares(v.state, viewerSide());
+    }
+    renderBoard(svg, v.state, { orientation: o, targets: controller.targets(), selected, lastMove, threatened, showHints: hints, slide });
+  };
+
+  const nextFrame = (cb: () => void) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => cb());
+    } else {
+      setTimeout(cb, 16);
+    }
+  };
+
+  const animateSlide = () => {
+    if (activeSlide === null || view === null) {
+      return;
+    }
+    drawBoard(view, lastSelected, orientation());
+    if (activeSlide !== null) {
+      nextFrame(animateSlide);
+    }
+  };
+
+  /** A view with exactly one new move slides that move; anything else (undo, a jump of several) just shows. */
+  const noteMove = (previous: GameView | null, next: GameView) => {
+    if (previous === null || next.moves.length !== previous.moves.length + 1) {
+      if (previous === null || next.moves.length !== previous.moves.length) {
+        activeSlide = null;
+      }
+      return;
+    }
+    if (prefersReducedMotion()) {
+      activeSlide = null;
+      return;
+    }
+    const startNew = activeSlide === null;
+    activeSlide = { slide: slideFor(previous.state, next.moves[next.moves.length - 1]), startedAt: performance.now() };
+    if (startNew) {
+      nextFrame(animateSlide);
+    }
+  };
+
   const render = () => {
     if (!view) {
       return;
@@ -280,14 +343,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
       selected = sq(sel.at.f, sel.at.r);
     }
     const o = orientation();
-    renderBoard(svg, v.state, {
-      orientation: o,
-      targets: controller.targets(),
-      selected,
-      lastMove: v.moves.length > 0 ? v.moves[v.moves.length - 1] : null,
-      threatened: hints ? threatenedSquares(v.state, viewerSide()) : [],
-      showHints: hints,
-    });
+    drawBoard(v, selected, o);
     q('.player.top').innerHTML = playerLine(other(o));
     q('.player.bottom').innerHTML = playerLine(o);
     q('.status').textContent = statusText();
@@ -485,6 +541,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
   }, 500);
 
   const unsubscribe = source.subscribe((v) => {
+    noteMove(view, v);
     view = v;
     timeoutClaimed = false;
     render();
