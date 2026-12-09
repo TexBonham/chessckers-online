@@ -1,7 +1,8 @@
 import { isBlackSquare, isTransient, onBoard, sq, squareName } from '../engine/board';
-import type { GameState, Move, Side, Sq } from '../engine/types';
+import type { Cell, GameState, Move, Side, Sq } from '../engine/types';
 import type { Pos, Targets } from './input';
 import { CHESS_GLYPH } from './pieces';
+import { pointAlong, type Slide } from './slide';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -12,6 +13,8 @@ export interface BoardOptions {
   lastMove: Move | null;
   threatened: Sq[];
   showHints: boolean;
+  /** A move being animated: the piece is drawn `progress` of the way along its path. */
+  slide?: { slide: Slide; progress: number } | null;
 }
 
 function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>, parent: Element): SVGElementTagNameMap[K] {
@@ -33,6 +36,8 @@ export function cellXY(p: Pos, orientation: Side): { x: number; y: number } {
 
 const FILES = 'zabcdefghi';
 const LABEL_GUTTER = 0.35;
+const FRAME = 0.12;
+const SHADOW = 0.1;
 const LEFT_LABEL_X = 0.5 - LABEL_GUTTER / 2;
 const BOTTOM_LABEL_Y = 11.5 + LABEL_GUTTER / 2;
 
@@ -44,6 +49,13 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
   // left and bottom so the square labels never sit on the transient ring or under those markers.
   svg.setAttribute('viewBox', `${0.5 - LABEL_GUTTER} 0.5 ${11 + LABEL_GUTTER} ${11 + LABEL_GUTTER}`);
   svg.classList.add('board');
+
+  const defs = el('defs', {}, svg);
+  const shadow = el('filter', { id: 'piece-shadow', x: -0.3, y: -0.3, width: 1.6, height: 1.6 }, defs);
+  el('feDropShadow', { dx: 0.025, dy: 0.06, stdDeviation: 0.04, 'flood-color': '#000', 'flood-opacity': 0.45 }, shadow);
+  // The site's panels sit on a hard offset shadow; the board's frame does the same.
+  el('rect', { class: 'frame-shadow', x: 1 - FRAME + SHADOW, y: 1 - FRAME + SHADOW, width: 10 + 2 * FRAME, height: 10 + 2 * FRAME, rx: 0.08 }, svg);
+  el('rect', { class: 'frame', x: 1 - FRAME, y: 1 - FRAME, width: 10 + 2 * FRAME, height: 10 + 2 * FRAME, rx: 0.08 }, svg);
 
   for (let f = -1; f <= 10; f++) {
     for (let r = -1; r <= 10; r++) {
@@ -93,40 +105,21 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
     el('text', { class: 'coord', x: LEFT_LABEL_X, y: rank.y + 0.5 }, svg).textContent = String(i);
   }
 
+  let hidden: Sq | null = null;
+  if (o.slide) {
+    hidden = o.slide.slide.lands;
+  }
   for (let i = 0; i < 100; i++) {
     const c = s.board[i];
-    if (c === null) {
+    if (c === null || i === hidden) {
       continue;
     }
     const { x, y } = cellXY({ f: i % 10, r: Math.floor(i / 10) }, o.orientation);
-    const g = el('g', { class: `piece ${c.side}`, 'data-sq': squareName(i), transform: `translate(${x} ${y})` }, svg);
-    if (c.side === 'chess') {
-      const flip = c.reversed;
-      const t = el('text', {
-        class: `chess-glyph ${s.options.chessColour}`,
-        x: 0.5,
-        y: 0.56,
-        transform: flip ? 'rotate(180 0.5 0.5)' : '',
-      }, g);
-      t.textContent = CHESS_GLYPH[c.kind];
-      if (c.reversed) {
-        el('title', {}, g).textContent = 'Reversed pawn (moves toward rank 1)';
-      }
-      continue;
-    }
-    const top = c.stack[c.stack.length - 1];
-    el('circle', { class: `disc ${top.colour}`, cx: 0.5, cy: 0.5, r: 0.36 }, g);
-    if (top.king) {
-      el('circle', { class: 'crown', cx: 0.5, cy: 0.5, r: 0.2 }, g);
-    }
-    if (c.stack.length > 1) {
-      const n = c.stack.length;
-      const h = Math.min(0.7 / n, 0.12);
-      c.stack.forEach((p, k) => {
-        el('rect', { class: `layer ${p.king ? 'king' : 'pawn'}`, x: 0.04, y: 0.85 - (k + 1) * h, width: 0.1, height: h * 0.85 }, g);
-      });
-      el('text', { class: 'stack-height', x: 0.84, y: 0.26 }, g).textContent = String(n);
-    }
+    drawPiece(svg, c, x, y, s.options.chessColour, squareName(i), '');
+  }
+  if (o.slide && o.slide.slide.piece !== null) {
+    const { x, y } = cellXY(pointAlong(o.slide.slide.points, o.slide.progress), o.orientation);
+    drawPiece(svg, o.slide.slide.piece, x, y, s.options.chessColour, '', ' sliding');
   }
 
   if (o.targets && o.showHints) {
@@ -142,6 +135,46 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
     o.targets.captureTo.forEach((t) => mark(pos(t), 'capture'));
     o.targets.orthoTo.forEach((t) => mark(pos(t), 'ortho'));
     o.targets.offBoard.forEach((p) => mark(p, 'off'));
+  }
+}
+
+function drawPiece(svg: SVGSVGElement, c: Cell, x: number, y: number, chessColour: string, name: string, extra: string): void {
+  if (c === null) {
+    return;
+  }
+  const attrs: Record<string, string | number> = { class: `piece ${c.side}${extra}`, transform: `translate(${x} ${y})`, filter: 'url(#piece-shadow)' };
+  if (name !== '') {
+    attrs['data-sq'] = name;
+  }
+  const g = el('g', attrs, svg);
+  if (c.side === 'chess') {
+    const attrsText: Record<string, string | number> = { class: `chess-glyph ${chessColour}`, x: 0.5, y: 0.56 };
+    if (c.reversed) {
+      attrsText.transform = 'rotate(180 0.5 0.5)';
+    }
+    el('text', attrsText, g).textContent = CHESS_GLYPH[c.kind];
+    if (c.reversed) {
+      el('title', {}, g).textContent = 'Reversed pawn (moves toward rank 1)';
+    }
+    return;
+  }
+  const top = c.stack[c.stack.length - 1];
+  el('circle', { class: `disc ${top.colour}`, cx: 0.5, cy: 0.5, r: 0.36 }, g);
+  el('circle', { class: `rim ${top.colour}`, cx: 0.5, cy: 0.5, r: 0.285 }, g);
+  if (top.king) {
+    el('circle', { class: 'crown', cx: 0.5, cy: 0.5, r: 0.2 }, g);
+  }
+  if (c.stack.length > 1) {
+    const n = c.stack.length;
+    const h = Math.min(0.7 / n, 0.12);
+    c.stack.forEach((p, k) => {
+      let kind = 'pawn';
+      if (p.king) {
+        kind = 'king';
+      }
+      el('rect', { class: `layer ${kind}`, x: 0.04, y: 0.85 - (k + 1) * h, width: 0.1, height: h * 0.85 }, g);
+    });
+    el('text', { class: 'stack-height', x: 0.84, y: 0.26 }, g).textContent = String(n);
   }
 }
 

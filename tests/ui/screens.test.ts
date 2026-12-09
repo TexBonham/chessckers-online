@@ -128,6 +128,54 @@ describe('game screen (practice board)', () => {
     expect(picker.querySelectorAll('[data-count]')).toHaveLength(0);
   });
 
+  it('slides the moved piece to its square, then shows it there', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource());
+    click(sqEl(root, 'e2'));
+    click(sqEl(root, 'e4'));
+    await flush();
+    expect(root.querySelectorAll('g.piece.sliding')).toHaveLength(1);
+    expect(root.querySelector('g.piece[data-sq="e4"]')).toBeNull();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(root.querySelectorAll('g.piece.sliding')).toHaveLength(0);
+    expect(root.querySelector('g.piece[data-sq="e4"]')).not.toBeNull();
+  });
+
+  it('does not slide when the player prefers reduced motion', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as unknown as typeof window.matchMedia;
+    try {
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      mountGame(root, practiceSource());
+      click(sqEl(root, 'e2'));
+      click(sqEl(root, 'e4'));
+      await flush();
+      expect(root.querySelectorAll('g.piece.sliding')).toHaveLength(0);
+      expect(root.querySelector('g.piece[data-sq="e4"]')).not.toBeNull();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('a second move straight after the first replaces its slide instead of stacking', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource());
+    click(sqEl(root, 'e2'));
+    click(sqEl(root, 'e4'));
+    await flush();
+    click(sqEl(root, 'd2'));
+    click(sqEl(root, 'd4'));
+    await flush();
+    expect(root.querySelectorAll('g.piece.sliding')).toHaveLength(1);
+    expect(root.querySelector('g.piece[data-sq="e4"]')).not.toBeNull();
+    expect(root.querySelector('g.piece[data-sq="d4"]')).toBeNull();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(root.querySelector('g.piece[data-sq="d4"]')).not.toBeNull();
+  });
+
   it('undo takes back the last move on the practice board', async () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
