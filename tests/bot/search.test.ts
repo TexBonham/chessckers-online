@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { searchMove } from '../../src/bot/search';
+import { forcedToCapture, searchMove } from '../../src/bot/search';
+import { chessPseudoMoves } from '../../src/engine/chess';
+import { checkersMoves } from '../../src/engine/checkers';
 import { seeded } from '../../src/bot/random';
 import { emptyGame, newGame, sq } from '../../src/engine/board';
 import { checkersCaptureTargets } from '../../src/engine/checkers';
@@ -57,6 +59,27 @@ function towers(height: number, stacks: number, seed: number): GameState {
   }
   return s;
 }
+
+describe('forcedToCapture', () => {
+  it('is true for chess in check whose only legal moves are captures, though many illegal quiet moves exist', () => {
+    const s = position({ h1: 'K', f1: 'B', f3: 'p', f2: 'p', g3: 'k', g2: 'p' }, chessTurn);
+    expect(legalMoves(s)).toHaveLength(1);
+    expect(chessPseudoMoves(s).length).toBeGreaterThan(1);
+    expect(forcedToCapture(s, chessPseudoMoves(s))).toBe(true);
+  });
+
+  it('is false for chess with a legal quiet move', () => {
+    const s = newGame({ chessColour: 'white' });
+    expect(forcedToCapture(s, chessPseudoMoves(s))).toBe(false);
+  });
+
+  it('is true for checkers under the forcing rule and false without a capture', () => {
+    const forced = position({ a1: 'K', d5: 'p', c4: 'P' }, checkersTurn);
+    expect(forcedToCapture(forced, checkersMoves(forced))).toBe(true);
+    const free = position({ a1: 'K', d5: 'p' }, checkersTurn);
+    expect(forcedToCapture(free, checkersMoves(free))).toBe(false);
+  });
+});
 
 describe('searchMove', () => {
   it('finds mate in one and scores it as a win for the side to move', () => {
@@ -143,6 +166,48 @@ describe('searchMove', () => {
       expect(isLegal(s, searchMove(s, { timeMs, seed: 1 }).move)).toBe(true);
     }
   });
+
+  it('stops at maxNodes, reproducibly', () => {
+    const s = newGame({ chessColour: 'white' });
+    const a = searchMove(s, { timeMs: 60_000, seed: 1, maxNodes: 50 });
+    const b = searchMove(s, { timeMs: 60_000, seed: 1, maxNodes: 50 });
+    expect(a.nodes).toBeLessThanOrEqual(51);
+    expect(a.move).toEqual(b.move);
+  });
+
+  it('plays the better move a cut-off deeper search has already found (Hard v. Medium, 2026-12-09)', () => {
+    const rand = seeded(77);
+    let checked = 0;
+    for (let g = 0; g < 40 && checked < 3; g++) {
+      let s = newGame({ chessColour: 'white' });
+      const plies = 10 + Math.floor(rand() * 30);
+      for (let p = 0; p < plies && !s.result; p++) {
+        const moves = legalMoves(s);
+        s = applyMove(s, moves[Math.floor(rand() * moves.length)]);
+      }
+      if (s.result || legalMoves(s).length < 3) {
+        continue;
+      }
+      const shallow = searchMove(s, { timeMs: 60_000, seed: 1, maxDepth: 1 });
+      const deep = searchMove(s, { timeMs: 60_000, seed: 1, maxDepth: 2 });
+      if (movesEqual(shallow.move, deep.move)) {
+        continue;
+      }
+      checked++;
+      let foundEarly = false;
+      const step = Math.max(1, Math.floor((deep.nodes - shallow.nodes) / 40));
+      for (let budget = shallow.nodes + 1; budget < deep.nodes; budget += step) {
+        const cut = searchMove(s, { timeMs: 60_000, seed: 1, maxDepth: 2, maxNodes: budget });
+        expect(cut.depth).toBe(1);
+        expect(isLegal(s, cut.move)).toBe(true);
+        if (movesEqual(cut.move, deep.move)) {
+          foundEarly = true;
+        }
+      }
+      expect(foundEarly).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(0);
+  }, 120_000);
 
   it('gives the same move for the same seed at a fixed depth', () => {
     const s = newGame({ chessColour: 'white' });
