@@ -1,5 +1,6 @@
 import './style.css';
-import type { Move } from './engine/types';
+import { decodePosition } from './engine/position-code';
+import type { GameState, Move } from './engine/types';
 import { ensureSignedIn, isConfigured } from './net/firebase';
 import * as games from './net/games';
 import { mountGame } from './ui/game-screen';
@@ -42,6 +43,19 @@ function onlineSource(id: string, uid: string, onMissing: () => void): GameSourc
   };
 }
 
+/** The position a route starts from; a code that does not decode says why and falls back to the opening. */
+function startFrom(code: string | undefined): GameState | undefined {
+  if (code === undefined) {
+    return undefined;
+  }
+  try {
+    return decodePosition(code);
+  } catch (e) {
+    showToast(`That position code didn't load, so this is the opening. ${(e as Error).message}`, 'alert', 7000);
+    return undefined;
+  }
+}
+
 async function show(): Promise<void> {
   cleanup();
   cleanup = () => {};
@@ -51,7 +65,7 @@ async function show(): Promise<void> {
   const route = parseRoute(location.hash);
 
   if (route.name === 'practice') {
-    cleanup = mountGame(host, practiceSource());
+    cleanup = mountGame(host, practiceSource(startFrom(route.start)));
     return;
   }
   if (route.name === 'computer') {
