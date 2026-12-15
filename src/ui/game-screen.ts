@@ -1,6 +1,7 @@
 import { inGrid, sq } from '../engine/board';
 import { chessPseudoMoves } from '../engine/chess';
 import { checkersCaptureTargets } from '../engine/checkers';
+import { encodePosition } from '../engine/position-code';
 import { status as engineStatus } from '../engine/rules';
 import type { GameState, PromotionChoice, Side, Sq, Move } from '../engine/types';
 import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
@@ -11,7 +12,8 @@ import type { Board3d } from './view3d/scene';
 import type { GameSource, GameView } from './game-source';
 import { createController, type Pos } from './input';
 import { header, resultText } from './lobby-screen';
-import { gameLink } from './router';
+import { openPositionDialog } from './position-dialog';
+import { gameLink, lobbyLink, practiceLink, setupLink } from './router';
 import { showToast } from './toast';
 
 const LABEL: Record<Side, string> = { chess: 'Chess', checkers: 'Checkers' };
@@ -283,7 +285,24 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     } else {
       b.push('<button class="btn quiet" data-action="view3d" disabled title="This browser cannot draw 3D (no WebGL)">3D: needs WebGL</button>');
     }
+    b.push('<button class="btn quiet" data-action="copy-position">Copy position</button>');
+    if (practice) {
+      b.push('<button class="btn quiet" data-action="load-position">Load position</button>');
+      b.push('<button class="btn quiet" data-action="setup-position">Set up position</button>');
+    }
+    if (source.mode !== 'online') {
+      b.push('<button class="btn quiet" data-action="continue-online">Continue online</button>');
+    }
     q('.controls').innerHTML = b.join(' ');
+  };
+
+  /** Goes to another screen; going to the address already shown reloads it. */
+  const goTo = (hash: string) => {
+    if (location.hash === hash) {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      return;
+    }
+    location.hash = hash;
   };
 
   let activeSlide: { slide: Slide; startedAt: number } | null = null;
@@ -566,6 +585,28 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
         break;
       case 'join-seat':
         void run(() => source.join(d.seat as Side));
+        break;
+      case 'copy-position':
+        void navigator.clipboard?.writeText(encodePosition(v.state)).then(() => showToast('Position copied.'));
+        break;
+      case 'load-position':
+        openPositionDialog({
+          title: 'Load a position',
+          current: encodePosition(v.state),
+          onLoad: (code) => {
+            if (v.moves.length > 0 && !(window.confirm?.('Replace this game with the loaded position?') ?? true)) {
+              return false;
+            }
+            goTo(practiceLink(code));
+            return true;
+          },
+        });
+        break;
+      case 'setup-position':
+        goTo(setupLink(encodePosition(v.state)));
+        break;
+      case 'continue-online':
+        goTo(lobbyLink(encodePosition(v.state)));
         break;
       case 'copy-link':
         void navigator.clipboard?.writeText(gameLink(v.gameId as string)).then(() => showToast('Link copied.'));
