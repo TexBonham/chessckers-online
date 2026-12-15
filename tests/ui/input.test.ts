@@ -110,11 +110,39 @@ describe('input controller', () => {
     expect(ctl.clickAt(2, 0)).toMatchObject({ kind: 'jump', dirs: [2, 3] });
   });
 
-  it('offers a margin marker for a landing beyond the transient ring', () => {
+  it('takes a jump off the board by its return square, the last on-board square passed (Q15)', () => {
     const { ctl, click } = setup(position({ b3: 'kk', a2: 'P', h8: 'K' }, checkersTurn));
     click('b3');
-    expect(ctl.targets().offBoard).toContainEqual({ f: -1, r: 0 });
-    expect(ctl.clickAt(-1, 0)).toMatchObject({ kind: 'jump', dist: 2, dirs: [2] });
+    expect(ctl.targets().offBoard).toEqual([{ from: { f: 2, r: 3 }, to: { f: -1, r: 0 }, returnTo: parseSquare('a2') }]);
+    expect(click('a2')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2] });
+  });
+
+  it('continues a chain from a transient square off the board by clicking the captured rook\'s square', () => {
+    const { ctl, click } = setup(position({ e6: 'ppk', g4: 'P', h1: 'R', a8: 'K' }, checkersTurn));
+    click('e6');
+    expect(click('i2')).toBeNull();
+    expect(ctl.targets().offBoard).toEqual([{ from: { f: 9, r: 2 }, to: { f: 5, r: -2 }, returnTo: parseSquare('h1') }]);
+    expect(click('h1')).toMatchObject({ kind: 'jump', dist: 3, dirs: [3, 2] });
+  });
+
+  it('lands on a square a longer jump would return to, and offers that return as ending the chain there', () => {
+    // From c3 the 3-stack can jump d2 and land on e1, where it must go on over f2; or jump off the board past e1 and
+    // come back to e1, which ends the move there.
+    const { ctl, click } = setup(position({ c3: 'kkk', d2: 'P', f2: 'P', h8: 'K' }, checkersTurn));
+    click('c3');
+    expect(names(ctl.targets().captureTo)).toContain('e1');
+    expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toContain('e1');
+    expect(click('e1')).toBeNull();
+    expect(names(ctl.targets().captureTo)).toEqual(['g3']);
+    expect(ctl.targets().canEndChain).toBe(true);
+    expect(ctl.endChain()).toMatchObject({ kind: 'jump', dist: 3, dirs: [3] });
+  });
+
+  it('still lets the chain go on from that square', () => {
+    const { click } = setup(position({ c3: 'kkk', d2: 'P', f2: 'P', h8: 'K' }, checkersTurn));
+    click('c3');
+    click('e1');
+    expect(click('g3')).toMatchObject({ kind: 'jump', dist: 1, dirs: [3, 0] });
   });
 
   it('asks which kings to flip when there is a choice', () => {

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { isBlackSquare, isTransient, sq } from '../../engine/board';
 import type { Cell, GameState, Side, Sq } from '../../engine/types';
 import type { BoardOptions } from '../board-view';
-import type { Pos } from '../input';
+import { offBoardArrow } from '../arrow';
+import type { OffBoardTarget, Pos } from '../input';
 import { pointAlong } from '../slide';
 import { boardLabels, cellAt, cellCenter, modelKey, stackLevels, upsideDown } from './geometry';
 import { PieceModels, buildDisc } from './models';
@@ -146,6 +147,8 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
   const pieceGroup = new THREE.Group();
   const markGroup = new THREE.Group();
   scene.add(boardGroup, markGroup, pieceGroup);
+  /** Heads of the off-board arrows: clickable, each standing for the square its move returns to. */
+  const arrowHeads: THREE.Object3D[] = [];
 
   // An invisible table under everything takes the pieces' and frame's shadows off the board's edge.
   const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), materials.shadowCatcher);
@@ -237,13 +240,39 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
     return stack;
   };
 
-  const mark = (p: Pos, kind: 'move' | 'capture' | 'ortho' | 'off', orientation: Side) => {
+  /** A move that leaves the board: an arrow from the piece past the board's edge in the direction of travel. */
+  const arrow = (a: OffBoardTarget, orientation: Side) => {
+    const { start, tip } = offBoardArrow(a.from, a.to);
+    const s0 = cellCenter(start, orientation);
+    const t0 = cellCenter(tip, orientation);
+    const len = Math.hypot(t0.x - s0.x, t0.z - s0.z);
+    const headLength = 0.34;
+    // Drawn along +x in a flat plane, then laid on the board and turned to point from the piece to the tip.
+    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(len - headLength, 0.12), flat(COLOURS.gold));
+    shaft.position.x = (len - headLength) / 2;
+    const headShape = new THREE.Shape();
+    headShape.moveTo(len - headLength, -0.2);
+    headShape.lineTo(len, 0);
+    headShape.lineTo(len - headLength, 0.2);
+    headShape.closePath();
+    const head = new THREE.Mesh(new THREE.ShapeGeometry(headShape), flat(COLOURS.gold));
+    head.userData.pos = { f: a.returnTo % 10, r: Math.floor(a.returnTo / 10) };
+    arrowHeads.push(head);
+    const flatGroup = new THREE.Group();
+    flatGroup.add(shaft, head);
+    flatGroup.rotation.x = -Math.PI / 2;
+    const holder = new THREE.Group();
+    holder.add(flatGroup);
+    holder.position.set(s0.x, MARK_Y * 4, s0.z);
+    holder.rotation.y = Math.atan2(-(t0.z - s0.z), t0.x - s0.x);
+    markGroup.add(holder);
+  };
+
+  const mark = (p: Pos, kind: 'move' | 'capture' | 'ortho', orientation: Side) => {
     const { x, z } = cellCenter(p, orientation);
     let mesh: THREE.Mesh;
     if (kind === 'move') {
       mesh = new THREE.Mesh(new THREE.CircleGeometry(0.14, 32), flat(COLOURS.gold));
-    } else if (kind === 'off') {
-      mesh = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), flat(COLOURS.gold));
     } else if (kind === 'capture') {
       mesh = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 40), flat(COLOURS.gold));
     } else {
@@ -272,6 +301,7 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
         releaseGeometry(child);
       }
     }
+    arrowHeads.length = 0;
     let hidden: Sq | null = null;
     if (o.slide) {
       hidden = o.slide.slide.lands;
@@ -321,7 +351,7 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
         o.targets.moveTo.forEach((t) => mark(posOf(t), 'move', o.orientation));
         o.targets.captureTo.forEach((t) => mark(posOf(t), 'capture', o.orientation));
         o.targets.orthoTo.forEach((t) => mark(posOf(t), 'ortho', o.orientation));
-        o.targets.offBoard.forEach((p) => mark(p, 'off', o.orientation));
+        o.targets.offBoard.forEach((a) => arrow(a, o.orientation));
       }
     }
     draw();
@@ -351,7 +381,7 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     // A click on a tall piece belongs to that piece's square, not to the square behind it on the board.
-    for (const hit of raycaster.intersectObjects(pieceGroup.children, true)) {
+    for (const hit of raycaster.intersectObjects([...pieceGroup.children, ...arrowHeads], true)) {
       let node: THREE.Object3D | null = hit.object;
       while (node !== null && node.userData.pos === undefined) {
         node = node.parent;
