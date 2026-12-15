@@ -3,7 +3,7 @@ import { notate } from '../engine/notation';
 import { applyMove } from '../engine/rules';
 import type { GameState, Move, Result, Side } from '../engine/types';
 import type { GameDoc } from '../net/game-logic';
-import { engineOptions, parseState, seatsOf, verifyReplay } from '../net/game-logic';
+import { parseState, seatsOf, startState, verifyReplay } from '../net/game-logic';
 
 export interface ClockView {
   remaining: { chess: number; checkers: number };
@@ -108,7 +108,7 @@ export function practiceSource(initial?: GameState): GameSource {
 function notationFor(doc: GameDoc, moves: Move[]): string[] {
   const out: string[] = [];
   try {
-    let s = newGame(engineOptions(doc));
+    let s = startState(doc);
     for (const m of moves) {
       out.push(notate(s, m));
       s = applyMove(s, m);

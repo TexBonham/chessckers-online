@@ -1,5 +1,6 @@
 import { newGame } from '../engine/board';
-import { applyMove, replay } from '../engine/rules';
+import { decodePosition } from '../engine/position-code';
+import { applyMove } from '../engine/rules';
 import type { GameOptions, GameState, Move, Result, Side } from '../engine/types';
 
 export const ENGINE_VERSION = 1;
@@ -24,6 +25,8 @@ export interface GameDoc {
   clock: ClockState | null;
   drawOffer: Side | null;
   result: Result | null;
+  /** A position code the game started from instead of the opening; set at creation, never changed. */
+  startCode?: string;
 }
 
 export class StaleMoveError extends Error {
@@ -52,10 +55,16 @@ export function newGameDoc(args: {
   options: GameOptions;
   clock: ClockSpec | null;
   nowMs: number;
+  /** A position code to start from; its chess colour wins over `options`. */
+  start?: string;
 }): Omit<GameDoc, 'id'> {
   const me: Seat = { uid: args.uid, name: args.name };
   const both = args.seat === 'both';
-  return {
+  let state = newGame(args.options);
+  if (args.start !== undefined) {
+    state = decodePosition(args.start);
+  }
+  const doc: Omit<GameDoc, 'id'> = {
     status: both ? 'active' : 'waiting',
     createdBy: args.uid,
     createdAtMs: args.nowMs,
@@ -64,17 +73,35 @@ export function newGameDoc(args: {
       chess: both || args.seat === 'chess' ? me : null,
       checkers: both || args.seat === 'checkers' ? me : null,
     },
-    options: { ...args.options, clock: args.clock },
+    options: { ...args.options, chessColour: state.options.chessColour, clock: args.clock },
     engineVersion: ENGINE_VERSION,
     moveCount: 0,
-    sideToMove: 'chess',
-    stateJson: JSON.stringify(newGame(args.options)),
+    sideToMove: state.sideToMove,
+    stateJson: JSON.stringify(state),
     clock: args.clock
       ? { remainingMs: { chess: args.clock.initialMs, checkers: args.clock.initialMs }, turnStartedAtMs: both ? args.nowMs : null }
       : null,
     drawOffer: null,
     result: null,
   };
+  // Only a game from a position carries the field, so every other game document is exactly as before.
+  if (args.start !== undefined) {
+    doc.startCode = args.start;
+  }
+  return doc;
+}
+
+/** The position a game started from: its start code, or the opening. */
+export function startState(doc: GameDoc): GameState {
+  if (doc.startCode !== undefined) {
+    return decodePosition(doc.startCode);
+  }
+  return newGame(engineOptions(doc));
+}
+
+/** Plays the move log from the game's start position. */
+export function replayGame(doc: GameDoc, moves: Move[]): GameState {
+  return moves.reduce((s, m) => applyMove(s, m), startState(doc));
 }
 
 export function afterJoin(doc: GameDoc, seat: Side, s: Seat, nowMs: number): Partial<GameDoc> {
@@ -180,7 +207,7 @@ export function afterUndo(doc: GameDoc, moves: Move[], nowMs: number): Partial<G
   if (moves.length === 0 || moves.length !== doc.moveCount) {
     throw new Error('Nothing to undo');
   }
-  const state = replay(engineOptions(doc), moves.slice(0, -1));
+  const state = replayGame(doc, moves.slice(0, -1));
   return {
     stateJson: JSON.stringify(state),
     moveCount: doc.moveCount - 1,
@@ -234,7 +261,7 @@ export function verifyReplay(doc: GameDoc, moves: Move[]): boolean {
     return false;
   }
   try {
-    return canonical(replay(engineOptions(doc), moves)) === canonical(parseState(doc));
+    return canonical(replayGame(doc, moves)) === canonical(parseState(doc));
   } catch {
     return false;
   }

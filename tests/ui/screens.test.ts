@@ -300,3 +300,48 @@ describe('position tools on the game screen', () => {
     expect(location.hash).toBe(lobbyLink(code));
   });
 });
+
+describe('lobby: online games from a position', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    location.hash = '';
+  });
+  const code = encodePosition(position({ e1: 'K', c5: 'k' }, { sideToMove: 'checkers', chessMovesLeft: 1 }));
+  const netWith = (games: GameDoc[]) => ({
+    uid: 'me', name: 'Me',
+    subscribeLobby: (cb: (g: GameDoc[]) => void) => { cb(games); return () => {}; },
+    createGame: vi.fn(async () => 'new1'), joinGame: vi.fn(async () => {}), cancelGame: vi.fn(async () => {}), renameMe: vi.fn(),
+  });
+
+  it('keeps the standard start by default', async () => {
+    const net = netWith([]);
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net });
+    expect((root.querySelector('details.start-option') as HTMLDetailsElement).open).toBe(false);
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenCalledWith(expect.objectContaining({ startCode: undefined }));
+  });
+
+  it('creates the game from the position the lobby was opened with', async () => {
+    const net = netWith([]);
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net, start: code });
+    const option = root.querySelector('details.start-option') as HTMLDetailsElement;
+    expect(option.open).toBe(true);
+    expect(option.querySelector('.start-from')!.textContent).toMatch(/a position/i);
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenCalledWith(expect.objectContaining({ startCode: code }));
+  });
+
+  it('marks games that start from a position in the list', () => {
+    const g: GameDoc = { id: 'c1', ...newGameDoc({ uid: 'ana', name: 'Ana', seat: 'chess', options: { chessColour: 'white' }, clock: null, nowMs: Date.now(), start: code }) };
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net: netWith([g]) });
+    expect(root.querySelector('.games')!.textContent).toMatch(/custom start/i);
+  });
+});

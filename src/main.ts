@@ -109,7 +109,7 @@ async function show(): Promise<void> {
       uid,
       name,
       subscribeLobby: games.subscribeLobby,
-      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock }),
+      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock, start: a.startCode }),
       joinGame: (id, seat) => games.joinGame(id, seat, name),
       cancelGame: games.cancelGame,
       renameMe: () => {

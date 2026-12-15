@@ -10,7 +10,7 @@ export interface LobbyNet {
   uid: string;
   name: string;
   subscribeLobby(cb: (games: GameDoc[]) => void, onError: (e: Error) => void): () => void;
-  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null }): Promise<string>;
+  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null; startCode: string | undefined }): Promise<string>;
   joinGame(id: string, seat: Side): Promise<void>;
   cancelGame(id: string): Promise<void>;
   renameMe(): void;
@@ -89,6 +89,9 @@ function row(g: GameDoc, uid: string, section: string): string {
     open('View');
   }
   let meta = clockText(g);
+  if (g.startCode !== undefined) {
+    meta = `Custom start · ${meta}`;
+  }
   if (section === 'active' || section === 'abandoned') {
     meta = `Move ${g.moveCount} · ${meta}`;
   }
@@ -180,6 +183,10 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
     return () => {};
   }
   const { net } = deps;
+  let startOpen = '';
+  if (deps.start !== undefined) {
+    startOpen = ' open';
+  }
   root.innerHTML = `${header(`<span class="me">Playing as <b>${esc(net.name)}</b> <button class="link" data-action="rename">Change name</button></span>`)}
     <main class="lobby">
       <div class="lobby-start">
@@ -195,6 +202,10 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
           <label><input type="radio" name="colour" value="black"> Black</label>
         </fieldset>
         <label class="field">Clock <select name="clock">${Object.keys(CLOCKS).map((k) => `<option value="${k}">${CLOCK_LABEL[k]}</option>`).join('')}</select></label>
+        <details class="start-option"${startOpen}><summary>Start from a position</summary>
+          <p class="start-from"></p>
+          <p class="hint">Games normally start from the opening. A game from a position is marked "custom start" in the list, and its chess colour comes from the position.</p>
+        </details>
         <button class="btn primary big" data-action="create">Create game</button>
         <p class="hint">Want to try the rules alone first? <a href="#/practice">Open the practice board</a>.</p>
       </section>
@@ -204,6 +215,7 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
     </main>`;
 
   wireComputerPanel(root, deps.start);
+  const onlineStart = wireStartFrom(root.querySelector('.new-game .start-from') as HTMLElement, deps.start);
   const list = root.querySelector('.games') as HTMLElement;
   const stop = net.subscribeLobby((games) => {
     const sections = lobbySections(games, Date.now());
@@ -233,7 +245,7 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
         const chessColour = (root.querySelector('input[name="colour"]:checked') as HTMLInputElement).value as 'white' | 'black';
         const clock = CLOCKS[(root.querySelector('select[name="clock"]') as HTMLSelectElement).value] ?? null;
         btn.setAttribute('disabled', '');
-        const id = await net.createGame({ seat, chessColour, clock });
+        const id = await net.createGame({ seat, chessColour, clock, startCode: onlineStart() });
         location.hash = `#/game/${id}`;
       }
     } catch (err) {
