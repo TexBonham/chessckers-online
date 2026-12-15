@@ -192,6 +192,12 @@ export function positionProblems(s: GameState): string[] {
   if (s.chessMovesLeft === 2 && s.sideToMove !== 'chess') {
     problems.push('Only chess can have two moves left this turn.');
   }
+  const dp = s.diPassaggio;
+  if (dp !== null && (s.board[dp.passed] !== null || s.board[dp.checker]?.side !== 'checkers')) {
+    problems.push(
+      `A pending di passaggio needs ${squareName(dp.passed)} empty and a checker on ${squareName(dp.checker)}.`,
+    );
+  }
   return problems;
 }
 

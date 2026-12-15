@@ -43,7 +43,7 @@ describe('position codes', () => {
 
   it('carries reversed pawns, mixed stacks, di passaggio, the opening turn and every other field', () => {
     const s = position(
-      { e1: 'K', a2: 'P!', c3: 'pk', h8: 'p' },
+      { e1: 'K', a2: 'P!', c3: 'pk', d6: 'p', h8: 'p' },
       {
         sideToMove: 'chess',
         chessMovesLeft: 2,
@@ -100,5 +100,10 @@ describe('position codes', () => {
     expect(positionProblems(position({}))[0]).toMatch(/one chess king.*found 0/i);
     expect(positionProblems(position({ e1: 'K', z3: 'R' }))[0]).toMatch(/z3/);
     expect(() => decodePosition(encodePosition(position({ e1: 'K', e8: 'K' })))).toThrow(/one chess king/i);
+    // A pending di passaggio must point at an empty passed square and a checker that made the move.
+    const dp = (passed: string, checker: string) => ({ passed: parseSquare(passed), checker: parseSquare(checker) });
+    expect(positionProblems(position({ e1: 'K', d6: 'p' }, { diPassaggio: dp('d7', 'd6') }))).toEqual([]);
+    expect(positionProblems(position({ e1: 'K' }, { diPassaggio: dp('d7', 'd6') }))[0]).toMatch(/di passaggio/i);
+    expect(positionProblems(position({ e1: 'K', d6: 'p', d7: 'p' }, { diPassaggio: dp('d7', 'd6') }))[0]).toMatch(/di passaggio/i);
   });
 });
