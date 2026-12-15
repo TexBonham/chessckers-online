@@ -5,6 +5,10 @@ import { mountGame } from '../../src/ui/game-screen';
 import { practiceSource } from '../../src/ui/game-source';
 import { renderLobby, type LobbyNet } from '../../src/ui/lobby-screen';
 import { position } from '../engine/helpers';
+import { newGame } from '../../src/engine/board';
+import { decodePosition, encodePosition } from '../../src/engine/position-code';
+import { lobbyLink, practiceLink, setupLink } from '../../src/ui/router';
+import { listPositions } from '../../src/ui/saved-positions';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const click = (el: Element | null) => el!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -201,5 +205,144 @@ describe('game screen (practice board)', () => {
     click(root.querySelector('[data-action="undo"]'));
     await flush();
     expect(root.querySelectorAll('.move-list li')).toHaveLength(0);
+  });
+});
+
+describe('position tools on the game screen', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    location.hash = '';
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const setup = (start?: Parameters<typeof practiceSource>[0]) => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource(start));
+    return root;
+  };
+  const action = (root: Element, name: string) => root.querySelector(`[data-action="${name}"]`);
+  const dialog = () => document.querySelector('.position-dialog');
+
+  it('copies the code of the position on the board', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const root = setup();
+    click(action(root, 'copy-position'));
+    await flush();
+    expect(writeText).toHaveBeenCalledWith(encodePosition(newGame({ chessColour: 'white' })));
+  });
+
+  it('loads a pasted code onto the practice board, and refuses a bad one with the reason', () => {
+    const root = setup();
+    click(action(root, 'load-position'));
+    const box = dialog()!.querySelector('textarea[name="position-code"]') as HTMLTextAreaElement;
+    box.value = 'nonsense';
+    click(dialog()!.querySelector('[data-dialog="load-code"]'));
+    expect(dialog()!.querySelector('.dialog-error')!.textContent).toMatch(/position code/i);
+    expect(location.hash).toBe('');
+    const code = encodePosition(position({ e1: 'K', c3: 'k' }, { sideToMove: 'checkers', chessMovesLeft: 1 }));
+    box.value = `  ${code}\n`;
+    click(dialog()!.querySelector('[data-dialog="load-code"]'));
+    expect(location.hash).toBe(practiceLink(code));
+    expect(dialog()).toBeNull();
+  });
+
+  it('saves the position on the board and loads it back from the list', () => {
+    const root = setup();
+    click(action(root, 'load-position'));
+    (dialog()!.querySelector('input[name="position-name"]') as HTMLInputElement).value = 'Opening test';
+    click(dialog()!.querySelector('[data-dialog="save-current"]'));
+    expect(listPositions().map((p) => p.name)).toEqual(['Opening test']);
+    expect((dialog()!.querySelector('input[name="position-name"]') as HTMLInputElement).value).toBe('');
+    click(dialog()!.querySelector('[data-dialog="load-saved"]'));
+    expect(location.hash).toBe(practiceLink(encodePosition(newGame({ chessColour: 'white' }))));
+  });
+
+  it('asks before replacing a game that has moves', async () => {
+    const root = setup();
+    click(sqEl(root, 'e2'));
+    click(sqEl(root, 'e4'));
+    await flush();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    click(action(root, 'load-position'));
+    (dialog()!.querySelector('textarea[name="position-code"]') as HTMLTextAreaElement).value = encodePosition(newGame({ chessColour: 'white' }));
+    click(dialog()!.querySelector('[data-dialog="load-code"]'));
+    expect(confirm).toHaveBeenCalled();
+    expect(location.hash).toBe('');
+  });
+
+  it('undoes back to a loaded position and no further', async () => {
+    const start = decodePosition(encodePosition(newGame({ chessColour: 'white' })));
+    const root = setup({ ...start, turn: 5 });
+    click(sqEl(root, 'e2'));
+    click(sqEl(root, 'e4'));
+    await flush();
+    expect(root.querySelectorAll('.move-list li')).toHaveLength(1);
+    click(action(root, 'undo'));
+    await flush();
+    expect(root.querySelectorAll('.move-list li')).toHaveLength(0);
+    expect(action(root, 'undo')).toBeNull();
+  });
+
+  it('shows the result of a position that is already over', () => {
+    const over = decodePosition(encodePosition(position({ e1: 'K' }, { sideToMove: 'checkers', chessMovesLeft: 1 })));
+    const root = setup(over);
+    expect(root.querySelector('.status')!.textContent).toMatch(/chess wins/i);
+  });
+
+  it('opens the editor and the online form with the position on the board', () => {
+    const root = setup();
+    const code = encodePosition(newGame({ chessColour: 'white' }));
+    click(action(root, 'setup-position'));
+    expect(location.hash).toBe(setupLink(code));
+    click(action(root, 'continue-online'));
+    expect(location.hash).toBe(lobbyLink(code));
+  });
+});
+
+describe('lobby: online games from a position', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    location.hash = '';
+  });
+  const code = encodePosition(position({ e1: 'K', c5: 'k' }, { sideToMove: 'checkers', chessMovesLeft: 1 }));
+  const netWith = (games: GameDoc[]) => ({
+    uid: 'me', name: 'Me',
+    subscribeLobby: (cb: (g: GameDoc[]) => void) => { cb(games); return () => {}; },
+    createGame: vi.fn(async () => 'new1'), joinGame: vi.fn(async () => {}), cancelGame: vi.fn(async () => {}), renameMe: vi.fn(),
+  });
+
+  it('keeps the standard start by default', async () => {
+    const net = netWith([]);
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net });
+    expect((root.querySelector('details.start-option') as HTMLDetailsElement).open).toBe(false);
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenCalledWith(expect.objectContaining({ startCode: undefined }));
+  });
+
+  it('creates the game from the position the lobby was opened with', async () => {
+    const net = netWith([]);
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net, start: code });
+    const option = root.querySelector('details.start-option') as HTMLDetailsElement;
+    expect(option.open).toBe(true);
+    expect(option.querySelector('.start-from')!.textContent).toMatch(/a position/i);
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenCalledWith(expect.objectContaining({ startCode: code }));
+  });
+
+  it('marks games that start from a position in the list', () => {
+    const g: GameDoc = { id: 'c1', ...newGameDoc({ uid: 'ana', name: 'Ana', seat: 'chess', options: { chessColour: 'white' }, clock: null, nowMs: Date.now(), start: code }) };
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net: netWith([g]) });
+    expect(root.querySelector('.games')!.textContent).toMatch(/custom start/i);
   });
 });

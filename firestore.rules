@@ -53,10 +53,15 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['status', 'createdBy', 'createdAtMs', 'updatedAtMs', 'seats', 'options',
-             'engineVersion', 'moveCount', 'sideToMove', 'stateJson', 'clock', 'drawOffer', 'result'])
+             'engineVersion', 'moveCount', 'sideToMove', 'stateJson', 'clock', 'drawOffer', 'result', 'startCode'])
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.moveCount == 0
-        && request.resource.data.sideToMove == 'chess'
+        // A game from a position (startCode) may have checkers to move; every other game starts with chess. No update
+        // rule lists startCode, so it can never change after creation.
+        && (request.resource.data.sideToMove == 'chess'
+          || ('startCode' in request.resource.data && request.resource.data.sideToMove == 'checkers'))
+        && (!('startCode' in request.resource.data)
+          || (request.resource.data.startCode is string && request.resource.data.startCode.size() <= 1000))
         && request.resource.data.result == null
         && request.resource.data.drawOffer == null
         && seatShapeOk(request.resource.data.seats.chess)

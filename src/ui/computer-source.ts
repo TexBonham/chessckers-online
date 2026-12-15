@@ -15,6 +15,8 @@ export interface ComputerOptions {
   think?: (s: GameState) => Promise<Move>;
   /** The reply never comes sooner than this, so an instant move is still visible as a reply. */
   minThinkMs?: number;
+  /** A position to play from instead of the opening; the computer moves first when it is its turn. */
+  start?: GameState;
 }
 
 const BOT_LABEL: Record<BotKind, string> = { search: 'Search', mcts: 'Monte Carlo' };
@@ -76,7 +78,7 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
 /** A local game against a bot: you play `human`, the computer plays the other side. Works without Firebase. */
 export function computerSource(o: ComputerOptions): GameSource {
   const computer = other(o.human);
-  const states: GameState[] = [newGame({ chessColour: 'white' })];
+  const states: GameState[] = [o.start ?? newGame({ chessColour: 'white' })];
   const moves: Move[] = [];
   const notation: string[] = [];
   let listener: ((v: GameView) => void) | null = null;

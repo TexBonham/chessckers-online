@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, parseSquare } from '../../src/engine/board';
-import { applyMove } from '../../src/engine/rules';
+import { applyMove, legalMoves } from '../../src/engine/rules';
+import { decodePosition, encodePosition } from '../../src/engine/position-code';
+import { position } from '../engine/helpers';
 import type { Move } from '../../src/engine/types';
 import {
   afterDrawOffer, afterDrawResponse, afterJoin, afterMove, afterResign, afterTimeout, afterUndo,
-  checkExpected, lobbySections, newGameDoc, remainingNow, seatsOf, verifyReplay,
+  checkExpected, lobbySections, newGameDoc, remainingNow, seatsOf, startState, verifyReplay,
   StaleMoveError, TimeExpiredError, type GameDoc,
 } from '../../src/net/game-logic';
 
@@ -190,5 +192,43 @@ describe('resign, draws, timeouts, undo', () => {
     expect(p.moveCount).toBe(1);
     expect(p.sideToMove).toBe('chess');
     expect(JSON.parse(p.stateJson as string).chessMovesLeft).toBe(1);
+  });
+});
+
+describe('online games from a position', () => {
+  const start = position({ e1: 'K', d2: 'P', c5: 'k', h8: 'p' }, { sideToMove: 'checkers', chessMovesLeft: 1, turn: 9 });
+  const code = encodePosition(start);
+  const seats = { chess: { uid: 'ana', name: 'Ana' }, checkers: { uid: 'ana', name: 'Ana' } };
+
+  it('stores the start code, and the state, side and colour it gives', () => {
+    const d = newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: { chessColour: 'white' }, clock: null, nowMs: 1, start: code });
+    expect(d.startCode).toBe(code);
+    expect(d.sideToMove).toBe('checkers');
+    expect(JSON.parse(d.stateJson)).toEqual(decodePosition(code));
+    expect(startState({ id: 'g', ...d })).toEqual(decodePosition(code));
+  });
+
+  it('takes the chess colour from the code over the form', () => {
+    const black = encodePosition({ ...start, options: { chessColour: 'black' } });
+    const d = newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: { chessColour: 'white' }, clock: null, nowMs: 1, start: black });
+    expect(d.options.chessColour).toBe('black');
+  });
+
+  it('checks and undoes the move log from the start position', () => {
+    let d: GameDoc = { id: 'g', ...newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: { chessColour: 'white' }, clock: null, nowMs: 1, start: code }) };
+    const m = legalMoves(decodePosition(code))[0];
+    d = { ...d, ...afterMove(d, m, 2) };
+    expect(verifyReplay(d, [m])).toBe(true);
+    const undone = { ...d, ...afterUndo(d, [m], 3) };
+    expect(JSON.parse(undone.stateJson)).toEqual(decodePosition(code));
+    expect(verifyReplay(undone, [])).toBe(true);
+    void seats;
+  });
+
+  it('leaves a game without a start code exactly as before', () => {
+    const d = newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: { chessColour: 'white' }, clock: null, nowMs: 1 });
+    expect('startCode' in d).toBe(false);
+    expect(d.sideToMove).toBe('chess');
+    expect(startState({ id: 'g', ...d })).toEqual(newGame({ chessColour: 'white' }));
   });
 });

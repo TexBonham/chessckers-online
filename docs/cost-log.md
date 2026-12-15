@@ -14,3 +14,8 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-09 | Playtest fixes: board UI, sideways-rule tests, stack value by stage | inline | ~90K | PR #3; ~45 calls |
 | 2026-12-09 | Medium v. Hard: experiments, search 4x speed-up, partial-iteration move, Medium depth cap | inline | ~120K | `src/bot/search.ts`; ~40 calls, matches ~90 min wall-clock |
 | 2026-12-09 | 3D view (three.js, placeholders), board polish, sliding moves | inline | ~130K | `src/ui/view3d/`, `src/ui/slide.ts`; ~45 calls |
+| 2026-12-09 | Ring labels (TA/TH, T1/T8), PR footer cleanup, default branch + history rewrite to Tex | inline | ~70K | PR #5; ~45 calls incl. Chrome |
+| 2026-12-09 | Lost clicks mid-slide + e2e failed-request log | inline | ~60K | PR #6; ~35 calls |
+| 2026-12-15 | Off-board entry on the return square, outline bleed, then the off-board arrow | inline | ~90K | PR #7; ~60 calls incl. Chrome |
+| 2026-12-15 | Position tools design + plan; trained-bot M1 plan and settled questions | inline | ~60K | `docs/superpowers/specs`, `plans`; ~25 calls |
+| 2026-12-15 | Position tools build (8 tasks) and self-review | inline | ~180K | PR #8; ~90 calls incl. Chrome |

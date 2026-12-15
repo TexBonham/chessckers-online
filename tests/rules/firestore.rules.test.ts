@@ -59,6 +59,15 @@ describe.skipIf(!host)('firestore security rules', () => {
     await allowed(setDoc(doc(dbAs('ana'), 'games', 'd'), solo()));
   });
 
+  it('a game may start from a position, with checkers to move, and its start can never change', async () => {
+    const code = 'ck1/10.10.10.10.10.10.10.2(rk)7.4K5.10/x/1/-/-/0/0/-/w/0';
+    const fromCode = () => newGameDoc({ uid: 'ana', name: 'Ana', seat: 'both', options: opts, clock: null, nowMs: 1, start: code });
+    await allowed(setDoc(doc(dbAs('ana'), 'games', 'p'), fromCode()));
+    await denied(setDoc(doc(dbAs('ana'), 'games', 'q'), { ...solo(), sideToMove: 'checkers' }));
+    await denied(setDoc(doc(dbAs('ana'), 'games', 'r'), { ...fromCode(), startCode: 'x'.repeat(1001) }));
+    await denied(updateDoc(doc(dbAs('ana'), 'games', 'p'), { startCode: 'ck1/other', updatedAtMs: 2 }));
+  });
+
   it('a player may join an empty seat but not a taken one', async () => {
     await seed('g', waiting());
     const seats = { chess: { uid: 'ana', name: 'Ana' }, checkers: { uid: 'ben', name: 'Ben' } };
