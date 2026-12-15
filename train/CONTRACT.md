@@ -38,3 +38,18 @@ npm run train:fixture
 python -m train.make_dummy
 npx vitest run tests/train
 ```
+
+## Self-play records
+
+`npm run selfplay` appends one JSON object per line (`src/train/selfplay.ts`, `SelfPlayRecord`):
+`version` (1), `engineVersion`, `model` (its metadata name), `seed`, `start` (`opening` or `custom`), `moves` (the
+engine's move objects, in order), `plies`, `result` (or `null` when stopped at the ply cap) and `adjudicated`
+(`chess`, `checkers` or `draw` for a capped game, else `null`).
+
+Each ply: `side` (to move), `visits` (root visit counts over that position's legal moves), `chosen` (index of the move
+played), and two blobs, each base64 of zlib-deflated little-endian bytes:
+- `planes`: float32 × `C · 100`, as the `planes` input for that position;
+- `moves`: for `n = len(visits)` moves, in order: `move_from` int32 × n, `move_to` int32 × n, `move_captured` float32
+  × n·100, `move_kind` float32 × n·K, `move_scalars` float32 × n·S.
+
+A move chosen without searching (the only move, an immediate win, the only safe move) records one visit on it.

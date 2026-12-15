@@ -12,7 +12,8 @@
     "test:e2e": "VITE_USE_EMULATORS=1 vite build && firebase emulators:exec --only auth,firestore --project demo-chessckers \"node tests/e2e/two-players.mjs\"",
     "bench": "tsx scripts/bench.ts",
     "arena": "tsx scripts/arena.ts",
-    "train:fixture": "tsx scripts/train-fixture.ts"
+    "train:fixture": "tsx scripts/train-fixture.ts",
+    "selfplay": "tsx scripts/selfplay.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
