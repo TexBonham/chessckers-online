@@ -44,6 +44,7 @@ describe('board editor', () => {
     click(sqEl(root, 'a1'));
     const s = decodePosition(code(root));
     expect([stackAt(s, 'e1'), stackAt(s, 'a1')]).toEqual(['K', 'P!']);
+    expect(s.castling).toEqual({ kingSide: false, queenSide: false });
   });
 
   it('stacks checkers bottom first and erases from the top', () => {

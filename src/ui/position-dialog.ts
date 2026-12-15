@@ -96,8 +96,9 @@ export function openPositionDialog(o: PositionDialogOptions): () => void {
         renderSaved();
         break;
       case 'save-current': {
-        const name = (wrap.querySelector('input[name="position-name"]') as HTMLInputElement).value;
-        savePosition(name, o.current as string);
+        const nameBox = wrap.querySelector('input[name="position-name"]') as HTMLInputElement;
+        savePosition(nameBox.value, o.current as string);
+        nameBox.value = '';
         renderSaved();
         break;
       }

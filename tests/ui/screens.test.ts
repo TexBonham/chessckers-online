@@ -255,6 +255,7 @@ describe('position tools on the game screen', () => {
     (dialog()!.querySelector('input[name="position-name"]') as HTMLInputElement).value = 'Opening test';
     click(dialog()!.querySelector('[data-dialog="save-current"]'));
     expect(listPositions().map((p) => p.name)).toEqual(['Opening test']);
+    expect((dialog()!.querySelector('input[name="position-name"]') as HTMLInputElement).value).toBe('');
     click(dialog()!.querySelector('[data-dialog="load-saved"]'));
     expect(location.hash).toBe(practiceLink(encodePosition(newGame({ chessColour: 'white' }))));
   });

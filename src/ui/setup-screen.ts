@@ -208,7 +208,8 @@ export function mountSetup(root: HTMLElement, start: GameState | null): () => vo
       }
       case 'clear': {
         const empty = emptyGame(s.options);
-        s = { ...empty, sideToMove: s.sideToMove, chessMovesLeft: s.chessMovesLeft, corners: s.corners, castling: s.castling };
+        // An empty board has no king or rooks left to castle with; whose turn it is and the corners stay.
+        s = { ...empty, sideToMove: s.sideToMove, chessMovesLeft: s.chessMovesLeft, corners: s.corners, castling: { kingSide: false, queenSide: false } };
         draw();
         break;
       }
