@@ -8,6 +8,7 @@ import { computerSource } from './ui/computer-source';
 import { practiceSource, viewFromDoc, type GameSource } from './ui/game-source';
 import { header, renderLobby } from './ui/lobby-screen';
 import { getName, promptName } from './ui/name-prompt';
+import { mountSetup } from './ui/setup-screen';
 import { parseRoute } from './ui/router';
 import { showToast } from './ui/toast';
 
@@ -66,6 +67,10 @@ async function show(): Promise<void> {
 
   if (route.name === 'practice') {
     cleanup = mountGame(host, practiceSource(startFrom(route.start)));
+    return;
+  }
+  if (route.name === 'setup') {
+    cleanup = mountSetup(host, startFrom(route.start) ?? null);
     return;
   }
   if (route.name === 'computer') {
