@@ -11,17 +11,20 @@ export type Selection =
   | { phase: 'flips'; move: OrthoMove; kingIndices: number[] }
   | { phase: 'promotion'; from: Sq; to: Sq; options: ChessMove[] };
 
+/** A move landing beyond the transient ring: drawn as an arrow from `from` towards `to`; the piece returns to `returnTo` (Q15). */
+export interface OffBoardTarget { from: Pos; to: Pos; returnTo: Sq }
+
 export interface Targets {
   moveTo: Sq[];
   captureTo: Sq[];
   orthoTo: Sq[];
-  /** Squares a jump beyond the transient ring returns to (Q15): clicking one makes that jump. */
-  returnTo: Sq[];
+  /** Moves beyond the transient ring; clicking the return square (or the arrow's head) makes the move. */
+  offBoard: OffBoardTarget[];
   canEndChain: boolean;
   countChoices: number[];
 }
 
-const NO_TARGETS: Targets = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
+const NO_TARGETS: Targets = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
 
 /** Where a jump in direction d from pos lands (it passes `dist` squares). */
 function jumpLanding(pos: Pos, d: DiagDir, dist: number): Pos {
@@ -199,7 +202,7 @@ export function createController(getState: () => GameState, mySides: () => Side[
       if (s.phase !== 'piece' && s.phase !== 'chain') {
         return NO_TARGETS;
       }
-      const out: Targets = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
+      const out: Targets = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
       const origin = s.phase === 'chain' ? s.at : posOf(s.from);
       for (const m of activeCandidates(state, s)) {
         const p = nextPoint(state, s, m);
@@ -209,9 +212,9 @@ export function createController(getState: () => GameState, mySides: () => Side[
         }
         if (!inGrid(p.f, p.r)) {
           const back = clickPoint(origin, p);
-          const t = sq(back.f, back.r);
-          if (!out.returnTo.includes(t)) {
-            out.returnTo.push(t);
+          const returnTo = sq(back.f, back.r);
+          if (!out.offBoard.some((o) => o.returnTo === returnTo)) {
+            out.offBoard.push({ from: origin, to: p, returnTo });
           }
           continue;
         }

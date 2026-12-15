@@ -1,11 +1,15 @@
 import { fileOf, isBlackSquare, isTransient, onBoard, rankOf, sq, squareName } from '../engine/board';
 import type { Cell, GameState, Move, Side, Sq } from '../engine/types';
-import type { Pos, Targets } from './input';
+import { offBoardArrow } from './arrow';
+import type { OffBoardTarget, Pos, Targets } from './input';
 import { fileLabel, rankLabel } from './edge-labels';
 import { CHESS_GLYPH } from './pieces';
 import { pointAlong, type Slide } from './slide';
 
 const NS = 'http://www.w3.org/2000/svg';
+
+/** An off-board arrow's head: length and half-width, in squares. */
+const ARROW_HEAD = { length: 0.34, halfWidth: 0.2 } as const;
 
 /** Stroke widths of the square outlines, in squares. */
 const OUTLINE_WIDTH = { last: 0.06, threat: 0.08, selected: 0.1 } as const;
@@ -142,7 +146,7 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
     o.targets.moveTo.forEach((t) => mark(pos(t), 'move'));
     o.targets.captureTo.forEach((t) => mark(pos(t), 'capture'));
     o.targets.orthoTo.forEach((t) => mark(pos(t), 'ortho'));
-    o.targets.returnTo.forEach((t) => mark(pos(t), 'off'));
+    o.targets.offBoard.forEach((a) => drawArrow(svg, a, o.orientation));
   }
 }
 
@@ -198,6 +202,40 @@ function drawPiece(svg: SVGSVGElement, c: Cell, x: number, y: number, chessColou
     });
     el('text', { class: 'stack-height', x: 0.84, y: 0.26 }, g).textContent = String(n);
   }
+}
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/**
+ * A move that leaves the board: an arrow from the piece past the board's edge in the direction of travel. Only the
+ * head takes clicks, standing for the square the piece returns to; the shaft crosses squares other moves may land on.
+ */
+function drawArrow(svg: SVGSVGElement, a: OffBoardTarget, orientation: Side): void {
+  const { start, tip } = offBoardArrow(a.from, a.to);
+  const centre = (p: Pos) => {
+    const { x, y } = cellXY(p, orientation);
+    return { x: x + 0.5, y: y + 0.5 };
+  };
+  const s = centre(start);
+  const t = centre(tip);
+  const len = Math.hypot(t.x - s.x, t.y - s.y);
+  const ux = (t.x - s.x) / len;
+  const uy = (t.y - s.y) / len;
+  const bx = t.x - ux * ARROW_HEAD.length;
+  const by = t.y - uy * ARROW_HEAD.length;
+  el('line', { class: 'hint arrow', x1: round(s.x), y1: round(s.y), x2: round(bx), y2: round(by) }, svg);
+  const corners = [
+    [t.x, t.y],
+    [bx - uy * ARROW_HEAD.halfWidth, by + ux * ARROW_HEAD.halfWidth],
+    [bx + uy * ARROW_HEAD.halfWidth, by - ux * ARROW_HEAD.halfWidth],
+  ];
+  const back = { f: a.returnTo % 10, r: Math.floor(a.returnTo / 10) };
+  el('polygon', {
+    class: 'target hint arrow-head',
+    points: corners.map(([x, y]) => `${round(x)},${round(y)}`).join(' '),
+    'data-f': back.f,
+    'data-r': back.r,
+  }, svg);
 }
 
 /** Reads the grid position a click landed on. */

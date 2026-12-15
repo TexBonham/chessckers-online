@@ -230,7 +230,8 @@ svg.board {
 .board .target.move { fill: var(--gold); }
 .board .target.capture { fill: none; stroke: var(--gold); stroke-width: 0.09; }
 .board .target.ortho { fill: none; stroke: var(--sky); stroke-width: 0.09; stroke-dasharray: 0.14 0.07; }
-.board .target.off { fill: none; stroke: var(--gold); stroke-width: 0.09; stroke-dasharray: 0.12 0.1; }
+.board .arrow { stroke: var(--gold); stroke-width: 0.12; stroke-linecap: round; opacity: 0.9; pointer-events: none; }
+.board .target.arrow-head { fill: var(--gold); stroke: #000; stroke-width: 0.03; }
 
 /* Toasts and dialogs */
 .toasts { position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 0.5rem; z-index: 20; pointer-events: none; }

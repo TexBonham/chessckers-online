@@ -6,7 +6,7 @@ import { position } from '../engine/helpers';
 import type { Slide } from '../../src/ui/slide';
 
 const svg = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-const empty = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
+const empty = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
 
 describe('renderBoard', () => {
   it('draws the 10x10 grid with 64 board squares and a 36-square transient ring', () => {
@@ -31,7 +31,7 @@ describe('renderBoard', () => {
   it('marks targets only when hints are on', () => {
     const el = svg();
     const s = newGame({ chessColour: 'white' });
-    const targets = { ...empty, moveTo: [parseSquare('e3'), parseSquare('e4')], returnTo: [parseSquare('a2')] };
+    const targets = { ...empty, moveTo: [parseSquare('e3'), parseSquare('e4')], offBoard: [{ from: { f: 2, r: 3 }, to: { f: -1, r: 0 }, returnTo: parseSquare('a2') }] };
     renderBoard(el, s, { orientation: 'chess', targets, selected: parseSquare('e2'), lastMove: null, threatened: [], showHints: true });
     expect(el.querySelectorAll('.target')).toHaveLength(3);
     renderBoard(el, s, { orientation: 'chess', targets, selected: parseSquare('e2'), lastMove: null, threatened: [], showHints: false });
@@ -63,14 +63,26 @@ describe('renderBoard', () => {
     }
   });
 
-  it('marks a jump off the board on the square it returns to, inside the grid', () => {
+  it('draws a jump off the board as an arrow from the piece past the edge, its head standing for the return square', () => {
     const el = svg();
     const s = newGame({ chessColour: 'white' });
-    const targets = { ...empty, returnTo: [parseSquare('a2')] };
-    renderBoard(el, s, { orientation: 'chess', targets, selected: null, lastMove: null, threatened: [], showHints: true });
-    const off = el.querySelector('.target.off');
-    expect([off?.getAttribute('cx'), off?.getAttribute('cy')]).toEqual(['2.5', '8.5']);
-    expect([off?.getAttribute('data-f'), off?.getAttribute('data-r')]).toEqual(['1', '2']);
+    const offBoard = [{ from: { f: 9, r: 2 }, to: { f: 5, r: -2 }, returnTo: parseSquare('h1') }];
+    renderBoard(el, s, { orientation: 'chess', targets: { ...empty, offBoard }, selected: null, lastMove: null, threatened: [], showHints: true });
+    // Chess orientation: x = f + 1.5 and y = 10.5 - r at a square's centre.
+    const shaft = el.querySelector('line.arrow')!;
+    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((a) => Number(shaft.getAttribute(a)));
+    expect([x1, y1]).toEqual([10.15, 8.85]);
+    const head = el.querySelector('polygon.target.arrow-head')!;
+    expect([head.getAttribute('data-f'), head.getAttribute('data-r')]).toEqual(['8', '1']);
+    const [tip, left, right] = head.getAttribute('points')!.split(' ').map((p) => p.split(',').map(Number));
+    // The tip sits past the grid's bottom edge (y = 11), on the line from the piece.
+    expect(tip).toEqual([7.65, 11.35]);
+    expect(tip[1]).toBeGreaterThan(11);
+    // The shaft runs from the piece to the middle of the head's base.
+    expect(x2).toBeCloseTo((left[0] + right[0]) / 2, 2);
+    expect(y2).toBeCloseTo((left[1] + right[1]) / 2, 2);
+    expect((x2 - x1) * (tip[1] - y1)).toBeCloseTo((y2 - y1) * (tip[0] - x1), 2);
+    expect(el.querySelectorAll('.target.off')).toHaveLength(0);
   });
 
   it('labels every file and rank outside the grid, the transient ring marked T1, T8, TA and TH as the rules doc has it', () => {

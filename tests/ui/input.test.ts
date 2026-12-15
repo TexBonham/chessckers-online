@@ -113,7 +113,7 @@ describe('input controller', () => {
   it('takes a jump off the board by its return square, the last on-board square passed (Q15)', () => {
     const { ctl, click } = setup(position({ b3: 'kk', a2: 'P', h8: 'K' }, checkersTurn));
     click('b3');
-    expect(names(ctl.targets().returnTo)).toEqual(['a2']);
+    expect(ctl.targets().offBoard).toEqual([{ from: { f: 2, r: 3 }, to: { f: -1, r: 0 }, returnTo: parseSquare('a2') }]);
     expect(click('a2')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2] });
   });
 
@@ -121,7 +121,7 @@ describe('input controller', () => {
     const { ctl, click } = setup(position({ e6: 'ppk', g4: 'P', h1: 'R', a8: 'K' }, checkersTurn));
     click('e6');
     expect(click('i2')).toBeNull();
-    expect(names(ctl.targets().returnTo)).toEqual(['h1']);
+    expect(ctl.targets().offBoard).toEqual([{ from: { f: 9, r: 2 }, to: { f: 5, r: -2 }, returnTo: parseSquare('h1') }]);
     expect(click('h1')).toMatchObject({ kind: 'jump', dist: 3, dirs: [3, 2] });
   });
 
@@ -131,7 +131,7 @@ describe('input controller', () => {
     const { ctl, click } = setup(position({ c3: 'kkk', d2: 'P', f2: 'P', h8: 'K' }, checkersTurn));
     click('c3');
     expect(names(ctl.targets().captureTo)).toContain('e1');
-    expect(names(ctl.targets().returnTo)).toContain('e1');
+    expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toContain('e1');
     expect(click('e1')).toBeNull();
     expect(names(ctl.targets().captureTo)).toEqual(['g3']);
     expect(ctl.targets().canEndChain).toBe(true);
