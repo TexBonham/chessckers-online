@@ -22,6 +22,26 @@ export interface MctsResult {
   iterations: number;
 }
 
+/** A network's answer for a position: move probabilities over `moves` (same order) and the side to move's win chance. */
+export interface Evaluation {
+  priors: number[];
+  value: number;
+}
+
+export type Evaluator = (s: GameState, moves: Move[]) => Promise<Evaluation>;
+
+export interface AsyncMctsOptions extends Omit<MctsOptions, 'prior' | 'value' | 'playoutDepth'> {
+  evaluate: Evaluator;
+  /** Dirichlet noise mixed into the root priors (self-play exploration): p = (1 - weight) p + weight · noise. */
+  rootNoise?: { alpha: number; weight: number };
+}
+
+export interface AsyncMctsResult extends MctsResult {
+  /** Every legal move in the position, and how often the search visited each at the root. */
+  legal: Move[];
+  visits: number[];
+}
+
 const EXPLORATION = Math.SQRT2;
 const DEFAULT_PLAYOUT_DEPTH = 12;
 const VALUE_SCALE = 6;
@@ -37,6 +57,8 @@ interface Node {
   result: Result | null;
   children: Node[] | null;
   prior: number;
+  /** Priors for `legal` from an evaluator, kept until the node is expanded. */
+  priors: number[] | null;
   visits: number;
   wins: number;
 }
@@ -93,15 +115,23 @@ function materialise(node: Node): void {
 class Tree {
   iterations = 0;
 
+  /** PUCT selection when priors come from somewhere (a prior function or an evaluator); plain UCT otherwise. */
+  private readonly puct: boolean;
+
   constructor(
     private readonly rand: () => number,
     private readonly o: MctsOptions,
-  ) {}
+    puct = false,
+  ) {
+    this.puct = puct || o.prior !== undefined;
+  }
 
   expand(node: Node): void {
     const state = node.state as GameState;
     let priors: number[] = node.legal.map(() => 1 / node.legal.length);
-    if (this.o.prior !== undefined) {
+    if (node.priors !== null) {
+      priors = node.priors;
+    } else if (this.o.prior !== undefined) {
       priors = this.o.prior(state, node.legal);
     }
     const children: Node[] = node.legal.map((move, i) => ({
@@ -113,6 +143,7 @@ class Tree {
       result: null,
       children: null,
       prior: priors[i] ?? 0,
+      priors: null,
       visits: 0,
       wins: 0,
     }));
@@ -131,7 +162,7 @@ class Tree {
     let bestScore = -Infinity;
     for (const c of children) {
       let score = 0;
-      if (this.o.prior !== undefined) {
+      if (this.puct) {
         let q = 0;
         if (c.visits > 0) {
           q = c.wins / c.visits;
@@ -202,6 +233,46 @@ class Tree {
         forChess = this.playout(child.state as GameState, child.legal);
       }
     }
+    this.backup(node, forChess);
+  }
+
+  /**
+   * The synchronous iteration with the evaluator in place of `prior` and `value`: priors come from evaluating a
+   * node before it is expanded, and the new child is scored by its evaluated value instead of a playout.
+   */
+  async iterateAsync(root: Node, evaluate: Evaluator): Promise<void> {
+    let node = root;
+    while (node.children !== null && node.result === null) {
+      node = this.select(node);
+      materialise(node);
+    }
+    let forChess = 0;
+    if (node.result !== null) {
+      forChess = resultForChess(node.result);
+    } else {
+      if (node.priors === null) {
+        node.priors = (await evaluate(node.state as GameState, node.legal)).priors;
+      }
+      this.expand(node);
+      const child = this.select(node);
+      materialise(child);
+      node = child;
+      if (child.result !== null) {
+        forChess = resultForChess(child.result);
+      } else {
+        const state = child.state as GameState;
+        const e = await evaluate(state, child.legal);
+        child.priors = e.priors;
+        forChess = e.value;
+        if (state.sideToMove !== 'chess') {
+          forChess = 1 - e.value;
+        }
+      }
+    }
+    this.backup(node, forChess);
+  }
+
+  private backup(node: Node, forChess: number): void {
     for (let n: Node | null = node; n !== null; n = n.parent) {
       n.visits++;
       if (n.mover === 'chess') {
@@ -262,25 +333,33 @@ function opponentWinsAtOnce(next: GameState, mover: Side, until: number): boolea
   return false;
 }
 
-/** UCT (PUCT with a prior) over greedy playouts until `timeMs` runs out; plays the most visited move. */
-export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
+interface RootPlan {
+  legal: Move[];
+  /** A move decided without searching: the only one, an immediate win, or the only safe one. */
+  decided: Move | null;
+  candidates: Move[];
+  deadline: number;
+}
+
+/** What both searches do first: refuse a finished game, take an immediate win, and drop moves that lose at once. */
+function planRoot(s: GameState, timeMs: number): RootPlan {
   const start = performance.now();
-  const deadline = start + o.timeMs;
+  const deadline = start + timeMs;
   // The safety scan below may use half the budget; the tree gets the rest.
-  const scanUntil = start + o.timeMs / 2;
+  const scanUntil = start + timeMs / 2;
   const legal = fastLegalMoves(s);
   if (legal.length === 0) {
     throw new Error('No legal moves: the game is over');
   }
   if (legal.length === 1) {
-    return { move: legal[0], iterations: 0 };
+    return { legal, decided: legal[0], candidates: legal, deadline };
   }
   const nexts = legal.map((m) => fastApply(s, m));
   const ended: (Result | null)[] = [];
   for (let i = 0; i < legal.length; i++) {
     const r = fastResult(nexts[i], fastLegalMoves(nexts[i]));
     if (r !== null && r.winner === s.sideToMove) {
-      return { move: legal[i], iterations: 0 };
+      return { legal, decided: legal[i], candidates: legal, deadline };
     }
     ended.push(r);
   }
@@ -294,10 +373,15 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
   if (safe.length > 0) {
     candidates = safe;
   }
+  let decided: Move | null = null;
   if (candidates.length === 1) {
-    return { move: candidates[0], iterations: 0 };
+    decided = candidates[0];
   }
-  const root: Node = {
+  return { legal, decided, candidates, deadline };
+}
+
+function rootNode(s: GameState, candidates: Move[]): Node {
+  return {
     move: null,
     parent: null,
     mover: s.sideToMove,
@@ -306,19 +390,15 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
     result: null,
     children: null,
     prior: 1,
+    priors: null,
     visits: 0,
     wins: 0,
   };
-  const tree = new Tree(seeded(o.seed), o);
-  let limit = Infinity;
-  if (o.maxIterations !== undefined) {
-    limit = o.maxIterations;
-  }
-  while (tree.iterations < limit && performance.now() < deadline) {
-    tree.iterate(root);
-  }
+}
+
+function mostVisited(root: Node, fallback: Move): Move {
   if (root.children === null) {
-    return { move: candidates[0], iterations: tree.iterations };
+    return fallback;
   }
   let best = root.children[0];
   for (const c of root.children) {
@@ -326,5 +406,89 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
       best = c;
     }
   }
-  return { move: best.move as Move, iterations: tree.iterations };
+  return best.move as Move;
+}
+
+function iterationLimit(o: { maxIterations?: number }): number {
+  if (o.maxIterations !== undefined) {
+    return o.maxIterations;
+  }
+  return Infinity;
+}
+
+/** UCT (PUCT with a prior) over greedy playouts until `timeMs` runs out; plays the most visited move. */
+export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
+  const plan = planRoot(s, o.timeMs);
+  if (plan.decided !== null) {
+    return { move: plan.decided, iterations: 0 };
+  }
+  const root = rootNode(s, plan.candidates);
+  const tree = new Tree(seeded(o.seed), o);
+  const limit = iterationLimit(o);
+  while (tree.iterations < limit && performance.now() < plan.deadline) {
+    tree.iterate(root);
+  }
+  return { move: mostVisited(root, plan.candidates[0]), iterations: tree.iterations };
+}
+
+/** Gamma(alpha) for alpha > 0 (Marsaglia and Tsang, with the boost for alpha < 1), from a seeded generator. */
+function gamma(rand: () => number, alpha: number): number {
+  if (alpha < 1) {
+    return gamma(rand, alpha + 1) * Math.pow(Math.max(rand(), 1e-12), 1 / alpha);
+  }
+  const d = alpha - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x = 0;
+    let v = 0;
+    do {
+      // Box-Muller normal.
+      x = Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
+      v = 1 + c * x;
+    } while (v <= 0);
+    v = v * v * v;
+    const u = rand();
+    if (Math.log(Math.max(u, 1e-12)) < 0.5 * x * x + d - d * v + d * Math.log(v)) {
+      return d * v;
+    }
+  }
+}
+
+function dirichlet(rand: () => number, alpha: number, n: number): number[] {
+  const g = Array.from({ length: n }, () => gamma(rand, alpha));
+  const total = g.reduce((a, b) => a + b, 0) || 1;
+  return g.map((x) => x / total);
+}
+
+/**
+ * PUCT search guided by an evaluator (a network): the same root handling and tree as `mctsMove`, with evaluated
+ * priors and values in place of the prior function and playouts. Reports root visits for training targets.
+ */
+export async function mctsMoveAsync(s: GameState, o: AsyncMctsOptions): Promise<AsyncMctsResult> {
+  const plan = planRoot(s, o.timeMs);
+  const visitsFor = (root: Node | null, decided: Move | null) => plan.legal.map((m) => {
+    if (decided !== null) {
+      return Number(m === decided);
+    }
+    const child = root?.children?.find((c) => c.move === m);
+    return child?.visits ?? 0;
+  });
+  if (plan.decided !== null) {
+    return { move: plan.decided, iterations: 0, legal: plan.legal, visits: visitsFor(null, plan.decided) };
+  }
+  const rand = seeded(o.seed);
+  const root = rootNode(s, plan.candidates);
+  root.priors = (await o.evaluate(s, plan.candidates)).priors;
+  if (o.rootNoise !== undefined) {
+    const { alpha, weight } = o.rootNoise;
+    const noise = dirichlet(seeded(o.seed ^ 0x5eed), alpha, root.legal.length);
+    root.priors = root.priors.map((p, i) => (1 - weight) * p + weight * noise[i]);
+  }
+  const tree = new Tree(rand, o, true);
+  const limit = iterationLimit(o);
+  while (tree.iterations < limit && performance.now() < plan.deadline) {
+    await tree.iterateAsync(root, o.evaluate);
+  }
+  const move = mostVisited(root, plan.candidates[0]);
+  return { move, iterations: tree.iterations, legal: plan.legal, visits: visitsFor(root, null) };
 }
