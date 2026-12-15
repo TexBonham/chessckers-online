@@ -44,10 +44,10 @@ export function subscribeGame(id: string, cb: (game: GameDoc | null, moves: Move
   };
 }
 
-export async function createGame(args: { name: string; seat: Side | 'both'; options: GameOptions; clock: ClockSpec | null }): Promise<string> {
+export async function createGame(args: { name: string; seat: Side | 'both'; options: GameOptions; clock: ClockSpec | null; start?: string }): Promise<string> {
   const uid = await ensureSignedIn();
   const ref = doc(games());
-  await setDoc(ref, newGameDoc({ uid, name: args.name, seat: args.seat, options: args.options, clock: args.clock, nowMs: Date.now() }));
+  await setDoc(ref, newGameDoc({ uid, name: args.name, seat: args.seat, options: args.options, clock: args.clock, nowMs: Date.now(), start: args.start }));
   return ref.id;
 }
 

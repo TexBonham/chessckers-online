@@ -8,7 +8,9 @@ import { computerSource } from '../../src/ui/computer-source';
 import { mountGame } from '../../src/ui/game-screen';
 import type { GameView } from '../../src/ui/game-source';
 import { renderLobby, type LobbyNet } from '../../src/ui/lobby-screen';
-import { parseRoute } from '../../src/ui/router';
+import { computerLink, parseRoute } from '../../src/ui/router';
+import { decodePosition, encodePosition } from '../../src/engine/position-code';
+import { position } from '../engine/helpers';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const click = (el: Element | null) => el!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -181,5 +183,62 @@ describe('worker', () => {
     const reply = handleThink({ id: 1, state: newGame({ chessColour: 'white' }), spec: 'nope:easy', timeMs: 50, seed: 1 });
     expect(reply.move).toBeUndefined();
     expect(reply.error).toContain('nope:easy');
+  });
+});
+
+describe('computer games from a position', () => {
+  const code = encodePosition(position({ e1: 'K', d2: 'P', c5: 'k', h8: 'p' }, { sideToMove: 'checkers', chessMovesLeft: 1, turn: 9 }));
+  const start = decodePosition(code);
+  const net: LobbyNet = {
+    uid: 'me', name: 'Me', subscribeLobby: () => () => {}, createGame: async () => 'x',
+    joinGame: async () => {}, cancelGame: async () => {}, renameMe: () => {},
+  };
+
+  it('starts from the position, and the computer moves first when it is its turn', async () => {
+    const think = vi.fn(instantThink);
+    const source = computerSource({ bot: 'search', level: 'easy', human: 'chess', think, minThinkMs: 0, start });
+    const { latest } = watch(source);
+    await flush();
+    expect(think).toHaveBeenCalledTimes(1);
+    expect(think.mock.calls[0][0]).toEqual(start);
+    expect(latest().moves).toHaveLength(1);
+    expect(latest().moves[0].side).toBe('checkers');
+  });
+
+  it('takes back to the position and no further', async () => {
+    const source = computerSource({ bot: 'search', level: 'easy', human: 'checkers', think: instantThink, minThinkMs: 0, start });
+    const { latest } = watch(source);
+    await source.submit(legalMoves(start)[0], 0);
+    await flush();
+    await source.undo();
+    await flush();
+    expect(latest().state).toEqual(start);
+    expect(latest().canUndo).toBe(false);
+  });
+
+  it('starts the chosen game from a position the lobby was opened with', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net, start: code });
+    const panel = root.querySelector('.vs-computer') as HTMLElement;
+    expect(panel.querySelector('.start-from')!.textContent).toMatch(/a position/i);
+    click(panel.querySelector('[data-action="play-computer"]'));
+    expect(location.hash).toBe(computerLink('search', 'medium', 'chess', code));
+  });
+
+  it('starts from a position chosen in the panel, or from the opening again', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: false });
+    const panel = root.querySelector('.vs-computer') as HTMLElement;
+    expect(panel.querySelector('.start-from')!.textContent).toMatch(/the opening/i);
+    click(panel.querySelector('[data-action="choose-start"]'));
+    (document.querySelector('.position-dialog textarea') as HTMLTextAreaElement).value = code;
+    click(document.querySelector('[data-dialog="load-code"]'));
+    click(panel.querySelector('[data-action="play-computer"]'));
+    expect(location.hash).toBe(computerLink('search', 'medium', 'chess', code));
+    click(panel.querySelector('[data-action="clear-start"]'));
+    click(panel.querySelector('[data-action="play-computer"]'));
+    expect(location.hash).toBe(computerLink('search', 'medium', 'chess'));
   });
 });

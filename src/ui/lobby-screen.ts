@@ -3,19 +3,21 @@ import type { ClockSpec, GameDoc } from '../net/game-logic';
 import { lobbySections, seatsOf } from '../net/game-logic';
 import type { BotKind, BotLevel } from './router';
 import { computerLink } from './router';
+import { openPositionDialog } from './position-dialog';
 import { showToast } from './toast';
 
 export interface LobbyNet {
   uid: string;
   name: string;
   subscribeLobby(cb: (games: GameDoc[]) => void, onError: (e: Error) => void): () => void;
-  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null }): Promise<string>;
+  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null; startCode: string | undefined }): Promise<string>;
   joinGame(id: string, seat: Side): Promise<void>;
   cancelGame(id: string): Promise<void>;
   renameMe(): void;
 }
 
-export type LobbyDeps = { configured: false } | { configured: true; net: LobbyNet };
+/** `start`: a position code the lobby was opened with (Continue online, the editor); the forms offer it. */
+export type LobbyDeps = ({ configured: false } | { configured: true; net: LobbyNet }) & { start?: string };
 
 export const CLOCKS: Record<string, ClockSpec | null> = {
   none: null,
@@ -87,6 +89,9 @@ function row(g: GameDoc, uid: string, section: string): string {
     open('View');
   }
   let meta = clockText(g);
+  if (g.startCode !== undefined) {
+    meta = `Custom start · ${meta}`;
+  }
   if (section === 'active' || section === 'abandoned') {
     meta = `Move ${g.moveCount} · ${meta}`;
   }
@@ -113,18 +118,51 @@ function computerPanel(): string {
       <label><input type="radio" name="vs-side" value="chess" checked> Chess</label>
       <label><input type="radio" name="vs-side" value="checkers"> Checkers</label>
     </fieldset>
+    <p class="start-from"></p>
     <button class="btn primary big" data-action="play-computer">Start game</button>
   </section>`;
 }
 
-function wireComputerPanel(root: HTMLElement): void {
+/** The "Start from" line of a form: the opening, or a chosen position with a way back to the opening. */
+function startFromHtml(code: string | undefined): string {
+  if (code === undefined) {
+    return 'Start from: the opening. <button class="link" type="button" data-action="choose-start">Choose a position…</button>';
+  }
+  return 'Start from: a position. <button class="link" type="button" data-action="choose-start">Change…</button> '
+    + '<button class="link" type="button" data-action="clear-start">Use the opening</button>';
+}
+
+/** Wires a form's "Start from" line; returns the chosen code (undefined = the opening). */
+function wireStartFrom(line: HTMLElement, initial: string | undefined): () => string | undefined {
+  let chosen = initial;
+  const draw = () => {
+    line.innerHTML = startFromHtml(chosen);
+  };
+  line.addEventListener('click', (e) => {
+    const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (action === 'choose-start') {
+      openPositionDialog({ title: 'Start from a position', onLoad: (code) => {
+        chosen = code;
+        draw();
+      } });
+    } else if (action === 'clear-start') {
+      chosen = undefined;
+      draw();
+    }
+  });
+  draw();
+  return () => chosen;
+}
+
+function wireComputerPanel(root: HTMLElement, startCode: string | undefined): void {
   const panel = root.querySelector('.vs-computer') as HTMLElement;
+  const chosen = wireStartFrom(panel.querySelector('.start-from') as HTMLElement, startCode);
   const start = panel.querySelector('[data-action="play-computer"]') as HTMLElement;
   start.addEventListener('click', () => {
     const bot = (panel.querySelector('select[name="bot"]') as HTMLSelectElement).value as BotKind;
     const level = (panel.querySelector('input[name="level"]:checked') as HTMLInputElement).value as BotLevel;
     const side = (panel.querySelector('input[name="vs-side"]:checked') as HTMLInputElement).value as Side;
-    location.hash = computerLink(bot, level, side);
+    location.hash = computerLink(bot, level, side, chosen());
   });
 }
 
@@ -141,10 +179,14 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
       <h2>Online play isn't set up yet</h2>
       <p>This site isn't connected to its Firebase database yet, so games can't be saved or shared. You can still try every rule on the practice board.</p>
       <a class="btn primary" href="#/practice">Open the practice board</a></section>${computerPanel()}</main>`;
-    wireComputerPanel(root);
+    wireComputerPanel(root, deps.start);
     return () => {};
   }
   const { net } = deps;
+  let startOpen = '';
+  if (deps.start !== undefined) {
+    startOpen = ' open';
+  }
   root.innerHTML = `${header(`<span class="me">Playing as <b>${esc(net.name)}</b> <button class="link" data-action="rename">Change name</button></span>`)}
     <main class="lobby">
       <div class="lobby-start">
@@ -160,6 +202,10 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
           <label><input type="radio" name="colour" value="black"> Black</label>
         </fieldset>
         <label class="field">Clock <select name="clock">${Object.keys(CLOCKS).map((k) => `<option value="${k}">${CLOCK_LABEL[k]}</option>`).join('')}</select></label>
+        <details class="start-option"${startOpen}><summary>Start from a position</summary>
+          <p class="start-from"></p>
+          <p class="hint">Games normally start from the opening. A game from a position is marked "custom start" in the list, and its chess colour comes from the position.</p>
+        </details>
         <button class="btn primary big" data-action="create">Create game</button>
         <p class="hint">Want to try the rules alone first? <a href="#/practice">Open the practice board</a>.</p>
       </section>
@@ -168,7 +214,8 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
       <section class="panel games"><p class="empty">Loading games…</p></section>
     </main>`;
 
-  wireComputerPanel(root);
+  wireComputerPanel(root, deps.start);
+  const onlineStart = wireStartFrom(root.querySelector('.new-game .start-from') as HTMLElement, deps.start);
   const list = root.querySelector('.games') as HTMLElement;
   const stop = net.subscribeLobby((games) => {
     const sections = lobbySections(games, Date.now());
@@ -198,7 +245,7 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
         const chessColour = (root.querySelector('input[name="colour"]:checked') as HTMLInputElement).value as 'white' | 'black';
         const clock = CLOCKS[(root.querySelector('select[name="clock"]') as HTMLSelectElement).value] ?? null;
         btn.setAttribute('disabled', '');
-        const id = await net.createGame({ seat, chessColour, clock });
+        const id = await net.createGame({ seat, chessColour, clock, startCode: onlineStart() });
         location.hash = `#/game/${id}`;
       }
     } catch (err) {

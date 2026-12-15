@@ -1,5 +1,6 @@
 import './style.css';
-import type { Move } from './engine/types';
+import { decodePosition } from './engine/position-code';
+import type { GameState, Move } from './engine/types';
 import { ensureSignedIn, isConfigured } from './net/firebase';
 import * as games from './net/games';
 import { mountGame } from './ui/game-screen';
@@ -7,6 +8,7 @@ import { computerSource } from './ui/computer-source';
 import { practiceSource, viewFromDoc, type GameSource } from './ui/game-source';
 import { header, renderLobby } from './ui/lobby-screen';
 import { getName, promptName } from './ui/name-prompt';
+import { mountSetup } from './ui/setup-screen';
 import { parseRoute } from './ui/router';
 import { showToast } from './ui/toast';
 
@@ -42,6 +44,19 @@ function onlineSource(id: string, uid: string, onMissing: () => void): GameSourc
   };
 }
 
+/** The position a route starts from; a code that does not decode says why and falls back to the opening. */
+function startFrom(code: string | undefined): GameState | undefined {
+  if (code === undefined) {
+    return undefined;
+  }
+  try {
+    return decodePosition(code);
+  } catch (e) {
+    showToast(`That position code didn't load, so this is the opening. ${(e as Error).message}`, 'alert', 7000);
+    return undefined;
+  }
+}
+
 async function show(): Promise<void> {
   cleanup();
   cleanup = () => {};
@@ -51,15 +66,24 @@ async function show(): Promise<void> {
   const route = parseRoute(location.hash);
 
   if (route.name === 'practice') {
-    cleanup = mountGame(host, practiceSource());
+    cleanup = mountGame(host, practiceSource(startFrom(route.start)));
+    return;
+  }
+  if (route.name === 'setup') {
+    cleanup = mountSetup(host, startFrom(route.start) ?? null);
     return;
   }
   if (route.name === 'computer') {
-    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side }));
+    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side, start: startFrom(route.start) }));
     return;
   }
+  // A lobby opened with a position (Continue online, the editor) offers it in its forms.
+  let lobbyStart: string | undefined;
+  if (route.name === 'lobby' && startFrom(route.start) !== undefined) {
+    lobbyStart = route.start;
+  }
   if (!isConfigured()) {
-    cleanup = renderLobby(host, { configured: false });
+    cleanup = renderLobby(host, { configured: false, start: lobbyStart });
     return;
   }
   let name = getName() ?? (await promptName(host));
@@ -80,11 +104,12 @@ async function show(): Promise<void> {
   }
   cleanup = renderLobby(host, {
     configured: true,
+    start: lobbyStart,
     net: {
       uid,
       name,
       subscribeLobby: games.subscribeLobby,
-      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock }),
+      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock, start: a.startCode }),
       joinGame: (id, seat) => games.joinGame(id, seat, name),
       cancelGame: games.cancelGame,
       renameMe: () => {
