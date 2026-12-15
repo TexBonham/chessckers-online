@@ -243,7 +243,15 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
     if (kind === 'move') {
       mesh = new THREE.Mesh(new THREE.CircleGeometry(0.14, 32), flat(COLOURS.gold));
     } else if (kind === 'off') {
-      mesh = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), flat(COLOURS.gold));
+      // A broken ring: the square usually still holds the piece the jump takes.
+      const ring = new THREE.Group();
+      for (let i = 0; i < 12; i++) {
+        ring.add(new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 4, 1, (i * Math.PI) / 6, Math.PI / 10), flat(COLOURS.gold)));
+      }
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, MARK_Y * 3, z);
+      markGroup.add(ring);
+      return;
     } else if (kind === 'capture') {
       mesh = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 40), flat(COLOURS.gold));
     } else {
@@ -321,7 +329,7 @@ export function createBoard3d(host: HTMLElement, models: PieceModels = new Piece
         o.targets.moveTo.forEach((t) => mark(posOf(t), 'move', o.orientation));
         o.targets.captureTo.forEach((t) => mark(posOf(t), 'capture', o.orientation));
         o.targets.orthoTo.forEach((t) => mark(posOf(t), 'ortho', o.orientation));
-        o.targets.offBoard.forEach((p) => mark(p, 'off', o.orientation));
+        o.targets.returnTo.forEach((t) => mark(posOf(t), 'off', o.orientation));
       }
     }
     draw();

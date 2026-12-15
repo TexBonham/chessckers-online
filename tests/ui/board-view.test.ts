@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, parseSquare } from '../../src/engine/board';
 import { moveSlide, renderBoard } from '../../src/ui/board-view';
+import { position } from '../engine/helpers';
 import type { Slide } from '../../src/ui/slide';
 
 const svg = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-const empty = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
+const empty = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
 
 describe('renderBoard', () => {
   it('draws the 10x10 grid with 64 board squares and a 36-square transient ring', () => {
@@ -30,11 +31,46 @@ describe('renderBoard', () => {
   it('marks targets only when hints are on', () => {
     const el = svg();
     const s = newGame({ chessColour: 'white' });
-    const targets = { ...empty, moveTo: [parseSquare('e3'), parseSquare('e4')], offBoard: [{ f: -1, r: 0 }] };
+    const targets = { ...empty, moveTo: [parseSquare('e3'), parseSquare('e4')], returnTo: [parseSquare('a2')] };
     renderBoard(el, s, { orientation: 'chess', targets, selected: parseSquare('e2'), lastMove: null, threatened: [], showHints: true });
     expect(el.querySelectorAll('.target')).toHaveLength(3);
     renderBoard(el, s, { orientation: 'chess', targets, selected: parseSquare('e2'), lastMove: null, threatened: [], showHints: false });
     expect(el.querySelectorAll('.target.hint')).toHaveLength(0);
+  });
+
+  it('draws the selected, last-move and threat outlines inside their squares, over every square', () => {
+    const el = svg();
+    const s = position({ e2: 'P', d4: 'p', h8: 'K' });
+    const lastMove = { side: 'chess' as const, from: parseSquare('e2'), to: parseSquare('e4') };
+    renderBoard(el, s, { orientation: 'checkers', targets: null, selected: parseSquare('d4'), lastMove, threatened: [parseSquare('h8')], showHints: true });
+    const all = [...el.children];
+    const lastSquare = Math.max(...all.map((n, i) => (n.classList.contains('cell') ? i : -1)));
+    const n = (e: Element, a: string) => Number(e.getAttribute(a));
+    for (const [kind, squares] of [['selected', ['d4']], ['last', ['e2', 'e4']], ['threat', ['h8']]] as const) {
+      const outlines = [...el.querySelectorAll(`rect.outline.${kind}`)];
+      expect(outlines).toHaveLength(squares.length);
+      squares.forEach((name, i) => {
+        const outline = outlines[i];
+        const square = el.querySelector(`rect.cell[data-sq="${name}"]`)!;
+        expect(all.indexOf(outline)).toBeGreaterThan(lastSquare);
+        const half = n(outline, 'stroke-width') / 2;
+        expect(half).toBeGreaterThan(0);
+        expect(n(outline, 'x') - half).toBeCloseTo(n(square, 'x'));
+        expect(n(outline, 'y') - half).toBeCloseTo(n(square, 'y'));
+        expect(n(outline, 'x') + n(outline, 'width') + half).toBeCloseTo(n(square, 'x') + 1);
+        expect(n(outline, 'y') + n(outline, 'height') + half).toBeCloseTo(n(square, 'y') + 1);
+      });
+    }
+  });
+
+  it('marks a jump off the board on the square it returns to, inside the grid', () => {
+    const el = svg();
+    const s = newGame({ chessColour: 'white' });
+    const targets = { ...empty, returnTo: [parseSquare('a2')] };
+    renderBoard(el, s, { orientation: 'chess', targets, selected: null, lastMove: null, threatened: [], showHints: true });
+    const off = el.querySelector('.target.off');
+    expect([off?.getAttribute('cx'), off?.getAttribute('cy')]).toEqual(['2.5', '8.5']);
+    expect([off?.getAttribute('data-f'), off?.getAttribute('data-r')]).toEqual(['1', '2']);
   });
 
   it('labels every file and rank outside the grid, the transient ring marked T1, T8, TA and TH as the rules doc has it', () => {

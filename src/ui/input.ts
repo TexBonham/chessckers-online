@@ -1,4 +1,4 @@
-import { DIAG, ORTHO, fileOf, inGrid, rankOf, sq } from '../engine/board';
+import { DIAG, ORTHO, fileOf, inGrid, onBoard, rankOf, sq } from '../engine/board';
 import { legalMoves } from '../engine/rules';
 import type { ChessMove, DiagDir, GameState, JumpMove, Move, OrthoMove, PromotionChoice, Side, Sq } from '../engine/types';
 
@@ -15,13 +15,13 @@ export interface Targets {
   moveTo: Sq[];
   captureTo: Sq[];
   orthoTo: Sq[];
-  /** Landings beyond the transient ring, drawn in the margin (f or r of -1 or 10). */
-  offBoard: Pos[];
+  /** Squares a jump beyond the transient ring returns to (Q15): clicking one makes that jump. */
+  returnTo: Sq[];
   canEndChain: boolean;
   countChoices: number[];
 }
 
-const NO_TARGETS: Targets = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
+const NO_TARGETS: Targets = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
 
 /** Where a jump in direction d from pos lands (it passes `dist` squares). */
 function jumpLanding(pos: Pos, d: DiagDir, dist: number): Pos {
@@ -34,14 +34,20 @@ function orthoLanding(m: OrthoMove): Pos {
   return { f: fileOf(m.from) + m.dist * df, r: rankOf(m.from) + m.dist * dr };
 }
 
-/** The first point outside the grid on the way to an off-grid landing — where its margin marker sits. */
-function marginPoint(from: Pos, to: Pos): Pos {
+/**
+ * The square a player clicks to reach `to`: the landing itself, or for a landing beyond the grid the last on-board
+ * square passed on the way, where the piece returns (Q15). Nothing is drawn past the grid to click on.
+ */
+function clickPoint(from: Pos, to: Pos): Pos {
+  if (inGrid(to.f, to.r)) {
+    return to;
+  }
   const steps = Math.max(Math.abs(to.f - from.f), Math.abs(to.r - from.r));
   const df = Math.sign(to.f - from.f);
   const dr = Math.sign(to.r - from.r);
-  for (let i = 1; i <= steps; i++) {
+  for (let i = steps - 1; i >= 1; i--) {
     const p = { f: from.f + i * df, r: from.r + i * dr };
-    if (!inGrid(p.f, p.r)) {
+    if (onBoard(p.f, p.r)) {
       return p;
     }
   }
@@ -158,12 +164,15 @@ export function createController(getState: () => GameState, mySides: () => Side[
       const jumps = matching as JumpMove[];
       const depth = s.phase === 'chain' ? s.dirs.length + 1 : 1;
       const dirs = jumps[0].dirs.slice(0, depth);
-      const prefixed = jumps.filter((j) => j.dist === jumps[0].dist && j.dirs.slice(0, depth).join() === dirs.join());
-      if (prefixed.length === 1 && prefixed[0].dirs.length === depth) {
+      const prefixed = jumps.filter((j) => j.dirs.slice(0, depth).join() === dirs.join());
+      // A square can be both a landing and the return of a longer jump off the board in the same direction. Both
+      // take the same pieces, so the off-board jump is just this landing with the chain ended here.
+      const continuing = prefixed.filter((j) => j.dirs.length > depth);
+      if (continuing.length === 0) {
         set({ phase: 'idle' });
         return prefixed[0];
       }
-      set({ phase: 'chain', from: first.from, dist: jumps[0].dist, dirs, at, candidates: prefixed });
+      set({ phase: 'chain', from: first.from, dist: continuing[0].dist, dirs, at, candidates: prefixed });
       return null;
     }
     if (first.kind === 'ortho') {
@@ -190,7 +199,7 @@ export function createController(getState: () => GameState, mySides: () => Side[
       if (s.phase !== 'piece' && s.phase !== 'chain') {
         return NO_TARGETS;
       }
-      const out: Targets = { moveTo: [], captureTo: [], orthoTo: [], offBoard: [], canEndChain: false, countChoices: [] };
+      const out: Targets = { moveTo: [], captureTo: [], orthoTo: [], returnTo: [], canEndChain: false, countChoices: [] };
       const origin = s.phase === 'chain' ? s.at : posOf(s.from);
       for (const m of activeCandidates(state, s)) {
         const p = nextPoint(state, s, m);
@@ -199,9 +208,10 @@ export function createController(getState: () => GameState, mySides: () => Side[
           continue;
         }
         if (!inGrid(p.f, p.r)) {
-          const marker = marginPoint(origin, p);
-          if (!out.offBoard.some((q) => samePos(q, marker))) {
-            out.offBoard.push(marker);
+          const back = clickPoint(origin, p);
+          const t = sq(back.f, back.r);
+          if (!out.returnTo.includes(t)) {
+            out.returnTo.push(t);
           }
           continue;
         }
@@ -241,13 +251,12 @@ export function createController(getState: () => GameState, mySides: () => Side[
           if (p === null) {
             return false;
           }
-          return inGrid(p.f, p.r) ? samePos(p, clicked) : samePos(marginPoint(origin, p), clicked);
+          return samePos(clickPoint(origin, p), clicked);
         });
         if (matching.length > 0) {
-          // Several off-board distances in one direction end identically; take the shortest.
+          // Several distances in one direction can end on the same square identically; the shortest goes first.
           matching.sort((a, b) => ('dist' in a && 'dist' in b ? a.dist - b.dist : 0));
-          const landing = inGrid(f, r) ? clicked : nextPoint(state, s, matching[0]) as Pos;
-          return resolve(state, s, matching, landing);
+          return resolve(state, s, matching, clicked);
         }
       }
       if (s.phase === 'chain') {

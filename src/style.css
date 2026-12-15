@@ -203,9 +203,10 @@ svg.board {
 .board .cell.black { fill: var(--board-black); }
 .board .cell.transient.light { fill: var(--ring-light); }
 .board .cell.transient.dark { fill: var(--ring-dark); }
-.board .cell.last { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.06; }
-.board .cell.selected { stroke: var(--gold); stroke-width: 0.1; }
-.board .cell.threat { stroke: #ff7eb6; stroke-width: 0.08; stroke-dasharray: 0.16 0.08; }
+.board .outline { fill: none; pointer-events: none; }
+.board .outline.last { stroke: rgba(255, 255, 255, 0.55); }
+.board .outline.selected { stroke: var(--gold); }
+.board .outline.threat { stroke: #ff7eb6; stroke-dasharray: 0.16 0.08; }
 .board .coord { font-size: 0.28px; fill: #fff; text-anchor: middle; dominant-baseline: central; font-weight: 700; pointer-events: none; }
 .board .piece { pointer-events: none; }
 .board .cell { cursor: pointer; }
@@ -229,7 +230,7 @@ svg.board {
 .board .target.move { fill: var(--gold); }
 .board .target.capture { fill: none; stroke: var(--gold); stroke-width: 0.09; }
 .board .target.ortho { fill: none; stroke: var(--sky); stroke-width: 0.09; stroke-dasharray: 0.14 0.07; }
-.board .target.off { fill: var(--gold); stroke: #000; stroke-width: 0.04; }
+.board .target.off { fill: none; stroke: var(--gold); stroke-width: 0.09; stroke-dasharray: 0.12 0.1; }
 
 /* Toasts and dialogs */
 .toasts { position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 0.5rem; z-index: 20; pointer-events: none; }
