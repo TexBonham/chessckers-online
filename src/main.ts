@@ -69,11 +69,16 @@ async function show(): Promise<void> {
     return;
   }
   if (route.name === 'computer') {
-    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side }));
+    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side, start: startFrom(route.start) }));
     return;
   }
+  // A lobby opened with a position (Continue online, the editor) offers it in its forms.
+  let lobbyStart: string | undefined;
+  if (route.name === 'lobby' && startFrom(route.start) !== undefined) {
+    lobbyStart = route.start;
+  }
   if (!isConfigured()) {
-    cleanup = renderLobby(host, { configured: false });
+    cleanup = renderLobby(host, { configured: false, start: lobbyStart });
     return;
   }
   let name = getName() ?? (await promptName(host));
@@ -94,6 +99,7 @@ async function show(): Promise<void> {
   }
   cleanup = renderLobby(host, {
     configured: true,
+    start: lobbyStart,
     net: {
       uid,
       name,
