@@ -4,7 +4,7 @@ import { checkersCaptureTargets } from '../engine/checkers';
 import { status as engineStatus } from '../engine/rules';
 import type { GameState, PromotionChoice, Side, Sq, Move } from '../engine/types';
 import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
-import { positionFromEvent, renderBoard } from './board-view';
+import { moveSlide, positionFromEvent, renderBoard } from './board-view';
 import { SLIDE_MS, prefersReducedMotion, slideFor, type Slide } from './slide';
 import { canUseWebGL, loadBoard3d } from './view3d/index';
 import type { Board3d } from './view3d/scene';
@@ -328,7 +328,13 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     if (activeSlide === null || view === null) {
       return;
     }
-    drawBoard(view, lastSelected, orientation());
+    const progress = (performance.now() - activeSlide.startedAt) / SLIDE_MS;
+    // The 3D scene redraws whole frames; the flat board moves just the sliding piece and redraws once it lands.
+    if (progress >= 1 || (view3d && board3d !== null)) {
+      drawBoard(view, lastSelected, orientation());
+    } else {
+      moveSlide(svg, activeSlide.slide, Math.max(0, progress), orientation());
+    }
     if (activeSlide !== null) {
       nextFrame(animateSlide);
     }

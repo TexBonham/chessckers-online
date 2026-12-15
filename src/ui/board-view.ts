@@ -139,6 +139,20 @@ export function renderBoard(svg: SVGSVGElement, s: GameState, o: BoardOptions): 
   }
 }
 
+/**
+ * Moves the sliding piece to where it is at `progress`, touching nothing else. Redrawing the whole board on every
+ * frame would replace the squares mid-click, and the browser would drop a click whose press and release hit
+ * different elements.
+ */
+export function moveSlide(svg: SVGSVGElement, slide: Slide, progress: number, orientation: Side): void {
+  const piece = svg.querySelector('g.piece.sliding');
+  if (piece === null) {
+    return;
+  }
+  const { x, y } = cellXY(pointAlong(slide.points, progress), orientation);
+  piece.setAttribute('transform', `translate(${x} ${y})`);
+}
+
 function drawPiece(svg: SVGSVGElement, c: Cell, x: number, y: number, chessColour: string, name: string, extra: string): void {
   if (c === null) {
     return;
