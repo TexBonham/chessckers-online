@@ -54,14 +54,23 @@ Browser: onnxruntime-web + the same MCTS → "Trained" bot
 | M4 Browser | onnxruntime-web, lazy model download, "Trained" option in Play vs computer | plays a move within 1 s on a laptop |
 | M5 Balance reports | per-generation stats for the designers | report produced from ≥ 1,000 self-play games |
 
-## 5. Open questions (to settle before M1)
-1. The GPU machine: GPU model and memory, OS, and how many hours a day it can train.
-2. Who runs training — Tex, or Claude through a connected session on that machine?
-3. Should balance reports go to the designers as a document after each generation, or only at milestones?
-4. Model size vs strength: is a slower but stronger "Hard (Trained)" acceptable on phones?
+## 5. Settled questions (Tex, 2026-12-15)
+1. **The machine** is Tex's Windows box, the one that ran the MultiplayerStrategyGame self-play harness, with an
+   NVIDIA RTX 5080 Ti (Tex, to be confirmed with `nvidia-smi` as the first step of M2). It is off most of the time and
+   will be kept free for training: nothing else runs on it during a run.
+2. **A Claude session supervises training** on that machine, so runs can go on for days: it starts them, checks on
+   them, resumes them, and reports.
+3. **Balance reports at every milestone**, and training **continues until Tex stops it**.
+4. **A slower but stronger "Hard (Trained)" is acceptable on phones.**
 
 ## 6. Risks
 - **Slow self-play:** the engine must be fast (the option 2/3 fast path is a prerequisite); otherwise generations take days.
 - **Rule changes mid-training:** the designers may change rules; each model records the engine version it was
   trained on, and a rule change may need retraining from the last good generation.
 - **Draw-heavy or very long games** early in training: games are capped and adjudicated by the evaluation.
+- **Windows reboots:** a Windows Update reboot killed a MultiplayerStrategyGame big run at 2:33 AM (2026-08-28). Every
+  training stage writes a completion marker and resumes from the last finished generation, and the supervising
+  session checks the run after any gap.
+- **OneDrive:** the project folders on that machine sit inside OneDrive, which must not be active during training and
+  must not hold training files. Code, data and checkpoints live in a folder outside OneDrive, and the M2 survey checks
+  that OneDrive is not syncing it.
