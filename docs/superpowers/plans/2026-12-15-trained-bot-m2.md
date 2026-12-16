@@ -415,14 +415,14 @@ for Tasks 0–8 can go up for review there, while the climb (Tasks 9–10) conti
   `train/train.py` (`--init <checkpoint or model>` to warm-start)
 - Test: `train/test_pack.py`, `train/test_train.py` (extended)
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - A 20% teacher share comes out within one position of 20% and is the same for the same seed.
   - With no teacher data, the share is 0 and the round is not refused.
   - `--init` starts from the given weights: before any step, the loss equals that model's loss.
   - Self-play records (visit-count policy) and teacher records (one-hot) mix in one packed set.
-- [ ] **Step 2:** `venv\Scripts\python -m pytest train -q -k "mix or init"`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command, then the full pytest suite once. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(train): warm starts and mixed self-play and teacher data`.
+- [x] **Step 2:** `venv\Scripts\python -m pytest train -q -k "mix or init"`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command, then the full pytest suite once. Expected: PASS.
+- [x] **Step 5:** Commit `feat(train): warm starts and mixed self-play and teacher data`.
 - [ ] **Step 6: Start the climb** with `npm run ladder` once the Easy gate has passed. Report to Tex at each rung
   passed, and when the climb finishes or is stopped. Write a balance report from each rung's games.

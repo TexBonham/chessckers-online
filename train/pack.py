@@ -1,6 +1,7 @@
 """Packs self-play and teacher records (train/CONTRACT.md) into compact chunks for training.
 
-    python -m train.pack --src <folder of .jsonl> --out <folder> [--val-fraction 0.05] [--seed 0]
+    python -m train.pack --src <folder of .jsonl> [--src ...] --out <folder> [--mix <folder>=<share> ...]
+        [--val-fraction 0.05] [--seed 0]
 
 Writes <out>/train/ and <out>/val/ (chunk-NNNN.npz), <out>/manifest.json and finally <out>/DONE. A finished pack is
 left alone; an unfinished one (no DONE) is rebuilt from scratch. Whole games go to one side or the other, chosen by a
@@ -66,61 +67,122 @@ def _is_val(seed: int, record: dict, fraction: float) -> bool:
     return draw < fraction
 
 
-def pack(src, out, val_fraction: float = 0.05, seed: int = 0, chunk_size: int = CHUNK) -> bool:
-    """Packs every .jsonl in `src` (sorted by name) into `out`. Returns False if `out` was already finished."""
-    src, out = Path(src), Path(out)
+def _records(folder: Path, engine_version: int):
+    """(file, line number, record) for every record of every .jsonl in `folder`, files in name order."""
+    for path in sorted(folder.glob('*.jsonl')):
+        with path.open() as f:
+            for number, line in enumerate(f, start=1):
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                if record['engineVersion'] != engine_version:
+                    raise ValueError(f'{path.name} line {number}: engine version {record["engineVersion"]}, '
+                                     f'this build is {engine_version}')
+                yield path, number, record
+
+
+def _rows(record: dict, game: int, kinds: int, scalars: int):
+    """The training rows (one per ply) of one record."""
+    winner = _winner(record)
+    for ply in record['plies']:
+        visits = np.asarray(ply['visits'], dtype=np.float32)
+        value = 0.0
+        if winner is not None:
+            value = -1.0
+            if ply['side'] == winner:
+                value = 1.0
+        row = _moves(ply['moves'], len(visits), kinds, scalars)
+        row['planes'] = np.frombuffer(_unblob(ply['planes']), dtype='<f4').reshape(-1, 10, 10)
+        row['policy'] = visits / visits.sum()
+        row['value'] = value
+        row['game'] = game
+        yield row
+
+
+def pack(src, out, val_fraction: float = 0.05, seed: int = 0, chunk_size: int = CHUNK, mix=()) -> bool:
+    """Packs every .jsonl in `src` (one folder or a list) into `out`, plus for each (folder, share) in `mix` a seeded
+    sample of that folder's positions making up `share` of each side's total. Returns False if `out` was finished."""
+    if isinstance(src, (str, Path)):
+        src = [src]
+    sources_in = [Path(s) for s in src]
+    out = Path(out)
     if (out / 'DONE').exists():
         return False
+    for folder, share in mix:
+        if not 0.0 <= share < 1.0:
+            raise ValueError(f'mix share for {folder} must be at least 0 and below 1, got {share}')
     if out.exists():
         shutil.rmtree(out)
     contract = load_inputs()
+    version = contract['engineVersion']
     kinds, scalars = len(contract['moveKinds']), len(contract['moveScalars'])
     splits = {'train': _Split(out / 'train', chunk_size), 'val': _Split(out / 'val', chunk_size)}
     for split in splits.values():
         split.folder.mkdir(parents=True)
     sources = []
     game = 0
-    for path in sorted(src.glob('*.jsonl')):
-        lines = 0
-        with path.open() as f:
-            for number, line in enumerate(f, start=1):
-                if not line.strip():
-                    continue
-                record = json.loads(line)
-                if record['engineVersion'] != contract['engineVersion']:
-                    raise ValueError(f'{path.name} line {number}: engine version {record["engineVersion"]}, '
-                                     f'this build is {contract["engineVersion"]}')
-                split = splits['train']
+    for folder in sources_in:
+        counts = {}
+        for path, _, record in _records(folder, version):
+            name = 'train'
+            if _is_val(seed, record, val_fraction):
+                name = 'val'
+            splits[name].games += 1
+            for row in _rows(record, game, kinds, scalars):
+                splits[name].add(row)
+            game += 1
+            counts[path] = counts.get(path, 0) + 1
+        for path, games in counts.items():
+            sources.append({'file': path.name, 'folder': str(folder), 'bytes': path.stat().st_size, 'games': games})
+    main = {name: split.positions for name, split in splits.items()}
+    mixes = []
+    for index, (folder, share) in enumerate(mix):
+        folder = Path(folder)
+        entry = {'folder': str(folder), 'share': share}
+        available = {'train': 0, 'val': 0}
+        if share > 0:
+            for _, _, record in _records(folder, version):
+                name = 'train'
                 if _is_val(seed, record, val_fraction):
-                    split = splits['val']
-                split.games += 1
-                winner = _winner(record)
-                for ply in record['plies']:
-                    visits = np.asarray(ply['visits'], dtype=np.float32)
-                    value = 0.0
-                    if winner is not None:
-                        value = -1.0
-                        if ply['side'] == winner:
-                            value = 1.0
-                    row = _moves(ply['moves'], len(visits), kinds, scalars)
-                    row['planes'] = np.frombuffer(_unblob(ply['planes']), dtype='<f4').reshape(-1, 10, 10)
-                    row['policy'] = visits / visits.sum()
-                    row['value'] = value
-                    row['game'] = game
-                    split.add(row)
+                    name = 'val'
+                available[name] += len(record['plies'])
+        chosen = {}
+        rng = np.random.default_rng([seed, index])
+        for name in ('train', 'val'):
+            wanted = 0
+            if share > 0:
+                wanted = round(main[name] * share / (1 - share))
+            take = min(wanted, available[name])
+            chosen[name] = set(rng.choice(available[name], size=take, replace=False).tolist())
+            entry[f'wanted_{name}_positions'] = wanted
+            entry[f'{name}_positions'] = take
+        if chosen['train'] or chosen['val']:
+            seen = {'train': 0, 'val': 0}
+            for _, _, record in _records(folder, version):
+                name = 'train'
+                if _is_val(seed, record, val_fraction):
+                    name = 'val'
+                used = False
+                for row in _rows(record, game, kinds, scalars):
+                    if seen[name] in chosen[name]:
+                        splits[name].add(row)
+                        used = True
+                    seen[name] += 1
+                if used:
+                    splits[name].games += 1
                 game += 1
-                lines += 1
-        sources.append({'file': path.name, 'bytes': path.stat().st_size, 'games': lines})
+        mixes.append(entry)
     for split in splits.values():
         split.flush()
     manifest = {
-        'engine_version': contract['engineVersion'],
+        'engine_version': version,
         'planes': contract['planes'],
         'move_kinds': contract['moveKinds'],
         'move_scalars': contract['moveScalars'],
         'val_fraction': val_fraction,
         'seed': seed,
         'sources': sources,
+        'mix': mixes,
     }
     for name, split in splits.items():
         manifest[name] = {'positions': split.positions, 'games': split.games, 'chunks': split.chunks}
@@ -190,12 +252,18 @@ class PackedDataset:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--src', required=True)
+    parser.add_argument('--src', required=True, action='append', help='a folder of .jsonl records; repeatable')
+    parser.add_argument('--mix', action='append', default=[],
+                        help='<folder>=<share>: a seeded sample of that folder making up <share> of the positions')
     parser.add_argument('--out', required=True)
     parser.add_argument('--val-fraction', type=float, default=0.05)
     parser.add_argument('--seed', type=int, default=0)
     a = parser.parse_args()
-    if pack(a.src, a.out, a.val_fraction, a.seed):
+    mix = []
+    for item in a.mix:
+        folder, _, share = item.rpartition('=')
+        mix.append((folder, float(share)))
+    if pack(a.src, a.out, a.val_fraction, a.seed, mix=mix):
         manifest = json.loads((Path(a.out) / 'manifest.json').read_text())
         print(f'packed {manifest["train"]["positions"]} train and {manifest["val"]["positions"]} val positions '
               f'into {a.out}')

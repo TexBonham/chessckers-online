@@ -140,3 +140,63 @@ def test_the_manifest_carries_the_contract_lists(src, tmp_path):
     assert manifest['move_scalars'] == data['moveScalars']
     assert manifest['engine_version'] == data['engineVersion']
     assert sorted(s['file'] for s in manifest['sources']) == SOURCES
+
+
+def mixed_src(tmp_path):
+    main, extra = tmp_path / 'main', tmp_path / 'extra'
+    main.mkdir()
+    extra.mkdir()
+    shutil.copy(FIXTURES / 'teacher-sample.jsonl', main / 'teacher-sample.jsonl')
+    shutil.copy(FIXTURES / 'selfplay-sample.jsonl', extra / 'selfplay-sample.jsonl')
+    return main, extra
+
+
+def test_a_mixed_source_makes_up_its_share_of_the_positions(tmp_path):
+    main, extra = mixed_src(tmp_path)
+    pack([main], tmp_path / 'packed', val_fraction=0.0, seed=0, mix=[(extra, 0.1)])
+    manifest = json.loads((tmp_path / 'packed' / 'manifest.json').read_text())
+    # 120 main positions; a 10% share of the total is 120 * 0.1 / 0.9 = 13.3, so 13 mixed positions.
+    assert manifest['train']['positions'] == 133
+    assert manifest['mix'][0]['train_positions'] == 13
+    assert abs(13 / 133 - 0.1) < 1 / 133
+    again = tmp_path / 'again'
+    pack([main], again, val_fraction=0.0, seed=0, mix=[(extra, 0.1)])
+    a = PackedDataset(tmp_path / 'packed' / 'train').batch(np.arange(133))
+    b = PackedDataset(again / 'train').batch(np.arange(133))
+    assert torch.equal(a['inputs'][0], b['inputs'][0])
+
+
+def test_a_mixed_share_larger_than_the_source_takes_all_of_it_and_says_so(tmp_path):
+    main, extra = mixed_src(tmp_path)
+    pack([main], tmp_path / 'packed', val_fraction=0.0, seed=0, mix=[(extra, 0.5)])
+    manifest = json.loads((tmp_path / 'packed' / 'manifest.json').read_text())
+    assert manifest['mix'][0]['train_positions'] == 30
+    assert manifest['mix'][0]['wanted_train_positions'] == 120
+    assert manifest['train']['positions'] == 150
+
+
+def test_an_empty_or_zero_share_mix_adds_nothing(tmp_path):
+    main, extra = mixed_src(tmp_path)
+    empty = tmp_path / 'empty'
+    empty.mkdir()
+    pack([main], tmp_path / 'a', val_fraction=0.0, seed=0, mix=[(empty, 0.2)])
+    pack([main], tmp_path / 'b', val_fraction=0.0, seed=0, mix=[(extra, 0.0)])
+    for out in ('a', 'b'):
+        manifest = json.loads((tmp_path / out / 'manifest.json').read_text())
+        assert manifest['train']['positions'] == 120
+
+
+def test_several_main_sources_and_both_target_kinds_pack_together(tmp_path):
+    main, extra = mixed_src(tmp_path)
+    pack([main, extra], tmp_path / 'packed', val_fraction=0.0, seed=0)
+    data = PackedDataset(tmp_path / 'packed' / 'train')
+    assert len(data) == 150
+    batch = data.batch(np.arange(150))
+    sums = torch.zeros(150).index_add(0, batch['inputs'][6], batch['policy'])
+    assert torch.allclose(sums, torch.ones(150))
+
+
+def test_a_mix_share_of_one_or_more_is_refused(tmp_path):
+    main, extra = mixed_src(tmp_path)
+    with pytest.raises(ValueError, match='share'):
+        pack([main], tmp_path / 'packed', val_fraction=0.0, seed=0, mix=[(extra, 1.0)])

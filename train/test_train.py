@@ -171,3 +171,21 @@ def test_the_command_line_finishes_with_output_going_to_a_windows_log_file(packe
     )
     assert result.returncode == 0, result.stderr.decode('utf-8', 'replace')[-2000:]
     assert (run / 'DONE').exists()
+
+
+def test_a_warm_start_begins_from_the_given_weights(packed, tmp_path):
+    train(packed, tmp_path / 'first', epochs=1, **SMALL)
+    start = torch.load(tmp_path / 'first' / 'best.pt', map_location='cpu', weights_only=False)['model']
+    frozen = {**SMALL, 'lr': 0.0}
+    train(packed, tmp_path / 'second', epochs=1, init=tmp_path / 'first' / 'best.pt', **frozen)
+    after = weights(tmp_path / 'second' / 'checkpoint-01.pt')
+    for key, value in start.items():
+        if 'running' in key or 'num_batches' in key:
+            continue
+        assert torch.equal(after[key], value), key
+
+
+def test_a_warm_start_from_a_different_size_is_refused(packed, tmp_path):
+    train(packed, tmp_path / 'first', epochs=1, **SMALL)
+    with pytest.raises(RuntimeError):
+        train(packed, tmp_path / 'second', epochs=1, init=tmp_path / 'first' / 'best.pt', **{**SMALL, 'width': 16})

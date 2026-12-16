@@ -2,6 +2,7 @@
 
     python -m train.train --data <packed folder> --run <run folder> [--epochs 12] [--batch 512] [--lr 2e-3]
         [--width 64] [--blocks 6] [--value-weight 1.0] [--seed 0] [--device cuda] [--name <model name>]
+        [--init <best.pt to warm-start from>]
 
 Each epoch writes checkpoint-EE.pt (model, optimiser and schedule) and rewrites progress.jsonl; the best epoch so far
 (by validation loss, or training loss without validation data) is kept in best.pt. At the end: model.onnx with
@@ -116,7 +117,7 @@ def _score(entry: dict) -> float:
 
 
 def train(data, run, epochs: int = 12, batch: int = 512, lr: float = 2e-3, width: int = 64, blocks: int = 6,
-          value_weight: float = 1.0, seed: int = 0, device: str = 'cuda', name=None, stop_after=None):
+          value_weight: float = 1.0, seed: int = 0, device: str = 'cuda', name=None, stop_after=None, init=None):
     """Trains into `run`. Returns True when it finished now, False if `run` was already DONE, None if stopped early."""
     data, run = Path(data), Path(run)
     if (run / 'DONE').exists():
@@ -128,6 +129,8 @@ def train(data, run, epochs: int = 12, batch: int = 512, lr: float = 2e-3, width
     torch.manual_seed(seed)
     model = ChessckersNet(len(manifest['planes']), len(manifest['move_kinds']), len(manifest['move_scalars']),
                           width, blocks).to(device)
+    if init is not None:
+        model.load_state_dict(torch.load(init, map_location=device, weights_only=False)['model'])
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     steps_per_epoch = math.ceil(len(train_set) / batch)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, _schedule(steps_per_epoch * epochs))
@@ -193,6 +196,7 @@ def main() -> None:
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--device', default='cuda')
     parser.add_argument('--name', default=None)
+    parser.add_argument('--init', default=None, help='warm start from a best.pt or checkpoint of the same size')
     a = parser.parse_args()
     # Detached runs log to files in the Windows code page; the ONNX exporter prints characters it cannot encode.
     sys.stdout.reconfigure(errors='replace')
@@ -201,7 +205,8 @@ def main() -> None:
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
         torch.backends.cudnn.benchmark = True
-    done = train(a.data, a.run, a.epochs, a.batch, a.lr, a.width, a.blocks, a.value_weight, a.seed, a.device, a.name)
+    done = train(a.data, a.run, a.epochs, a.batch, a.lr, a.width, a.blocks, a.value_weight, a.seed, a.device, a.name,
+                 init=a.init)
     if done is False:
         print(f'{a.run} is already DONE')
     else:
