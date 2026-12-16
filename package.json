@@ -15,8 +15,10 @@
     "train:fixture": "tsx scripts/train-fixture.ts",
     "selfplay": "tsx scripts/selfplay.ts",
     "teacher": "tsx scripts/teacher.ts",
-    "teacher:run": "tsx scripts/teacher-run.ts",
-    "balance": "tsx scripts/balance.ts"
+    "teacher:run": "tsx scripts/shard-run.ts --kind teacher",
+    "shard:run": "tsx scripts/shard-run.ts",
+    "balance": "tsx scripts/balance.ts",
+    "ladder": "tsx scripts/ladder.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

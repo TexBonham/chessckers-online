@@ -374,6 +374,20 @@ for Tasks 0–8 can go up for review there, while the climb (Tasks 9–10) conti
 
 ### Task 9: The ladder controller
 
+**As built (2026-12-15):**
+- Every new rung starts with a gate of the current best model, Hard included, not only Medium. A failed gate costs
+  ~30 minutes, and passing one saves a whole training round.
+- Gates against time-limited bots get that level's own thinking time (Hard 3,000 ms).
+- Gates and candidate matches run as parallel arena shards with 8 workers, one per physical core, so the bots keep
+  their full strength.
+- `scripts/teacher-run.ts` became `scripts/shard-run.ts` (`--kind teacher | selfplay | arena`).
+  `npm run teacher:run` still works, and old teacher folders still resume.
+- `playMatch` takes `first`, so a match can be split into slices that play exactly its games.
+  `mergeReports` joins them.
+- Self-play shards resume like teacher shards (`src/train/shard-file.ts`).
+- The first run saves its settings to `ladder/config.json`, and a resume reuses them.
+- Rung passes are appended to `ladder/EVENTS.md`.
+
 **Files:**
 - Create: `src/train/ladder.ts`, `scripts/ladder.ts`
 - Modify: `scripts/selfplay.ts` (resume with `resumePoint`, progress file, `.done`), `scripts/teacher-run.ts`
@@ -392,7 +406,7 @@ for Tasks 0–8 can go up for review there, while the climb (Tasks 9–10) conti
     its own `DONE` marker. After a reboot, re-running the command carries on from `state.json`. It rewrites
     `STATUS.md` (rung, generation, stage, recent results, estimated time) after every stage. It stops cleanly when a
     `STOP` file appears in `runs\ladder`, which is Tex's manual stop.
-- [ ] **Step 1: Write the failing tests** for `nextStage`:
+- [x] **Step 1: Write the failing tests** for `nextStage`:
   - Each stage leads to the right next one.
   - The Medium rung's first round gates first and only then trains.
   - A candidate at exactly 55% is adopted, and one at 54% is not (the best model stays, and the generation still
@@ -401,12 +415,12 @@ for Tasks 0–8 can go up for review there, while the climb (Tasks 9–10) conti
   - A pass against `search:hard` finishes even if `mcts:hard` failed.
   - A `STOP` file is honoured between stages.
   - A state file written halfway (simulated) is never read as valid.
-- [ ] **Step 2:** `npx vitest run tests/train/ladder.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS. Smoke run with the dummy model and tiny sizes (4 games, 16
+- [x] **Step 2:** `npx vitest run tests/train/ladder.test.ts`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS. Smoke run with the dummy model and tiny sizes (4 games, 16
   simulations, 1 epoch, 4 arena games): kill it in each stage once, re-run, and confirm it completes one round with
   sane `state.json` and `STATUS.md`.
-- [ ] **Step 5:** Commit `feat(train): ladder controller that climbs difficulty levels`.
+- [x] **Step 5:** Commit `feat(train): ladder controller that climbs difficulty levels`.
 
 ### Task 10: Self-play rounds in training
 

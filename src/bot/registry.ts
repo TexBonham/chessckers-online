@@ -63,6 +63,8 @@ export interface MatchOptions {
   seed: number;
   /** A game still running after this many moves is a draw. */
   maxMoves: number;
+  /** Index of the first game, so a match can be split into slices that play exactly its games (default 0). */
+  first?: number;
 }
 
 export interface GameRecord {
@@ -146,7 +148,8 @@ export async function playMatch(a: Bot | AsyncBot, b: Bot | AsyncBot, o: MatchOp
     averageMoves: 0,
     games: [],
   };
-  for (let i = 0; i < o.games; i++) {
+  const first = o.first ?? 0;
+  for (let i = first; i < first + o.games; i++) {
     const start = performance.now();
     let chess: 'a' | 'b' = 'a';
     let chessBot = a;

@@ -1,0 +1,259 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { BotTally, GameRecord, MatchReport, Tally } from '../bot/registry';
+
+/**
+ * The climb (M2 plan, Tasks 9–10): gate the best model against each difficulty level in turn, training between
+ * gates, until it beats search:hard or Tex stops it. Every rule lives in `nextStage`; scripts/ladder.ts runs the
+ * stages it names.
+ */
+export type Rung = 'easy' | 'medium' | 'hard';
+export type Stage = 'gate' | 'teacher' | 'selfplay' | 'pack' | 'train' | 'match' | 'finished';
+/** What the current round trains on: nothing (a gate of the model as it is), depth-4 teacher games, or self-play. */
+export type RoundKind = 'gate-only' | 'teacher' | 'selfplay';
+
+export interface ModelRef {
+  name: string;
+  onnx: string;
+  /** The PyTorch weights (best.pt) a warm start loads. */
+  pt: string;
+}
+
+export interface GateResult {
+  bot: string;
+  games: number;
+  score: number;
+  asChess: number;
+  asCheckers: number;
+  passed: boolean;
+}
+
+export type HistoryEntry =
+  | { kind: 'gate'; generation: number; rung: Rung; model: string; passed: boolean; results: GateResult[] }
+  | { kind: 'match'; generation: number; rung: Rung; candidate: string; best: string; score: number; adopted: boolean };
+
+export interface LadderState {
+  version: 1;
+  rung: Rung;
+  generation: number;
+  round: RoundKind;
+  stage: Stage;
+  best: ModelRef;
+  candidate: ModelRef | null;
+  /** The depth-4 teacher round has been played (it is played at most once, on the Medium rung). */
+  teacherDone: boolean;
+  history: HistoryEntry[];
+}
+
+export interface Outcome {
+  gate?: GateResult[];
+  candidate?: ModelRef;
+  matchScore?: number;
+}
+
+export const ADOPT_SCORE = 0.55;
+export const GATE_SCORE = 0.7;
+export const GATE_SIDE_SCORE = 0.5;
+const EPSILON = 1e-9;
+const RUNGS: Rung[] = ['easy', 'medium', 'hard'];
+
+export function rungBots(rung: Rung): string[] {
+  return [`search:${rung}`, `mcts:${rung}`];
+}
+
+export function initialState(rung: Rung, best: ModelRef): LadderState {
+  return { version: 1, rung, generation: 0, round: 'gate-only', stage: 'gate', best, candidate: null, teacherDone: false, history: [] };
+}
+
+function rungPassed(rung: Rung, results: GateResult[]): boolean {
+  if (rung === 'hard') {
+    return results.some((r) => r.bot === 'search:hard' && r.passed);
+  }
+  return rungBots(rung).every((bot) => results.some((r) => r.bot === bot && r.passed));
+}
+
+function nextRound(s: LadderState): LadderState {
+  if (s.rung === 'medium' && !s.teacherDone) {
+    return { ...s, generation: s.generation + 1, round: 'teacher', stage: 'teacher', candidate: null };
+  }
+  return { ...s, generation: s.generation + 1, round: 'selfplay', stage: 'selfplay', candidate: null };
+}
+
+export function nextStage(s: LadderState, o: Outcome): LadderState {
+  if (s.stage === 'finished') {
+    return s;
+  }
+  if (s.stage === 'gate') {
+    if (o.gate === undefined) {
+      throw new Error('A gate stage needs the gate results');
+    }
+    const passed = rungPassed(s.rung, o.gate);
+    const history: HistoryEntry[] = [...s.history, { kind: 'gate', generation: s.generation, rung: s.rung, model: s.best.name, passed, results: o.gate }];
+    if (!passed) {
+      return nextRound({ ...s, history });
+    }
+    if (s.rung === 'hard') {
+      return { ...s, history, stage: 'finished' };
+    }
+    return { ...s, history, rung: RUNGS[RUNGS.indexOf(s.rung) + 1], round: 'gate-only', stage: 'gate' };
+  }
+  if (s.stage === 'teacher') {
+    return { ...s, stage: 'pack', teacherDone: true };
+  }
+  if (s.stage === 'selfplay') {
+    return { ...s, stage: 'pack' };
+  }
+  if (s.stage === 'pack') {
+    return { ...s, stage: 'train' };
+  }
+  if (s.stage === 'train') {
+    if (o.candidate === undefined) {
+      throw new Error('A train stage needs the candidate model it made');
+    }
+    return { ...s, stage: 'match', candidate: o.candidate };
+  }
+  if (o.matchScore === undefined || s.candidate === null) {
+    throw new Error('A match stage needs the candidate and its score');
+  }
+  const adopted = o.matchScore >= ADOPT_SCORE - EPSILON;
+  const history: HistoryEntry[] = [...s.history, {
+    kind: 'match', generation: s.generation, rung: s.rung, candidate: s.candidate.name, best: s.best.name, score: o.matchScore, adopted,
+  }];
+  if (adopted) {
+    return { ...s, history, best: s.candidate, candidate: null, stage: 'gate' };
+  }
+  return nextRound({ ...s, history });
+}
+
+function points(t: Tally): number {
+  return t.wins + t.draws / 2;
+}
+
+function games(t: Tally): number {
+  return t.wins + t.draws + t.losses;
+}
+
+/** The trained bot's result against `bot` (its tally from the match): ≥ 70% overall and ≥ 50% as each side. */
+export function gateVerdict(bot: string, t: BotTally): GateResult {
+  const n = games(t);
+  const share = (x: Tally) => {
+    if (games(x) === 0) {
+      return 0;
+    }
+    return points(x) / games(x);
+  };
+  const score = share(t);
+  const asChess = share(t.asChess);
+  const asCheckers = share(t.asCheckers);
+  const passed = n > 0 && score >= GATE_SCORE - EPSILON && asChess >= GATE_SIDE_SCORE - EPSILON && asCheckers >= GATE_SIDE_SCORE - EPSILON;
+  return { bot, games: n, score, asChess, asCheckers, passed };
+}
+
+function addTally(a: Tally, b: Tally): Tally {
+  return { wins: a.wins + b.wins, draws: a.draws + b.draws, losses: a.losses + b.losses };
+}
+
+function addBot(a: BotTally, b: BotTally): BotTally {
+  return { name: a.name, ...addTally(a, b), asChess: addTally(a.asChess, b.asChess), asCheckers: addTally(a.asCheckers, b.asCheckers) };
+}
+
+/** One match report from the reports of its shards (each a slice of the same match's game indices). */
+export function mergeReports(parts: MatchReport[]): MatchReport {
+  const gamesOut: GameRecord[] = parts.flatMap((p) => p.games).sort((x, y) => x.index - y.index);
+  for (let i = 1; i < gamesOut.length; i++) {
+    if (gamesOut[i].index === gamesOut[i - 1].index) {
+      throw new Error(`Two shards played game ${gamesOut[i].index}`);
+    }
+  }
+  const [first, ...rest] = parts;
+  let a = first.a;
+  let b = first.b;
+  let draws = first.draws;
+  let chessWins = first.chessWins;
+  let checkersWins = first.checkersWins;
+  for (const p of rest) {
+    a = addBot(a, p.a);
+    b = addBot(b, p.b);
+    draws += p.draws;
+    chessWins += p.chessWins;
+    checkersWins += p.checkersWins;
+  }
+  let averageMoves = 0;
+  if (gamesOut.length > 0) {
+    averageMoves = gamesOut.reduce((t, g) => t + g.moves.length, 0) / gamesOut.length;
+  }
+  return { a, b, draws, chessWins, checkersWins, averageMoves, games: gamesOut };
+}
+
+export function writeState(file: string, s: LadderState): void {
+  writeFileSync(`${file}.tmp`, `${JSON.stringify(s, null, 1)}\n`);
+  renameSync(`${file}.tmp`, file);
+}
+
+const REQUIRED: (keyof LadderState)[] = ['version', 'rung', 'generation', 'round', 'stage', 'best', 'candidate', 'teacherDone', 'history'];
+
+/** The saved state; a damaged file is an error to look at, never a reason to start the climb over. */
+export function readState(file: string): LadderState {
+  let s: LadderState;
+  try {
+    s = JSON.parse(readFileSync(file, 'utf8')) as LadderState;
+  } catch (e) {
+    throw new Error(`${file} is not a readable ladder state (${(e as Error).message}); fix or restore it before resuming`);
+  }
+  for (const key of REQUIRED) {
+    if (!(key in s)) {
+      throw new Error(`${file} has no "${key}"; fix or restore it before resuming`);
+    }
+  }
+  return s;
+}
+
+export function stopRequested(dir: string): boolean {
+  return existsSync(join(dir, 'STOP'));
+}
+
+function pct(x: number): string {
+  return `${(100 * x).toFixed(1)}%`;
+}
+
+/** The human-readable status file the supervising session and Tex read. */
+export function statusMarkdown(s: LadderState, now: string, activity: string[]): string {
+  const lines = [
+    '# Ladder status',
+    '',
+    `Updated ${now}.`,
+    '',
+    `- Rung: **${s.rung}** (bots: ${rungBots(s.rung).join(', ')})`,
+    `- Generation: ${s.generation} (${s.round})`,
+    `- Stage: **${s.stage}**`,
+    `- Best model: ${s.best.name} (${s.best.onnx})`,
+  ];
+  if (s.candidate !== null) {
+    lines.push(`- Candidate: ${s.candidate.name}`);
+  }
+  if (activity.length > 0) {
+    lines.push('', '## Now', '', ...activity.map((a) => `- ${a}`));
+  }
+  const recent = s.history.slice(-8).reverse();
+  if (recent.length > 0) {
+    lines.push('', '## Recent results', '');
+    for (const h of recent) {
+      if (h.kind === 'gate') {
+        const parts = h.results.map((r) => `${r.bot} ${pct(r.score)} (chess ${pct(r.asChess)}, checkers ${pct(r.asCheckers)})`);
+        let verdict = 'not passed';
+        if (h.passed) {
+          verdict = 'PASSED';
+        }
+        lines.push(`- Gen ${h.generation}, ${h.rung} gate, ${h.model}: ${verdict}. ${parts.join('; ')}`);
+      } else {
+        let verdict = 'kept the best';
+        if (h.adopted) {
+          verdict = 'adopted';
+        }
+        lines.push(`- Gen ${h.generation}, ${h.candidate} vs ${h.best}: ${pct(h.score)}, ${verdict}`);
+      }
+    }
+  }
+  lines.push('', 'To stop the climb cleanly between stages, create a file named STOP in this folder.', '');
+  return lines.join('\n');
+}

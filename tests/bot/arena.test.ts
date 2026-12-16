@@ -72,3 +72,14 @@ describe('playMatch', () => {
     expect(JSON.stringify(await run())).toBe(JSON.stringify(await run()));
   });
 });
+
+describe('playMatch slices', () => {
+  it('plays games from a given index exactly as the whole match does', async () => {
+    const o = { games: 3, timeMs: 10, seed: 5, maxMoves: 30 };
+    const whole = await playMatch(makeBot('random'), makeBot('search:easy'), o);
+    const tail = await playMatch(makeBot('random'), makeBot('search:easy'), { ...o, games: 2, first: 1 });
+    expect(tail.games.map((g) => g.index)).toEqual([1, 2]);
+    expect(tail.games.map((g) => g.chess)).toEqual(['b', 'a']);
+    expect(JSON.stringify(tail.games.map((g) => g.moves))).toBe(JSON.stringify(whole.games.slice(1).map((g) => g.moves)));
+  });
+});
