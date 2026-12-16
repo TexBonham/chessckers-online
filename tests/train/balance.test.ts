@@ -6,11 +6,11 @@ import { newGame } from '../../src/engine/board';
 import { traceJump, traceOrtho } from '../../src/engine/checkers';
 import { applyMove, legalMoves } from '../../src/engine/rules';
 import type { GameState, Move } from '../../src/engine/types';
-import { MECHANICS, balanceReport, gameStats, readGames, wilson, type GameStats } from '../../src/train/balance';
+import { MECHANICS, balanceReport, gameStats, readGames, wilson, type GameStats, type Mechanic } from '../../src/train/balance';
 import { position } from '../engine/helpers';
 import { rookCapturePosition } from './positions';
 
-const none = Object.fromEntries(MECHANICS.map((m) => [m, 0]));
+const none = Object.fromEntries(MECHANICS.map((m) => [m, 0])) as Record<Mechanic, number>;
 
 function oneMove(s: GameState, pick: (m: Move) => boolean): GameStats {
   const m = legalMoves(s).find(pick);
