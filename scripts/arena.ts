@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeBot, playMatch } from '../src/bot/registry';
-import type { BotTally, GameRecord, Tally } from '../src/bot/registry';
+import type { BotTally, GameRecord, NamedBot, Tally } from '../src/bot/registry';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -18,24 +18,39 @@ const timeMs = Number(arg('time', '500'));
 const seed = Number(arg('seed', '1'));
 const maxMoves = Number(arg('max', '300'));
 const out = arg('out', 'arena-results');
+/** Simulated think time: the waiting bot ponders this long before each opponent move (Hard bots only). */
+const ponderMs = Number(arg('ponder-ms', '0'));
+/** `a` or `b`: that bot plays as before 2026-12-15, fresh every move and without pondering. */
+const plain = arg('plain', '');
 
-const a = makeBot(aSpec);
-const b = makeBot(bSpec);
-console.log(`${aSpec} vs ${bSpec}: ${games} games, ${timeMs} ms per move, seed ${seed}, cap ${maxMoves} moves`);
+function build(spec: string, which: string): NamedBot {
+  if (plain === which) {
+    return { ...makeBot(spec, { keepState: false }), name: `${spec} plain` };
+  }
+  return makeBot(spec);
+}
+
+const a = build(aSpec, 'a');
+const b = build(bSpec, 'b');
+let plainNote = 'none';
+if (plain === 'a' || plain === 'b') {
+  plainNote = plain;
+}
+console.log(`${a.name} vs ${b.name}: ${games} games, ${timeMs} ms per move, ponder ${ponderMs} ms, plain ${plainNote}, seed ${seed}, cap ${maxMoves} moves`);
 
 function describe(g: GameRecord): string {
   let ending = `stopped at ${maxMoves} moves (draw)`;
   if (g.result !== null) {
     ending = `${g.result.winner ?? 'draw'} by ${g.result.reason}`;
   }
-  let chessName = aSpec;
+  let chessName = a.name;
   if (g.chess === 'b') {
-    chessName = bSpec;
+    chessName = b.name;
   }
-  return `game ${String(g.index + 1).padStart(2)}  chess ${chessName.padEnd(14)} ${ending.padEnd(32)} ${String(g.moves.length).padStart(3)} moves  ${(g.ms / 1000).toFixed(0)} s`;
+  return `game ${String(g.index + 1).padStart(2)}  chess ${chessName.padEnd(17)} ${ending.padEnd(32)} ${String(g.moves.length).padStart(3)} moves  ${(g.ms / 1000).toFixed(0)} s`;
 }
 
-const report = playMatch(a, b, { games, timeMs, seed, maxMoves }, (g) => console.log(describe(g)));
+const report = playMatch(a, b, { games, timeMs, seed, maxMoves, ponderMs }, (g) => console.log(describe(g)));
 
 function line(t: Tally): string {
   return `${t.wins}W ${t.draws}D ${t.losses}L`;
@@ -52,6 +67,6 @@ console.log(row(report.b));
 console.log(`chess won ${report.chessWins}, checkers won ${report.checkersWins}, drawn ${report.draws}; average ${report.averageMoves.toFixed(1)} moves`);
 
 mkdirSync(out, { recursive: true });
-const file = join(out, `${aSpec}-vs-${bSpec}-${games}g-${timeMs}ms-seed${seed}.json`.replace(/:/g, '_'));
-writeFileSync(file, JSON.stringify({ a: aSpec, b: bSpec, games, timeMs, seed, maxMoves, report }, null, 1));
+const file = join(out, `${a.name}-vs-${b.name}-${games}g-${timeMs}ms-ponder${ponderMs}-seed${seed}.json`.replace(/[: ]/g, '_'));
+writeFileSync(file, JSON.stringify({ a: a.name, b: b.name, games, timeMs, ponderMs, seed, maxMoves, report }, null, 1));
 console.log(`moves for replay: ${file}`);

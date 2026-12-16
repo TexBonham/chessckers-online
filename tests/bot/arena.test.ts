@@ -4,6 +4,8 @@ import { searchMove } from '../../src/bot/search';
 import { applyMove } from '../../src/engine/rules';
 import { newGame } from '../../src/engine/board';
 import { legalMoves, movesEqual, replay } from '../../src/engine/rules';
+import type { Bot } from '../../src/bot/bot';
+import type { GameState, Side } from '../../src/engine/types';
 
 describe('makeBot', () => {
   it('builds every named bot and level, each returning a legal opening move', () => {
@@ -70,5 +72,56 @@ describe('playMatch', () => {
     const run = () => playMatch(makeBot('random'), makeBot('search:easy'), { games: 2, timeMs: 10, seed: 8, maxMoves: 40 })
       .games.map((g) => ({ ...g, ms: 0 }));
     expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
+  });
+});
+
+describe('Hard bots keep state and ponder (2026-12-15)', () => {
+  it('only Hard bots keep state and ponder', () => {
+    for (const spec of ['random', 'search:easy', 'search:medium', 'search:hard', 'mcts:easy', 'mcts:medium', 'mcts:hard']) {
+      const bot = makeBot(spec);
+      expect(typeof bot.ponder === 'function').toBe(spec.endsWith(':hard'));
+      expect(typeof bot.reset === 'function').toBe(spec.endsWith(':hard'));
+    }
+    expect(makeBot('search:hard', { keepState: false }).ponder).toBeUndefined();
+    expect(makeBot('mcts:hard', { keepState: false }).reset).toBeUndefined();
+  });
+
+  function recorder() {
+    const r = { resets: 0, moved: [] as { game: number; side: Side }[], pondered: [] as { game: number; side: Side }[] };
+    const bot: Bot = {
+      chooseMove: (s: GameState) => {
+        r.moved.push({ game: r.resets, side: s.sideToMove });
+        return legalMoves(s)[0];
+      },
+      ponder: (s: GameState, ms: number) => {
+        expect(ms).toBe(5);
+        r.pondered.push({ game: r.resets, side: s.sideToMove });
+      },
+      reset: () => {
+        r.resets++;
+      },
+    };
+    return { bot, r };
+  }
+
+  it('gives the waiting bot ponder time and resets both bots every game', () => {
+    const a = recorder();
+    const b = recorder();
+    playMatch(a.bot, b.bot, { games: 2, timeMs: 1, seed: 1, maxMoves: 6, ponderMs: 5 });
+    for (const x of [a, b]) {
+      expect(x.r.resets).toBe(2);
+      expect(x.r.pondered.length).toBeGreaterThan(0);
+      for (const p of x.r.pondered) {
+        expect(x.r.moved.some((m) => m.game === p.game && m.side === p.side)).toBe(false);
+      }
+    }
+  });
+
+  it('gives no ponder time unless asked', () => {
+    const a = recorder();
+    const b = recorder();
+    playMatch(a.bot, b.bot, { games: 2, timeMs: 1, seed: 1, maxMoves: 6 });
+    expect(a.r.pondered).toHaveLength(0);
+    expect(b.r.pondered).toHaveLength(0);
   });
 });
