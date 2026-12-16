@@ -64,7 +64,7 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
     think: (state) => new Promise<Move>((resolve, reject) => {
       const id = nextId++;
       waiting.set(id, { resolve, reject });
-      const request: ThinkRequest = { id, state, spec, timeMs, seed: Math.floor(Math.random() * 2 ** 31) };
+      const request: ThinkRequest = { type: 'think', id, state, spec, timeMs, seed: Math.floor(Math.random() * 2 ** 31) };
       start().postMessage(request);
     }),
     stop: () => {

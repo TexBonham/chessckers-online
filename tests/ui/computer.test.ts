@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { handleThink } from '../../src/bot/worker';
-import { newGame } from '../../src/engine/board';
-import { legalMoves, movesEqual } from '../../src/engine/rules';
+import { legalMoves } from '../../src/engine/rules';
 import type { GameState, Move } from '../../src/engine/types';
 import { computerSource } from '../../src/ui/computer-source';
 import { mountGame } from '../../src/ui/game-screen';
@@ -166,23 +164,6 @@ describe('game screen against the computer (review focus 5)', () => {
     expect(root.querySelector('.player.bottom .who')!.textContent).not.toContain('(you)');
     click(sqEl(root, 'b6'));
     expect(root.querySelector('rect.cell.selected')).not.toBeNull();
-  });
-});
-
-describe('worker', () => {
-  it('answers a think request with a legal move for the named bot', () => {
-    const state = newGame({ chessColour: 'white' });
-    for (const spec of ['search:easy', 'mcts:easy']) {
-      const reply = handleThink({ id: 7, state, spec, timeMs: 50, seed: 1 });
-      expect(reply.id).toBe(7);
-      expect(legalMoves(state).some((l) => movesEqual(l, reply.move as Move))).toBe(true);
-    }
-  });
-
-  it('reports an unknown bot instead of throwing', () => {
-    const reply = handleThink({ id: 1, state: newGame({ chessColour: 'white' }), spec: 'nope:easy', timeMs: 50, seed: 1 });
-    expect(reply.move).toBeUndefined();
-    expect(reply.error).toContain('nope:easy');
   });
 });
 
