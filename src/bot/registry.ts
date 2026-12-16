@@ -2,7 +2,7 @@ import { newGame } from '../engine/board';
 import { fastLegalMoves } from '../engine/fast';
 import { applyMove } from '../engine/rules';
 import type { Move, Result, Side } from '../engine/types';
-import type { Bot } from './bot';
+import type { AsyncBot, Bot } from './bot';
 import { greedyMove } from './bot';
 import { mctsMove } from './mcts';
 import { seeded } from './random';
@@ -102,7 +102,7 @@ function tally(): Tally {
   return { wins: 0, draws: 0, losses: 0 };
 }
 
-function botName(bot: Bot, fallback: string): string {
+function botName(bot: Bot | AsyncBot, fallback: string): string {
   const named = bot as Partial<NamedBot>;
   if (typeof named.name === 'string') {
     return named.name;
@@ -111,7 +111,7 @@ function botName(bot: Bot, fallback: string): string {
 }
 
 /** Plays one game; seeds differ per game and per move so a match never repeats the same game by accident. */
-export function playGame(chessBot: Bot, checkersBot: Bot, o: MatchOptions, index: number): { result: Result | null; moves: Move[] } {
+export async function playGame(chessBot: Bot | AsyncBot, checkersBot: Bot | AsyncBot, o: MatchOptions, index: number): Promise<{ result: Result | null; moves: Move[] }> {
   let s = newGame({ chessColour: 'white' });
   const moves: Move[] = [];
   while (s.result === null && moves.length < o.maxMoves) {
@@ -119,7 +119,7 @@ export function playGame(chessBot: Bot, checkersBot: Bot, o: MatchOptions, index
     if (s.sideToMove === 'checkers') {
       bot = checkersBot;
     }
-    const m = bot.chooseMove(s, { timeMs: o.timeMs, seed: o.seed * 1_000_003 + index * 1009 + moves.length });
+    const m = await bot.chooseMove(s, { timeMs: o.timeMs, seed: o.seed * 1_000_003 + index * 1009 + moves.length });
     s = applyMove(s, m);
     moves.push(m);
   }
@@ -136,7 +136,7 @@ function record(t: BotTally, side: Side, outcome: keyof Tally): void {
 }
 
 /** Bot `a` plays chess in even-numbered games and checkers in odd ones. */
-export function playMatch(a: Bot, b: Bot, o: MatchOptions, onGame?: (g: GameRecord) => void): MatchReport {
+export async function playMatch(a: Bot | AsyncBot, b: Bot | AsyncBot, o: MatchOptions, onGame?: (g: GameRecord) => void): Promise<MatchReport> {
   const report: MatchReport = {
     a: { name: botName(a, 'a'), ...tally(), asChess: tally(), asCheckers: tally() },
     b: { name: botName(b, 'b'), ...tally(), asChess: tally(), asCheckers: tally() },
@@ -149,11 +149,14 @@ export function playMatch(a: Bot, b: Bot, o: MatchOptions, onGame?: (g: GameReco
   for (let i = 0; i < o.games; i++) {
     const start = performance.now();
     let chess: 'a' | 'b' = 'a';
-    let played = playGame(a, b, o, i);
+    let chessBot = a;
+    let checkersBot = b;
     if (i % 2 === 1) {
       chess = 'b';
-      played = playGame(b, a, o, i);
+      chessBot = b;
+      checkersBot = a;
     }
+    const played = await playGame(chessBot, checkersBot, o, i);
     let winner: 'a' | 'b' | null = null;
     const won = played.result?.winner ?? null;
     if (won === 'chess') {

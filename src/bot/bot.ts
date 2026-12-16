@@ -12,6 +12,13 @@ export interface Bot {
   chooseMove(s: GameState, o: BotOptions): Move;
 }
 
+/** A bot that needs to wait for its answer, such as one running a network (Node only, for the arena). */
+export interface AsyncBot {
+  name: string;
+  timeMs: number;
+  chooseMove(s: GameState, o: BotOptions): Promise<Move>;
+}
+
 /** Score of `m` for the side making it, one move deep. */
 export function scoreMove(s: GameState, m: Move): number {
   const next = fastApply(s, m);

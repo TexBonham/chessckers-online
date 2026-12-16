@@ -282,7 +282,9 @@ The rest of this revision is written for **A**.
 ### Task 5: The trained bot in the arena
 
 **Files:**
-- Modify: `src/bot/registry.ts` (async match runner, `AsyncBot`, `makeAnyBot`), `scripts/arena.ts`
+- Modify: `src/bot/registry.ts` (async match runner), `src/bot/bot.ts` (`AsyncBot`), `scripts/arena.ts`
+- Note (build): `makeAnyBot` lives in `src/train/trained-bot.ts`, not the registry, because the browser worker imports
+  the registry and must not pull in onnxruntime-node.
 - Create: `src/train/trained-bot.ts`
 - Modify: `tests/bot/arena.test.ts` (await the runner)
 - Test: `tests/train/trained-bot.test.ts`
@@ -298,16 +300,16 @@ The rest of this revision is written for **A**.
     noise, and it plays the most-visited move.
   - `makeAnyBot(spec): Promise<Bot | AsyncBot>` sends `trained:` specs to `makeTrainedBot` and everything else to
     `makeBot`. The arena uses it, so `npm run arena -- --a trained:..\runs\m2\train\model.onnx --b search:easy` works.
-- [ ] **Step 1: Write the failing tests** (the committed dummy model):
+- [x] **Step 1: Write the failing tests** (the committed dummy model):
   - `trained:models/dummy.onnx:16` returns a legal move. The same seed gives the same move.
   - `:0` returns the legal move with the highest logit and never runs the search.
   - A spec with a missing file, a non-number simulation count or a negative one is refused with a message naming it.
   - A two-game match between the dummy trained bot (8 simulations, `maxMoves: 20`) and `random` gives a report whose
     tallies add up. The existing `playMatch` tests pass once awaited.
-- [ ] **Step 2:** `npx vitest run tests/train/trained-bot.test.ts tests/bot/arena.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS. Then `npm test` once.
-- [ ] **Step 5:** Commit `feat(bot): trained bots in the arena`.
+- [x] **Step 2:** `npx vitest run tests/train/trained-bot.test.ts tests/bot/arena.test.ts`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS. Then `npm test` once.
+- [x] **Step 5:** Commit `feat(bot): trained bots in the arena`.
 
 ### Task 6: Balance report
 

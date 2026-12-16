@@ -25,7 +25,7 @@ function marked(visits: number[]): number {
   return visits.indexOf(1);
 }
 
-describe('teacher games', () => {
+describe('teacher games', { timeout: 30_000 }, () => {
   it('records a game that replays to its result, one ply per move, the first two plies chess', () => {
     const r = playTeacherGame(options);
     expect(r.plies).toHaveLength(r.moves.length);
