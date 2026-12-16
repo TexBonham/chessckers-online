@@ -22,7 +22,8 @@ function cellAt(board: Cell[], f: number, r: number): Cell {
 
 /**
  * Does any jump chain of the stack now at (f, r) capture `target`? Same chains as the move generator:
- * locked distance, no reversals, captured pieces removed as it goes, continuing from transient squares.
+ * locked distance, no reversals, captured pieces removed as it goes, continuing from transient squares and from
+ * the return square of a landing beyond the ring.
  * Mutates `board` while searching and restores it.
  */
 function chainCaptures(board: Cell[], f: number, r: number, dist: number, allDirs: boolean, lastDir: number, target: Sq): boolean {
@@ -69,8 +70,20 @@ function chainCaptures(board: Cell[], f: number, r: number, dist: number, allDir
     if (hitsTarget) {
       return true;
     }
-    if (landing !== null || !inGrid(lf, lr)) {
+    if (landing !== null) {
       continue;
+    }
+    let nf = lf;
+    let nr = lr;
+    if (!inGrid(lf, lr)) {
+      // Q14 as revised 2026-12-15: back to the last on-board square passed (Q15), and the chain goes on from there.
+      for (let i = dist; i >= 1; i--) {
+        if (onBoard(f + i * df, r + i * dr)) {
+          nf = f + i * df;
+          nr = r + i * dr;
+          break;
+        }
+      }
     }
     if (lr === 1 && onBoard(lf, lr)) {
       promotes = true;
@@ -87,7 +100,7 @@ function chainCaptures(board: Cell[], f: number, r: number, dist: number, allDir
         board[sq(pf, pr)] = null;
       }
     }
-    const found = chainCaptures(board, lf, lr, dist, allDirs || promotes, d, target);
+    const found = chainCaptures(board, nf, nr, dist, allDirs || promotes, d, target);
     for (let i = 0; i < removed.length; i++) {
       board[removed[i]] = cells[i];
     }

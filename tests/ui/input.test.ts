@@ -125,15 +125,26 @@ describe('input controller', () => {
     expect(click('h1')).toMatchObject({ kind: 'jump', dist: 3, dirs: [3, 2] });
   });
 
+  it('continues a chain from the return square of a jump off the board, and will not end it there when forced', () => {
+    const { ctl, click } = setup(position({ b6: 'pp', a5: 'B', c3: 'R', h1: 'K' }, checkersTurn));
+    click('b6');
+    expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toEqual(['a5']);
+    expect(click('a5')).toBeNull();
+    expect(names(ctl.targets().captureTo)).toEqual(['d2']);
+    expect(ctl.targets().canEndChain).toBe(false);
+    expect(ctl.endChain()).toBeNull();
+    expect(click('d2')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2, 3] });
+  });
+
   it('lands on a square a longer jump would return to, and offers that return as ending the chain there', () => {
     // From c3 the 3-stack can jump d2 and land on e1, where it must go on over f2; or jump off the board past e1 and
-    // come back to e1, which ends the move there.
+    // come back to e1, where it may stop, or go on at distance 3 over f2 to the ring at i5 (Q14 as revised).
     const { ctl, click } = setup(position({ c3: 'kkk', d2: 'P', f2: 'P', h8: 'K' }, checkersTurn));
     click('c3');
     expect(names(ctl.targets().captureTo)).toContain('e1');
     expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toContain('e1');
     expect(click('e1')).toBeNull();
-    expect(names(ctl.targets().captureTo)).toEqual(['g3']);
+    expect(names(ctl.targets().captureTo)).toEqual(['g3', 'i5']);
     expect(ctl.targets().canEndChain).toBe(true);
     expect(ctl.endChain()).toMatchObject({ kind: 'jump', dist: 3, dirs: [3] });
   });
