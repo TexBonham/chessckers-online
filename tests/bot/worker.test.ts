@@ -46,7 +46,8 @@ describe('worker host', () => {
 
   it('stops pondering on a stop message', async () => {
     const host = createBotHost({ sliceMs: 5 });
-    host.handle({ type: 'ponder', state: newGame({ chessColour: 'white' }), spec: 'mcts:hard' });
+    host.handle({ type: 'ponder', state: newGame({ chessColour: 'white' }), spec: 'search:hard' });
+    expect(host.pondering()).toBe(true);
     await flush();
     expect(host.handle({ type: 'stop' })).toBeNull();
     await host.ponderDone();

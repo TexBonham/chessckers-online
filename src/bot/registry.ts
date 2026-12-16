@@ -60,7 +60,11 @@ function hardMctsBot(name: string, timeMs: number): NamedBot {
   };
 }
 
-/** `keepState: false` makes a Hard bot what it was before 2026-12-15: fresh every move, no pondering. */
+/**
+ * Hard Search keeps its state and ponders unless `keepState: false` (then it is what it was before 2026-12-15: fresh
+ * every move, no pondering). Hard Monte Carlo does so only with `keepState: true`: held back on 2026-12-16 until a fair
+ * arena test shows its pondering helps.
+ */
 export function makeBot(spec: string, o: { keepState?: boolean } = {}): NamedBot {
   if (spec === 'random') {
     return {
@@ -80,7 +84,7 @@ export function makeBot(spec: string, o: { keepState?: boolean } = {}): NamedBot
   const timeMs = LEVEL_TIME_MS[level];
   const keep = level === 'hard' && o.keepState !== false;
   if (kind === 'mcts') {
-    if (keep) {
+    if (level === 'hard' && o.keepState === true) {
       return hardMctsBot(spec, timeMs);
     }
     return { name: spec, timeMs, chooseMove: (s, o) => mctsMove(s, o).move };

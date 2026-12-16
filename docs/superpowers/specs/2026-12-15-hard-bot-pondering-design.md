@@ -64,3 +64,17 @@ any PR, and Tex decides.
 - Battery and heat on phones: bounded by the 20 s cap and the hidden-page pause.
 - Monte Carlo memory: bounded by the visit cap.
 - Hard's strength now depends on how long the player thinks.
+
+## 7. Results (2026-12-15, cloud container, 300 ms per move, 1,000 ms of pondering, 20 games, seed 1)
+
+| Match | Pondering bot | Plain bot | Note |
+|---|---|---|---|
+| `search:hard` vs `search:hard --plain` | 12 W, 2 D, 6 L (as checkers 10–0–0, as chess 2–2–6) | 6 W, 2 D, 12 L (as checkers 6–2–2, as chess 0–0–10) | Clear gain |
+| `mcts:hard` vs `mcts:hard --plain` | 9 W, 2 D, 9 L | 9 W, 2 D, 9 L | Chess won all 18 decisive games: colour decided every game, so the match cannot show a gain |
+
+**Ruling (Tex, 2026-12-16):** ship Search pondering; hold Monte Carlo pondering back (Hard Monte Carlo plays as before
+unless built with `keepState: true`), then test it fairly: each version against the same third opponent, Medium
+Search. The arena's `--keep a|b` builds a Monte Carlo bot that ponders for that test.
+
+Also found: `playMatch` played every odd-numbered game twice and kept only the second result, doubling arena time
+in every earlier strength run. Fixed in this change.

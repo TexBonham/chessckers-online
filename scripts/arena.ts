@@ -22,10 +22,15 @@ const out = arg('out', 'arena-results');
 const ponderMs = Number(arg('ponder-ms', '0'));
 /** `a` or `b`: that bot plays as before 2026-12-15, fresh every move and without pondering. */
 const plain = arg('plain', '');
+/** `a` or `b`: that bot keeps its state and ponders even where the game does not (Hard Monte Carlo). */
+const keep = arg('keep', '');
 
 function build(spec: string, which: string): NamedBot {
   if (plain === which) {
     return { ...makeBot(spec, { keepState: false }), name: `${spec} plain` };
+  }
+  if (keep === which) {
+    return { ...makeBot(spec, { keepState: true }), name: `${spec} ponder` };
   }
   return makeBot(spec);
 }

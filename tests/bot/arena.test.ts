@@ -76,14 +76,15 @@ describe('playMatch', () => {
 });
 
 describe('Hard bots keep state and ponder (2026-12-15)', () => {
-  it('only Hard bots keep state and ponder', () => {
+  it('only Hard Search keeps state and ponders by default; Hard Monte Carlo only when asked (held back 2026-12-16)', () => {
     for (const spec of ['random', 'search:easy', 'search:medium', 'search:hard', 'mcts:easy', 'mcts:medium', 'mcts:hard']) {
       const bot = makeBot(spec);
-      expect(typeof bot.ponder === 'function').toBe(spec.endsWith(':hard'));
-      expect(typeof bot.reset === 'function').toBe(spec.endsWith(':hard'));
+      expect(typeof bot.ponder === 'function').toBe(spec === 'search:hard');
+      expect(typeof bot.reset === 'function').toBe(spec === 'search:hard');
     }
     expect(makeBot('search:hard', { keepState: false }).ponder).toBeUndefined();
-    expect(makeBot('mcts:hard', { keepState: false }).reset).toBeUndefined();
+    expect(typeof makeBot('mcts:hard', { keepState: true }).ponder).toBe('function');
+    expect(makeBot('mcts:medium', { keepState: true }).ponder).toBeUndefined();
   });
 
   function recorder() {
