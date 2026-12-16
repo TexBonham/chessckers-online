@@ -1,0 +1,42 @@
+{
+  "engine_version": 1,
+  "planes": [
+    "chess-K",
+    "chess-Q",
+    "chess-R",
+    "chess-B",
+    "chess-N",
+    "chess-P",
+    "chess-P-reversed",
+    "stack-height",
+    "stack-pawns",
+    "stack-kings",
+    "top-is-king",
+    "ring",
+    "chess-to-move",
+    "chess-two-moves",
+    "castle-king-side",
+    "castle-queen-side",
+    "corners-visited",
+    "quiet-turns",
+    "repetitions",
+    "di-passaggio"
+  ],
+  "move_kinds": [
+    "chess",
+    "chess-promotion",
+    "step",
+    "double",
+    "jump",
+    "ortho"
+  ],
+  "move_scalars": [
+    "lifted",
+    "distance",
+    "chain",
+    "flips"
+  ],
+  "width": 16,
+  "blocks": 1,
+  "name": "dummy"
+}

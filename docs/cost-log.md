@@ -19,3 +19,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-15 | Off-board entry on the return square, outline bleed, then the off-board arrow | inline | ~90K | PR #7; ~60 calls incl. Chrome |
 | 2026-12-15 | Position tools design + plan; trained-bot M1 plan and settled questions | inline | ~60K | `docs/superpowers/specs`, `plans`; ~25 calls |
 | 2026-12-15 | Position tools build (8 tasks) and self-review | inline | ~180K | PR #8; ~90 calls incl. Chrome |
+| 2026-12-15 | Trained bot M1: planes, move features, async search, ONNX contract, self-play, Python reader | inline | ~200K | PR #9; ~80 calls |

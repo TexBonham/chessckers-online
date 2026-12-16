@@ -3,3 +3,7 @@ dist/
 *.log
 .firebase/
 arena-results/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/

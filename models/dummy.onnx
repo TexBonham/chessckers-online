@@ -1,0 +1,913 @@
+
+pytorch2.15.0+cu132:¹¨
+¼
+planes
+stem.0.weight
+stem.0.biasgetitemnode_Conv_69"Conv*
+group *
+pads@@@@ *
+auto_pad"NOTSET *
+strides@@ *
+	dilations@@ *
+kernel_shape@@ JÜ
+	namespaceÎ: train.model.ChessckersNet/stem: torch.nn.modules.container.Sequential/stem.1: torch.nn.modules.batchnorm.BatchNorm2d/_native_batch_norm_legit_no_training: aten._native_batch_norm_legit_no_training.defaultJ:
+!pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJÈ
+pkg.torch.onnx.class_hierarchy¥['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']J 
+pkg.torch.onnx.fx_node…%_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d, %p_stem_1_weight, %p_stem_1_bias, %b_stem_1_running_mean, %b_stem_1_running_var, 0.1, 1e-05), kwargs = {})J\
+pkg.torch.onnx.name_scopes>['', 'stem', 'stem.1', '_native_batch_norm_legit_no_training']Jœ
+pkg.torch.onnx.stack_traceıFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
+    return F.batch_norm(
+Ø
+getitemrelu	node_relu"ReluJ–
+	namespaceˆ: train.model.ChessckersNet/stem: torch.nn.modules.container.Sequential/stem.2: torch.nn.modules.activation.ReLU/relu: aten.relu.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']J„
+pkg.torch.onnx.fx_nodej%relu : [num_users=2] = call_function[target=torch.ops.aten.relu.default](args = (%getitem,), kwargs = {})J<
+pkg.torch.onnx.name_scopes['', 'stem', 'stem.2', 'relu']J³
+pkg.torch.onnx.stack_trace”File "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
+    return F.relu(input, inplace=self.inplace)
+¸
+relu
+trunk.0.conv1.weight
+trunk.0.conv1.bias	getitem_3node_Conv_70"Conv*
+group *
+pads@@@@ *
+auto_pad"NOTSET *
+strides@@ *
+	dilations@@ *
+kernel_shape@@ J„
+	namespaceö: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/trunk.0.norm1: torch.nn.modules.batchnorm.BatchNorm2d/_native_batch_norm_legit_no_training_1: aten._native_batch_norm_legit_no_training.defaultJ:
+!pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJà
+pkg.torch.onnx.class_hierarchy½['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']JÀ
+pkg.torch.onnx.fx_node¥%_native_batch_norm_legit_no_training_1 : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d_1, %p_trunk_0_norm1_weight, %p_trunk_0_norm1_bias, %b_trunk_0_norm1_running_mean, %b_trunk_0_norm1_running_var, 0.1, 1e-05), kwargs = {})Jq
+pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm1', '_native_batch_norm_legit_no_training_1']J•
+pkg.torch.onnx.stack_traceöFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/claude/chesskers-online/train/model.py", line 17, in forward
+    y = torch.relu(self.norm1(self.conv1(x)))
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
+    return F.batch_norm(
+¶
+	getitem_3relu_1node_relu_1"ReluJ
+	namespace€: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/relu_1: aten.relu.defaultJ•
+pkg.torch.onnx.class_hierarchys['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.relu.default']Jˆ
+pkg.torch.onnx.fx_noden%relu_1 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%getitem_3,), kwargs = {})J@
+pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_1']J—
+pkg.torch.onnx.stack_traceøFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/claude/chesskers-online/train/model.py", line 17, in forward
+    y = torch.relu(self.norm1(self.conv1(x)))
+®
+relu_1
+trunk.0.conv2.weight
+trunk.0.conv2.bias	getitem_6node_Conv_71"Conv*
+group *
+pads@@@@ *
+auto_pad"NOTSET *
+strides@@ *
+	dilations@@ *
+kernel_shape@@ J„
+	namespaceö: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/trunk.0.norm2: torch.nn.modules.batchnorm.BatchNorm2d/_native_batch_norm_legit_no_training_2: aten._native_batch_norm_legit_no_training.defaultJ:
+!pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJà
+pkg.torch.onnx.class_hierarchy½['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']JÀ
+pkg.torch.onnx.fx_node¥%_native_batch_norm_legit_no_training_2 : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d_2, %p_trunk_0_norm2_weight, %p_trunk_0_norm2_bias, %b_trunk_0_norm2_running_mean, %b_trunk_0_norm2_running_var, 0.1, 1e-05), kwargs = {})Jq
+pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm2', '_native_batch_norm_legit_no_training_2']J‰
+pkg.torch.onnx.stack_traceêFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/claude/chesskers-online/train/model.py", line 18, in forward
+    y = self.norm2(self.conv2(y))
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
+    return F.batch_norm(
+š
+relu
+	getitem_6addnode_add"AddJˆ
+	namespace{: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/add: aten.add.TensorJ“
+pkg.torch.onnx.class_hierarchyq['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.add.Tensor']J‰
+pkg.torch.onnx.fx_nodeo%add : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%relu, %getitem_6), kwargs = {})J=
+pkg.torch.onnx.name_scopes['', 'trunk', 'trunk.0', 'add']J†
+pkg.torch.onnx.stack_traceçFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/claude/chesskers-online/train/model.py", line 19, in forward
+    return torch.relu(x + y)
+™
+addrelu_2node_relu_2"ReluJ
+	namespace€: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/relu_2: aten.relu.defaultJ•
+pkg.torch.onnx.class_hierarchys['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.relu.default']J‚
+pkg.torch.onnx.fx_nodeh%relu_2 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%add,), kwargs = {})J@
+pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_2']J†
+pkg.torch.onnx.stack_traceçFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+    x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/claude/chesskers-online/train/model.py", line 19, in forward
+    return torch.relu(x + y)
+Š
+relu_2
+val_63viewnode_Reshape_74"Reshape*
+	allowzero J@
+	namespace3: train.model.ChessckersNet/view: aten.view.defaultJ<
+!pkg.onnxscript.rewriter.rule_nameMaterializeReshapeShapeJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.view.default']JŸ
+pkg.torch.onnx.fx_node„%view : [num_users=1] = call_function[target=torch.ops.aten.view.default](args = (%relu_2, [%sym_size_int_7, 16, 100]), kwargs = {})J*
+pkg.torch.onnx.name_scopes['', 'view']J¡
+pkg.torch.onnx.stack_trace‚File "/home/claude/chesskers-online/train/model.py", line 33, in forward
+    squares = x.flatten(2).transpose(1, 2)  # [B, 100, W]
+À
+view	transposenode_transpose"	Transpose*
+perm@ @@ JF
+	namespace9: train.model.ChessckersNet/transpose: aten.transpose.intJU
+pkg.torch.onnx.class_hierarchy3['train.model.ChessckersNet', 'aten.transpose.int']JŒ
+pkg.torch.onnx.fx_noder%transpose : [num_users=3] = call_function[target=torch.ops.aten.transpose.int](args = (%view, 1, 2), kwargs = {})J/
+pkg.torch.onnx.name_scopes['', 'transpose']J¡
+pkg.torch.onnx.stack_trace‚File "/home/claude/chesskers-online/train/model.py", line 33, in forward
+    squares = x.flatten(2).transpose(1, 2)  # [B, 100, W]
+¸
+	transpose
+val_64_unsafe_viewnode_Reshape_76"Reshape*
+	allowzero JP
+	namespaceC: train.model.ChessckersNet/_unsafe_view: aten._unsafe_view.defaultJ<
+!pkg.onnxscript.rewriter.rule_nameMaterializeReshapeShapeJ\
+pkg.torch.onnx.class_hierarchy:['train.model.ChessckersNet', 'aten._unsafe_view.default']J¡
+pkg.torch.onnx.fx_node†%_unsafe_view : [num_users=2] = call_function[target=torch.ops.aten._unsafe_view.default](args = (%clone, [%mul_14, 16]), kwargs = {})J2
+pkg.torch.onnx.name_scopes['', '_unsafe_view']J¢
+pkg.torch.onnx.stack_traceƒFile "/home/claude/chesskers-online/train/model.py", line 34, in forward
+    flat = squares.reshape(-1, self.width)  # [B * 100, W]
+
+move_position
+val_32mul_26node_mul_26"MulJ@
+	namespace3: train.model.ChessckersNet/mul_26: aten.mul.TensorJR
+pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.mul.Tensor']J
+pkg.torch.onnx.fx_nodet%mul_26 : [num_users=2] = call_function[target=torch.ops.aten.mul.Tensor](args = (%move_position, 100), kwargs = {})J,
+pkg.torch.onnx.name_scopes['', 'mul_26']J…
+pkg.torch.onnx.stack_tracegFile "/home/claude/chesskers-online/train/model.py", line 35, in forward
+    base = move_position * 100
+”
+mul_26
+	move_fromadd_1
+node_add_1"AddJ?
+	namespace2: train.model.ChessckersNet/add_1: aten.add.TensorJR
+pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.add.Tensor']J
+pkg.torch.onnx.fx_nodes%add_1 : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%mul_26, %move_from), kwargs = {})J+
+pkg.torch.onnx.name_scopes['', 'add_1']J”
+pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+    f_from = flat[base + move_from]  # [M, W]
+¨
+add_1
+val_42val_43node_Unsqueeze_43"	UnsqueezeJA
+	namespace4: train.model.ChessckersNet/index: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J“
+pkg.torch.onnx.fx_nodey%index : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_1]), kwargs = {})J+
+pkg.torch.onnx.name_scopes['', 'index']J”
+pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+    f_from = flat[base + move_from]  # [M, W]
+À
+_unsafe_view
+val_43val_45node_GatherND_45"GatherND*
+
+batch_dims  JA
+	namespace4: train.model.ChessckersNet/index: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J“
+pkg.torch.onnx.fx_nodey%index : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_1]), kwargs = {})J+
+pkg.torch.onnx.name_scopes['', 'index']J”
+pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+    f_from = flat[base + move_from]  # [M, W]
+‚
+mul_26
+move_toadd_2
+node_add_2"AddJ?
+	namespace2: train.model.ChessckersNet/add_2: aten.add.TensorJR
+pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.add.Tensor']J‹
+pkg.torch.onnx.fx_nodeq%add_2 : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%mul_26, %move_to), kwargs = {})J+
+pkg.torch.onnx.name_scopes['', 'add_2']J†
+pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+    f_to = flat[base + move_to]
+ 
+add_2
+val_42val_50node_Unsqueeze_50"	UnsqueezeJC
+	namespace6: train.model.ChessckersNet/index_1: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J•
+pkg.torch.onnx.fx_node{%index_1 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_2]), kwargs = {})J-
+pkg.torch.onnx.name_scopes['', 'index_1']J†
+pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+    f_to = flat[base + move_to]
+¸
+_unsafe_view
+val_50val_52node_GatherND_52"GatherND*
+
+batch_dims  JC
+	namespace6: train.model.ChessckersNet/index_1: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J•
+pkg.torch.onnx.fx_node{%index_1 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_2]), kwargs = {})J-
+pkg.torch.onnx.name_scopes['', 'index_1']J†
+pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+    f_to = flat[base + move_to]
+ü
+move_captured
+val_62	unsqueezenode_unsqueeze"	UnsqueezeJJ
+	namespace=: train.model.ChessckersNet/unsqueeze: aten.unsqueeze.defaultJY
+pkg.torch.onnx.class_hierarchy7['train.model.ChessckersNet', 'aten.unsqueeze.default']J–
+pkg.torch.onnx.fx_node|%unsqueeze : [num_users=1] = call_function[target=torch.ops.aten.unsqueeze.default](args = (%move_captured, 1), kwargs = {})J/
+pkg.torch.onnx.name_scopes['', 'unsqueeze']JË
+pkg.torch.onnx.stack_trace¬File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+    f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
+ó
+move_position
+val_42val_58node_Unsqueeze_58"	UnsqueezeJC
+	namespace6: train.model.ChessckersNet/index_2: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J›
+pkg.torch.onnx.fx_node€%index_2 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%transpose, [%move_position]), kwargs = {})J-
+pkg.torch.onnx.name_scopes['', 'index_2']JË
+pkg.torch.onnx.stack_trace¬File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+    f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
+€
+	transpose
+val_58val_60node_GatherND_60"GatherND*
+
+batch_dims  JC
+	namespace6: train.model.ChessckersNet/index_2: aten.index.TensorJT
+pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']J›
+pkg.torch.onnx.fx_node€%index_2 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%transpose, [%move_position]), kwargs = {})J-
+pkg.torch.onnx.name_scopes['', 'index_2']JË
+pkg.torch.onnx.stack_trace¬File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+    f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
+È
+	unsqueeze
+val_60bmmnode_bmm"MatMulJ>
+	namespace1: train.model.ChessckersNet/bmm: aten.bmm.defaultJS
+pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.bmm.default']J
+pkg.torch.onnx.fx_nodes%bmm : [num_users=1] = call_function[target=torch.ops.aten.bmm.default](args = (%unsqueeze, %index_2), kwargs = {})J)
+pkg.torch.onnx.name_scopes['', 'bmm']JË
+pkg.torch.onnx.stack_trace¬File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+    f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
+Ê
+bmm
+val_62squeezenode_squeeze"SqueezeJB
+	namespace5: train.model.ChessckersNet/squeeze: aten.squeeze.dimJS
+pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']J„
+pkg.torch.onnx.fx_nodej%squeeze : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%bmm, 1), kwargs = {})J-
+pkg.torch.onnx.name_scopes['', 'squeeze']JË
+pkg.torch.onnx.stack_trace¬File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+    f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
+Œ
+val_45
+val_52
+squeeze
+	move_kind
+move_scalarscatnode_cat"Concat*
+axis J>
+	namespace1: train.model.ChessckersNet/cat: aten.cat.defaultJS
+pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.cat.default']J´
+pkg.torch.onnx.fx_node™%cat : [num_users=1] = call_function[target=torch.ops.aten.cat.default](args = ([%index, %index_1, %squeeze, %move_kind, %move_scalars], 1), kwargs = {})J)
+pkg.torch.onnx.name_scopes['', 'cat']J¼
+pkg.torch.onnx.stack_traceFile "/home/claude/chesskers-online/train/model.py", line 39, in forward
+    features = torch.cat([f_from, f_to, f_captured, move_kind, move_scalars], dim=1)
+†	
+cat
+move_head.0.weight
+move_head.0.biaslinearnode_linear"Gemm*
+beta  €? *
+transB *
+alpha  €? *
+transA  J¢
+	namespace”: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.0: torch.nn.modules.linear.Linear/linear: aten.linear.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']J°
+pkg.torch.onnx.fx_node•%linear : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%cat, %p_move_head_0_weight, %p_move_head_0_bias), kwargs = {})JH
+pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.0', 'linear']J¸
+pkg.torch.onnx.stack_trace™File "/home/claude/chesskers-online/train/model.py", line 40, in forward
+    move_logits = self.move_head(features).squeeze(1)  # [M]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+ù
+linearrelu_3node_relu_3"ReluJ¢
+	namespace”: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.1: torch.nn.modules.activation.ReLU/relu_3: aten.relu.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']J…
+pkg.torch.onnx.fx_nodek%relu_3 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%linear,), kwargs = {})JH
+pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.1', 'relu_3']J¸
+pkg.torch.onnx.stack_trace™File "/home/claude/chesskers-online/train/model.py", line 40, in forward
+    move_logits = self.move_head(features).squeeze(1)  # [M]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
+    return F.relu(input, inplace=self.inplace)
+–	
+relu_3
+move_head.2.weight
+move_head.2.biaslinear_1node_linear_1"Gemm*
+beta  €? *
+transB *
+alpha  €? *
+transA  J¤
+	namespace–: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.2: torch.nn.modules.linear.Linear/linear_1: aten.linear.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']Jµ
+pkg.torch.onnx.fx_nodeš%linear_1 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%relu_3, %p_move_head_2_weight, %p_move_head_2_bias), kwargs = {})JJ
+pkg.torch.onnx.name_scopes,['', 'move_head', 'move_head.2', 'linear_1']J¸
+pkg.torch.onnx.stack_trace™File "/home/claude/chesskers-online/train/model.py", line 40, in forward
+    move_logits = self.move_head(features).squeeze(1)  # [M]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+¹
+linear_1
+val_62move_logitsnode_squeeze_1"SqueezeJD
+	namespace7: train.model.ChessckersNet/squeeze_1: aten.squeeze.dimJS
+pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']J‹
+pkg.torch.onnx.fx_nodeq%squeeze_1 : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%linear_1, 1), kwargs = {})J/
+pkg.torch.onnx.name_scopes['', 'squeeze_1']J¤
+pkg.torch.onnx.stack_trace…File "/home/claude/chesskers-online/train/model.py", line 40, in forward
+    move_logits = self.move_head(features).squeeze(1)  # [M]
+Ğ
+	transpose
+val_62mean	node_mean"
+ReduceMean*
+noop_with_empty_axes  *
+keepdims  J<
+	namespace/: train.model.ChessckersNet/mean: aten.mean.dimJP
+pkg.torch.onnx.class_hierarchy.['train.model.ChessckersNet', 'aten.mean.dim']J†
+pkg.torch.onnx.fx_nodel%mean : [num_users=1] = call_function[target=torch.ops.aten.mean.dim](args = (%transpose, [1]), kwargs = {})J*
+pkg.torch.onnx.name_scopes['', 'mean']Jª
+pkg.torch.onnx.stack_trace‹File "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+ 	
+mean
+value_head.0.weight
+value_head.0.biaslinear_2node_linear_2"Gemm*
+beta  €? *
+transB *
+alpha  €? *
+transA  J¦
+	namespace˜: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.0: torch.nn.modules.linear.Linear/linear_2: aten.linear.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']Jµ
+pkg.torch.onnx.fx_nodeš%linear_2 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%mean, %p_value_head_0_weight, %p_value_head_0_bias), kwargs = {})JL
+pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.0', 'linear_2']J¾
+pkg.torch.onnx.stack_traceŸFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+‡
+linear_2relu_4node_relu_4"ReluJ¤
+	namespace–: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.1: torch.nn.modules.activation.ReLU/relu_4: aten.relu.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']J‡
+pkg.torch.onnx.fx_nodem%relu_4 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%linear_2,), kwargs = {})JJ
+pkg.torch.onnx.name_scopes,['', 'value_head', 'value_head.1', 'relu_4']J¾
+pkg.torch.onnx.stack_traceŸFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
+    return F.relu(input, inplace=self.inplace)
+¤	
+relu_4
+value_head.2.weight
+value_head.2.biaslinear_3node_linear_3"Gemm*
+beta  €? *
+transB *
+alpha  €? *
+transA  J¦
+	namespace˜: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.2: torch.nn.modules.linear.Linear/linear_3: aten.linear.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']J·
+pkg.torch.onnx.fx_nodeœ%linear_3 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%relu_4, %p_value_head_2_weight, %p_value_head_2_bias), kwargs = {})JL
+pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.2', 'linear_3']J¾
+pkg.torch.onnx.stack_traceŸFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+ë
+linear_3tanh	node_tanh"TanhJ¢
+	namespace”: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.3: torch.nn.modules.activation.Tanh/tanh: aten.tanh.defaultJ¡
+pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.Tanh', 'aten.tanh.default']J…
+pkg.torch.onnx.fx_nodek%tanh : [num_users=1] = call_function[target=torch.ops.aten.tanh.default](args = (%linear_3,), kwargs = {})JH
+pkg.torch.onnx.name_scopes*['', 'value_head', 'value_head.3', 'tanh']J¬
+pkg.torch.onnx.stack_traceFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 433, in forward
+    return torch.tanh(input)
+±
+tanh
+val_62valuenode_squeeze_2"SqueezeJD
+	namespace7: train.model.ChessckersNet/squeeze_2: aten.squeeze.dimJS
+pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']J‡
+pkg.torch.onnx.fx_nodem%squeeze_2 : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%tanh, 1), kwargs = {})J/
+pkg.torch.onnx.name_scopes['', 'squeeze_2']Jª
+pkg.torch.onnx.stack_trace‹File "/home/claude/chesskers-online/train/model.py", line 41, in forward
+    value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
+main_graph*œZBstem.0.weightJ€ZâHº4Æ#=ËE{½ñ­`½#,ë¼"¼£<‚Áºôr=î¾Ø»
+’¡<p‡¸¼ñ
+p¼	Õ‘½91J½K³û¼Àò4;…cñ<K/7=ùN½÷ñ½Çİ<­ƒ}=ôQ{¼ñtd=°ÕD¼÷7<"8Š=o›½2@½°”š¼Kî¼\ãƒ=ãE½µ‰½×JU½Üö½¼62½O7ƒ=“:=ş÷=µr€;8…½›N<Ú†½È˜\½¯c½~Ÿ@=o 3=¼e½Ë@0»iAC=©À—=TUò<0ù$<n²L=YÂ3½c<©²l½½˜S½¶½k#
+=`õ<Ñ×4½ßv¸<`™'=€"¼Ç:;)z<f==e’’=¾Dk½ƒÃß¼øï<ûó|=åÕ„=¬°†=šs<|½„½®à;·ş>½ÕB½q ‡=‘"h=SE˜½]’d<Š¸M¼«õH¼aÀ½¡Îê<ıÓ4½„Öß<d=Z=°Nä<Ì—½uF½dp=€˜<!(n½©Ë/½ˆš=Ï¶M=ê½G­™¼i‘½™¯ºöçe½
+~k½Û’†»ÜZ7<`ú¼ï'5=äÈ9½$‚Š=18Q=À¹€½ˆ÷—¼i\;,2<Ñ<!ï<cL’;|ö½}v=um’½ó4½|Ù˜¼Â¶½›Õ¼;:z½Şá¼¢„‚<İãF½‰®z»î‹Z=ˆû»üÁ;[³Ò»'%w<“B=k˜=UáA=í=â¢°»Š ‰½é»½ºàO=kRı¹¿½¿ói½(Û½Ö€½„³w¼#m'=C%= 8“½8p>=±ån½ç¼”÷¼8k¼SÅo¼“úˆ½]Íƒ½%?¼q®|:=°
+½æ<jd‰½.Ô¤»ã=†=Jù¼}×‰=ß İ<MÂ‰½ )A=ë¼NI½•!t=^µv½
+<­¼Z=qª<N²=à¢×<Õ’¼4i€¼È–{½Jl%=fr=,äP=pYW½áÛY;¹6W½(½Øå1½¿ªĞ<î5½$Õºì}M;ÍD=“Çf½ò–Q½F1½ä¯U=–|Û¼ÊÁ€=~ËÜ<A¢<Ñrºágq¼¸7<òl‹¼J	º’Ğ<èÍn½ï ½H†v=Ãw½—`¯»e—=”‘Ü<GM
+;RI„½®<=étY½NS­¼!İÌ¼•×4¼¹U:ˆÏ{=Šs<Ñ¹ˆ=éÀ:=8A½8í=ĞW½kd½Ò–³<ãœÉ<¶
+e=8Ä¼À;ú8y,=õŸ“½+¹\=Ót|½Ü¥†:8ŸO¼“Ê ½Âg!<‰t|=ö|²¼«@5½#Òá¼L—½Ï	=kŸ½Œ¼K½²á/½.ˆ/=H­!=SRj=Şyİ<ÏéË¼¡ª¼(c´<Óöz=ï¦<s½Mƒ½øR½Õêƒ<²S+½ïˆ½ƒÚ…=ICF½…ì
+¼Kî®<¢;¥mM½Çv½¨Xs=0ÛF<H}=²Ì¼vÚ³<Ä ‹¼â:Y»^ğ9½Ã€Î<oÁ<Ë‡Éº×R‰¼˜1<½E S=Ec½‚#ú<]PÍ¼³K½@a[<š–½ú®Œ<@Ño<æ­b½WSK<Û=±ñ< ¸¼3Gz½+@<¼AÔ<ÊŞ¼øÄç<ßPK=4i½›°@:»zü<m¿;ÎÌ;Ú{<p½ñ¿;’hS=¨‰=,p3=|¤#<ä“=;…½Ùş|½ïCƒ½…H˜=€ÌA=÷S½Íãî<ÄŒf=à–˜=Šy…=‹‡l=çû‹¼JHÖ¼Æ©z=ò+=¸7½º;‰=¬=‡m&==Z?½Ì-¯<Ö¼—‹n=£½[¼¶í<¿èX<Ôä=Ï¼Ú=—=U½Çç‰<N½Ø—–½‚+u½µq=-%=†7=P”t=]Rˆ½üWP½RE¼ïDF½&ÿS=nÎf½Zô½Ùx“½£T-½m{=ãöy=èŠZ=Dºk=»‡=¤Yœ¼½T=¶ÿ‡=ÙşÉ<G™˜=‹X=tÉ==ß³Õ¼T}=zR<ñÑ‘¼:,½‹N+½nëj½eôL=oY=‚ü
+¼²«0½÷k=Í;C=µ;#$½|JŒ=6²ù<§Ãg½Ğ’=Õg=0Ş¼«Ÿ+=Lw-½`?¼=PÕI;=éW½„Ì¼¾¥¼šk¼‚¼é;l,=ïÃ‚;Œ€<½$]z;»b=rp=Ò‚‹½˜…Z¼áb½ùC½şÛ<ÕÌX½Cùâ<}=è0 ;éyK½!ÄÚ¼ŞT…<»h½¢¬=©•Š½Z½’½{R”½Ô»w¼‘JM=pz½#Â}=A@ô¼6Õ²<(Â^;P¥‰½ê0}=b$=J»—=I==A„I½šË~=‰Cƒ;ÊÆ=£Ët½cŸ¯¼½á•½=Òí¼N¹ƒ<û´o½“¢Â<˜â#=X*<ÇDL½Å³l½Â`¼¼&=T’–=á/=K„	¼uÖ<çÁ•½‚`‚½#t=©ì,½qà=º„W½r7½x{½èP=•İø»Ôôj={ğ<=öî(=;#È¼¼Ã„¼ÖK"<™V=3ãU½=€=‘Ç¼YÒ½Ö.%½Ø‡=Ó™‹=e½0SW=† =åµ4=œ8=Š$½rÏÀ<ñßù<m´¼4VÌ<ù¬¯¼¾À<=gi©¼T ã¼S·™<Å’Ø<»(½Çæ×;î0=ó»ôÒ¹<YD“¼2Ö<¥']½ä…3½+÷½
+IŒ=şL¤¼õdU¹(ê½c˜=>•=@f½™~w½–ig½[v¼¹w¤›¼’ÔG½§ Û¼6¸f<¶ƒ½òK‡<ÁŒ¼vï½ëÅ'<K{=gN½íÑb;¶*á¼jË•=³Ó½~V’½Íj–=l(A½4!j<œÊÒ»( €¼ß_ˆ¼fÿA=Ìyi;Ö”½<4½µ&Ğ¼N¡=I‘E½Xï=3ÿ‡¼FG[¼¥7o=¼q=Év=Ğ˜0=Ä9¹¼AJ½D¸µ»¸¬|=NíÌ¼²½Lú<>™”=RÓ­¼ãÊ|½vŠ½™<‚ï¸»µ+½'×v<Ààç<ÔÎr=Ğm=¢Ê6¼¢™†½¸ï‰½§†=4õ=¶=„½ÆZ=5œ=èÑ‰=Å€½dæ¼ÄøQ½t=.½hb½Üò=M:½}]½D£Õ»mÂê»ºÑm½
+„~=>¬½–Ø<WÅ„=H÷=.å,<ºá=É($<S?½³g=ïƒ<•ï”½ Ô­¼:õO½°Õ…=w¬I¼€$‹½‰™»âº?=Ù¡<tÁ<¯Ôâ;í£ã<¨Å”¼Óäò¼x®½°ıe½òP= Å4½û2/<\åÂ<æí¬;TğE½Tû‘=–‡1½<{= İr½‹à’¼Y&=ğyù¼#;€=uR½‡0€½ø©	½´gE<;Œ=¬¿½z]Ú<r™¼j„¼C|`=¯™l½Å´<>=DÎ'¼.m=A	¼¼€Àu=D©“½o 0¼/V¼GâÅ<^ï<bij=ğ5¼o´A»Q=À5¥¼Ñ…=EK½ï$¼˜.ƒ»ê9=K¹P=ıA¼›î|½E=Ë¥¶<NFõ<ÑS<½Ã|D=Û”=…íÓ;¬”½PV=Á\b½³[Œ<¾u1<Ëã½
+›Ô<’ˆˆ½x‹<ùŠA½¼c<8‚=¾©½v•C=¿!¼bş½í„½·Œ½ë•=H˜¼¬üs;Š¥<…O=ÿG‚=½™w=Z0b½†§C¼Â§4½|n.½=Ö<kH=ö’t½EÄ8=5I½ÿÚm¼×Ur=Š¼QdŞ;|iU½ºğ=ÇÜ¼rJ_½®É²<+Y½>Ar½ƒÉ”;^r=¶É¬¼_±=~,ƒ=¹}J=ƒ% ½»İ¼í$À¼é~u½h+85·e=Ã›€=÷ßã;ü­Š<\+½Ysf=¡ş¼.T½ø<<yı6=T ‰½-ı‰=-¦Û<ıäU½¶†ƒ¼:o„=á;j½Yv²¼(CÈ<–»…½æ\'=Øë=±X==
+¤B½§	˜=È÷4½e˜=¶~’½Bˆ½ƒ;=`Bÿ;æŒ;v)½v ½•‡²¼ù³”½…Ú};;úW<ZV„¸Ê-Å< ×=ÊX¢<g…ß¼‘Iû¼ŒTC½£S½ó«D¼QüW¼›Ğ=°~½!bs=j8V½4"^9í7‰=‚Ê—=¼Ø0½H‡Y<ì?<#½äôÒ¼¦a¥<ÛJT½‚}I<ø=Æğ¼w—}=Å» »N„
+=+—=‹£º¼‡æ%=·¥®¼Õa2¼¥ôN¼tÆò¹Ÿ©æ¼k<8;2†A=¥,w¼Ûëô;p"ã¼è«½:÷<¦B<Kˆô¼ÃqÎ¼Ù®Ÿ<˜Ï\¼÷€G=ğWŠ;ª¤æ<6=¡Ñ•¼K=ÎIa=«É`;.ún<l}1;‘`S=	å ½KI"½±=Ú„½ù œ:.g½}I=½o9=—=Bw<º¢»ZB–=x½@·Ã»Õ°½î’(¼´„<i#<»¦f¼³Ÿ˜½bz;²»¶7<ñîi=`”= 5½ëJ˜»ú¥ô¼ °Œ½Ñ&^½E=£2=€ı#=•ª)=.r½w? <e=®a*½€Ë‡=»| <ÊV= É½<¿=R‡½^›»ó©Ë<·<ry=3 –=jßŠ=;ùL=j¤V=¸‘¼šìl½&«â¼„	¼_ú$½ÿ=«UÖ<c
+E<Ä~“<†=ŸeŞ<ùÜ…½Ó›]½*=l&<ôã=çs˜½ÒßŒ½<7;=HC=;Š½Åç<‹cn½4g=™¿<¾ï–=†‚–½có’½TiN=I†‡=†;=WøJ=8’€½Eú\=P½Khˆ<ÍúG½L†ò¼Ü;X<£ğ¼08A¼¯½ˆí½a…ì<°9½5½9½Ôíğ¼Ä™y½Ît½M®6=*=‰ª"<cÅ&½%Ë<±r[;Ü/Z½°dƒ<*şŠ=L%–½ÈÊ—½Üv<åe=	Å9½j†<jV=tA¼<‰#„<M˜=gäF=÷´+½'Ó;ª÷=2Ÿ†=êß—½ĞQ%=DF±¼ïy•½#‰‡<5&½Œ-<r6F½Œ¾e½Õ<Ï»Í¼™2=›“Ò;9Mn=Úd<ÍWÄ¼•ÉN=¦v…;Ñ4e<aaÄ¼!>Œ9Íj¼Ğ¤Ï»"n½*Sğ¹Ñh}½v[ƒ¼íî0=±IT½ÉM½¥•¼\b§¼7»N<^¼J<Ğ=PR½h\¬»â¿*=K	„=í(²»¦0½Ä…¯<üÛ-=Ü»>½T)1½Àğ=‡ «»-½0½‡÷<"Ï¼q¹R=QYq=L¥1<;!Á»”ÑÁ¼B w»şG^<m3i½Òí‘¼ò}½‰`;={lB½es‹='f¼å.½9®=œ6<}gS=gçş<O“½ÔA=Q÷e¼ î½-áA=n©^=Ê*†½éØÜ»¶z=tyì<ô™€=Ñ?Ñ¼j(½|Cƒ=L‚ş< Š’=İ
+ÿ¼HD½~#¼şº½NVï<Ù.a=³“’<¬Rñ»*^=‡ÉA½¶S•=ãÈ—½ƒ:’½·H¼,ay=U‹ô;×~ê<ÆÈ_½§¬Ş<u¼k½ô<ıœW=Í´=ÂÏ»ªr–»Îy?½EÚÜ¼¦dF=uØô¼ä™==–ò¼Ğ4¼€êÏ:wŒ½‘Cº8.ö»æiÛ»¼t¼L°p=Na=²êN½|Ñ=xo½ßó½ª¥º<µ“:3l½Ï:“½çaì¼ğË<–J½ÛJ”½Sï<Íï[½f»…½¿@ë¼¢œD¼P¶Š½ÔÚK½$ ;añ½›¤+¼r!E½¤S½Xûï<Áûj½-]g½Ö.=
+Rd<Ä‹=i5£¼tv½bâ»˜µÅ9Õh=½˜½æ­»i=(½-"½5Š=äC’½ö®<4[l½JÀ=5…‚½–²;=q€½›O€½Çø:è‘p=*º‚½-.½v†=$ÊL¼‡õü<åØ’½À¼
+½±€=˜kı<lÄ^½TãD<ê‘`ºÄßú¼ûX.½BÊ¼ƒ¤p=4ÚZ½ÍyY½&a¼¼ ô©:è5¦<é”;<ü’¼Ğ9½×[¼ËËõ¼]¨v=Ó–”½i¼B½Ôbx½._¼Æèm=VÍ…=~ã„½õ£S»×23=æ’=Âz=v~»Z M½{öI=aÑ¼=èx–¼—Ç=´K‰=Òğ=tëŠ½òI½³uü¼°B½Fw’=µ×»óƒJ½‡Ú½‡¢(½„ù<Ä%…½aT½y–½ûo=…ô=÷œ=½ói—<t]a=šp1<®0¼³r´;âñ¼h·=¶LO½Ñ={,=¦ø8½9Ky=¾í•=¶ğ¼«¼f%=å,o½¶vñ<Ct<õo@=Z—„½²¢}½	=)ñÛ<i½Z@*½v«‹½¤¸Z½å¿	½ù¤|=øs¼çX/=÷=#"=÷¦ˆ½Í¡=°æè<èŸl=Î“–½Ã;=Íåy=¹½B‰ÿ;ÆO‚=c^½âXÈ<Mç=¿ <<Æ—=jøy=÷‚=€7¼&€=6A½1¿$½ ˜‚¼saµ¼ =gÿ=ÁD=XªO=³d½\p¼³R2<€Ï<Jş=|õò¼\¸¼;t=ß£¼IT½Ç O=ª»N=.v¿¼±#t¼£Ea½vó~½ñœå<™k½…s=ltt½eÌ(¼ÆğÒ:úç=îw=~¿N=åc=!½ÑZ½œˆ½MNr;è”=wôg¼ï£M»cÛ]½5u»<‚A=–½D÷V½¥"b=‘<³E˜»LZ<Ü«9¼3dU½•£½¹ËH=b>¼,Äâ¼lš¼ „&½íØ´¼	ƒ½nwd=µTù<¬÷½AgĞ¼¥÷=â¼i¡<¨<”.@½Rô˜<5o•;R…=³ìÜ¼Ñöœ¼‘…ƒ=@Ny½u°;¬“=”â½PW’=os‡=¾=şé»1Š=½NÑ¼.òæ<iü€<jM(=‘=µ?½e"=[HÌ<‰!=XÃ=‚gä¼óJq½ÁZt=@.½)/C=Uk‘½—DS¼kO:9KS<ôkÅ;ÌfÀ<ëø¼l‰•<ç—=çŠE½vX…»Èé¼!ğ…=C¬‚=4»¼¦Ó¼Û¡<½šsZ=Ä0¨»÷Ã=O.=…=Owq=údF½Ç¸²<
+0ı¼ó.=Ï—Û»oÓ;F%S½ñlˆ½Ãîå<ä<°&Ô;[O=Ä÷ş¼¨¿Ø<>%(½Œ}<¼e‹¼¡ÎU=ö|…=”„={¼[;÷4=A„˜½Å3½AZ<´ïÙ9
+®o½° ½—½í<—½Eîè;aP=3Ñ÷<k½æ+Œ½XNv½S7µ:sR=óE÷¼ &½¾Ü"½ĞnÓ»‰ö½´†½òC–=È™½çA\¼Ÿ]£¼3†½\IW¼ éº<ï÷¼Ò/P»îº¹Dö—½#İ]=+œv='P=„È¼`‰=ü½o—¼°^x¼l¡×¼w9 =S½BŠ¼‰O°¼jY½ÓªI¼]½ 2=g+#=ãÿ=è	Í¼Sfx;8o<O`˜=Zë‹=½ ½ƒã½z”‰½·½2X€=;Í<vH“=¿Jb=i¢:7=½•=`æt=-=¯Å&½p=lKŞ;MßI=N×ş<i"=ññ…½òG)½§7=¬j~¼ Í„½oÑŠ=&EÓºGv=îŸn½(9Ò<ºıå¼/y ½Ê³~¼$â¼KJ'=+h¼&{g=²S‹<±<¼ÆV0½šÆ‹½œ²¼e[½ó?b¼é¬Ÿ:Le»z÷½"åS=Íï+= o–¼«?ñ¼Ğï?=¾Î„=AÅ‹½•ìƒ¼C¨â»[İ¼.Q‚=
+b4¼*l=/Á9©v¼q2½¥Ë¼BÀÄ<D=ÃÌ-»s‘=;NS½ê<‰|‰=²WT¼£`r=9¡:œd½•}'½£Eã<Ü½²Ú’<¨>–=hÏ<¶”ä»â˜<å/½YC€½¸}e½c€½lœz<Êİm<¼½½P•½fa%=[:-½ÄßK¼Dü½C<,½ù¶ş<ô9½‘.½Îãd=!’½ş¼:p«¼n€=İCH½âô;^ù<­L±»'Ğ\< åh½8
+=J2ä<-¼Áp|½Ü8ô<ğ7G=O˜U¼Ìå=\Râ<œ7ô¼ØŒ©»«ó—=}¸9ís½2²»öá=ÖOÇ¼ïà½{=]!=€xO¼ay;ç'¼2Â<í™-;Ö¾8½Ab<¶„ÿ:gè;€°è¼˜rœ<làv½/…¶<#p%=3e¼z'm½	¹1äİ8Uëƒ½BïW½°0=hNd=52)=%S=6ë<<Ñ+=Q4J=œ£¼S=¼Á°Y=Á+á·õ¦F½õ¹l½¥¾*=â|=Ëm={:K<w½R=¾&Œ½eô[½øá’½ùu=ÆÌ0º”½µ›Î<ä¼ÍÌC½)ë<ø˜_<Ù Z½II½é$=æ#h=ƒÓÆ;ƒX½vk=:ûT<ê£…½ØE½¥…<×è<=K)Ä¼ù=ë=½û’=~‰Y= ¼d<ôÒ=ü”Ô<Œ'4½Ó`*º'Ò¢<ÆÑ‰¼™a’=~wë¼OSˆ½"X½¢«½/”{=ã	½^ÌV½3¼¶M½‹z½¤¤=7e½³ù=B¢^=N/¹=¬+½>n=ëI”=e‘<Å‹=Üš—½N¼¤r<®„½‘=¨´è¼7×Ü¼ú9r½ Ÿù<O$^½9’¼HŸ=jşe=Š<ğÆã¼Ë½ˆ[+=m“b<õ€=Ëğå<õğu=©v½­ou=E½;r£¼måé9×e¼¶q<7ˆ=öh6½Nª¼<0^u½´¾?<®{=.ÛM=ß¸‚=©C%=ÃÊ»tlŸ<“#ÿ¼<’=İ=Õs_½ûüƒ=”øº.#Y»4§¼T¡¼®{t;ß
+½ş½‹B½3s¼õŠf=Ä—`=Cë6½˜;»:°¼ëR#½¾V¼\ÜÓ¼A¥*=vh½şá;<xH,½¬‘¾¼&Vp=‰á½wÜ’»SÉ‘=aüĞ<=e½M7½yÖ¼ã4¿¼ì=ù¿‡¼ş½€=®‚'½@ï¾¼NŞ<‰Ós=¬’=ÙuC<¬åM;˜È½…,=øö0½Ş} ¼g*½L¿’½\¥*={í¥;Ş_s=ïr=ˆ4 =[ô<˜u¼}%"=¡Î=¯_Ó<Ü»xh6<b­9²]½ü½<èo`½S!=æ5½LsÇ¼©É½Iùp=ÎşV½rã=‡= ŞW=‰ü˜<n&=4Vq=]‹p<¾œÏ<¸¸n½vÇ£¼Ptİ;ğô<¹×¼lS—½xÊ¼‡Âé<Úpƒ=‚Ø‰½MÂ=Ø½Jú‘½­0?½TL!¼çˆª<f.h½e6k=T
+Š=E–;›x=\6
+½Œñ¼}–¼æn<søT½Rvt½V4ñ<Ø°<¸T•=Mòø¼øŸ×<Éeö¼™µ=¡K‡»Qb=ñœ)=×~=ñã=å„7;GŒƒ=TS3½Âù=q*•=âÑ‘=;œ½…Ã!½N†š;#¾<%=lTø<pú=[ú˜¼ºQÈ¼¶«Ì<ò&ª<x2½Ä<ì;ÑËg½	!³¼#¤ï¼Ï…=ëh‰½,A4½Ôb•½¦ş™<²ûj½2Å<ëT½%‘C½ë÷½C7<õCŒ=Æü=8…¸»´„•½~¹É¼´è¼ÔŞ¼éLé<Ã¢=U\=Km®<Y/÷¼íEOºËj<Añ½G|Ú»rp¼S9½÷N=ÿíö»Lõƒ½ØŠq=¢E$½7-Ø<b—=ˆ b;q«¯<!›ò<~½f=şW»¼ÈË+½×!¿»ßÁn=àÿÑ;’T=çDº•W»<‚Ú);à™;QC‘½Bs…½×Ë;÷=eM=ëñS;c° =Z_ÿ<Æƒ½å*†½Ôµl½Çö§:<A½ÉeÃ¼Ş´6¼Ù:î<F’<¦›=î¯‰=ÄB½Â7v¹í¨I<øB…=I<½¼Ööï¼PdA½ö`=Nü¬¼«®ä¼=~N=vŒ=sÙM»‰4W½9Àx=YÓĞ¼)°½o¡V½äÓ½ğo½«80½Y‹½"v¼õ<Âg½ˆKÚ¸È)á¼Ú«=;6„=Lâ!¼Ò§½(”j½D^3½ÍJ°<­Œ<;i$=t5¼ß=kÿ‡½’#¤<™0”=\—½Ú|½ùpC=Cî>¼v¼"½@:=€¸£;$R?;5u¹¼¶f=ÔX)=ŞÃZ<í]:<Ûİ=ß3>=Iwú¼yË¼.=§ğ½Ï»=² Q½Éà=SL[½t
+Ä<€<U=6<5Ëô»^$B=7[½ùM½ú‚½Ãì;½=ı:ro
+½çˆ<ÒÕ$;Ç~=a½©	§¼ĞëI=dš¼ %’=åƒò¼›ıUº£ª¼\o=õé<4”"½%,I=–1›»ºgš¼Åº;xT=&½•=ç=¤¯U<0?G=†Tÿ¼|Œ½šT°¼V˜E½•D= è;šçĞ¼ƒô÷».µÁºœâ‚=ŒCˆ= k½¾Çß<eÇë<ˆxé<o|&¼²³˜<»¥™<’”=_M’½´ç¼igM½½èÃo<ú1:=Şf½~‘F=¿=’{½Û$U<v»½âÇ‚<ÖŠ½üÛí¼Ò^L½+–~½|¡s=97¼aƒ»Êï½İÊT=U¾.½)öö¼šQn½Ş[€½!…‡=¿k½L˜(¼¾°¼§ß<ŠP£<‘	j½â‰=É˜½ñ;Ì»Å¼ŸP=&â€=g<#©×¼ïøb=óÎ?=³U[<§¼´ğM;ëˆ=Pn<+§p¼ˆ=½\š#½á~\=_,»¥¢»¡½í<ÙÜH½ı¤»[»«¼Ç¼=ux=¨²?=‰c=lˆ½DÅØ¼š›<§½£¥<ºH½ÁÒ=w=-•‚½Ò= s=½xI½„’=ğ4„½ˆM½KŞ½[w»ÙI[<ä0³¼è¯½›ö¼¢g=k=2Ô=uM1<}·—<[k½Ê@÷<Àë—½(ü¼Cv ¼[0`=¥d»·½	ZU<hS}½®¨¡¼İ©<Á¡»? ¼ë–:=aég½ä&½QÂ“=— s<,¹E¼¦#=X©7=ºL¼JVş¼¯œG¼¶İ<iæ¼Á®1=ñöx½½É½O½h=¿4 <éu<0ÒÈ<eG¼A.ô¼\+¯<rÓ¡¼<ü¼W!<ä°“<Œ†Ü»oxN½X¥8¼-½¼® =JJ½~ls=1ó<·‚½ˆb=“õ–½ »)>½ÆQƒ½oıñ;Œ½Ù­\=ÿo½$g}=1/8=É²…=Í²¼";½ÔJ½à}=ÓØ½‡\¼°:<¼R<…z½!,v=†æa½v#–=Nêî¼‚J½İÚ'¼iµ´<XDb¼©Y˜½½V=:2—=ß=Æ^•=Îj¦<*b¿»Å*s½Mj…½2R½áëš¼³Æ1=³ëû¼3¸=»›à‰ºÕG½;»Öc“=kt= …h=Ôáğ»C­:Âæ&=mË¼¡t÷¼¢š‚=0p‹;Z#N½DŸ€=^°J<àY#=’“„½b<¼:=¢,0¼$ˆ-½dAt=îÿ=uæ­<=g<Ê ×:É/=ôz…¼¶3½S'é<Hç¢<x{è<m£¼"¼úÂ»² ¡<’Ej½òF½4{ä<&'½€uÍ»F©<^H+<ĞD=Ä <ê*—<jÚ»JB4<¶ãß<GP=Î¢½²Yş¼úˆ½•pó¼6:=i¢½ˆÆˆ½	Æ0=îI4½v!_=A¾<ÑD™<ü‡r=²e½'‘_=…Æ<ı”L½ƒ”<ÿ+ª¼õ¼0B¼Àï½,{…=ubƒ=îE¼e]‡½Äi•»T^¡;L=…);çµ±<ÿ¢<À9-½	_=½®nˆ½xoºW½<ª­»+”=Ôôh¼Í6G½CˆK<ó«¼Xi'¼è“=Å'»2X…=t#<\'ã¼±Ô_=Ôç-½ô!;Ï>‰<	=Ÿ×Œ½ÕŸo;.¼ŸñE=nÍ<D¹ô<ù7=8³ˆ¼B{œ»Ñìt=Äv½İS½õ«²;aßñ¼ƒà‹;á×†=r¼0'‚½åÇ
+½Ş/Œ=$†¼œİ½l	=˜-<5–†½'?~=ë+=ó­„=ò˜=İÍ¼‡SÇ¼ô=@»l¼êjo<ê“½.ê½šÍâ<ğÏp»{Å½g&…½ºB=´‡u¼Zû•½ÆE“=¸=œ6½—Ğ^½€“=Š)£9¯œ7½‡®/=(_~¼LO§;
+½ÍJ½ÁJ½ú¼¾]½s–=yS:Áé¼‰Qñ<EU‡½(½×Vå<³½)==KÍ;é~½1~—½júÀ<ËM=gt¼Şú†½Øô/½¯Ê<8¶1;0Lœ<îW<$€»ê!=”=EA~=+µŠ=·Î¼gĞ¼¼Mw´<§'÷<´Ù»ê2E½—Xf½õ’=O)¤¼î%¼;½ˆZ½@†<0– =±añ¼¾à¼á×q=‘;½äÆc½#†>¼_@‘=±Û„</¼(<€¼¶Æ>=R½†şN=·?<uÆ<¹(<¯H<½â¾b=X =Çn½½ ½//¼ÓJ=™N½Şz=ß~½0ã‰½ÉK=8½m@¼=r¾¼›Â»s…½SŒ½c==a
+¼ş)8½Ñßøº±S‹½À¢<rü=k
+”=w·x½Õ¼É®%=bå‹=´5Y½I½=}ü<â8=èyR½NİY=Ùù½¼ì;½›yr<|P=},J½	 #=hÛ¼‰ìÂ<'n=ÌÉ¥<–q}½±Õ·¼š`r<ÃÅ€½K<Dï#½g¾r¼oÚ<^µu½/D½7?=§ù–½ñR=Zhk½}Nº‚°z<iïğ<Ğ|=½ V$<ët=‚í‚=$Àe½æÈ½%à±<:Ğ»¯N½÷y€½pŠ‡½j¡U½Oü½aÿS½ÿè…½¦¾;ı
+3=vñ½H;ô;²Şpº¦´=¹S½ég;${=éôY=ÉJ—½-Ö7¼Ú"6:†É¼M“H½ånT½ÜJ=[­Å¼?-»«*³<Kc;½e±Ù;˜5=Í€2½è¤±<÷×&»åÜ'=İJ=`ş¡<˜˜;zgƒ½+ó<÷ :=_Èİ¼"’—½Áfw=ÀR¼HSt<ˆ¤«¼D²B=äß”=_?=8QÂ¼ÕòU=ºö=sHî;éu½—½-—½C1L=+ä–=àÖ1=ŸÃ<ìN<ò’=`Ç½ĞıÌ¼:‰½.Úñ»#‰§;Æ$§<ÊcT½’P¼~{½Wx½|,<•½d–¢<ˆŒ½ÜnT½d}¼U«‘½1‘v=~%z=w½]Ğ<”.=§Â<º•#¼½ú½(ş]=ã…½Æ)b¼ —;É¼¿Sß¼æíƒ½¡’†;Ø¨
+¼;…=É¼Õ÷k=i>g;*	½Ô5‘¼ß”
+¼†cJ:…1I¼5µ<›j{=@ó?<*İ<Ô†<=Gƒ<»=´$ =tá=P‹½‚ğĞ<®U]»%P[¼¼hë¼X‹7=ş£‹=2&y½ò$=X„R=lnU</*f:óîj=PÓ;ñK˜¼[´»DæÃ<ğÚ˜<Æƒ»a¾À<ûq¤<ÙNw½=%˜<4Ë:=:<‚îŞ»Õİi=¦]…½/Y½¸ı	½^åƒ=¥“½:ò;\Ş“½ï  »8—ã<3Ê¼R.”=pÌx95¦½ps<Æ=ˆF¹%–‚=:A½jC=®[-=S£=KXå·dM®<&‚o½@•o½0Ï—»¼»°b=¯]=dO=õÕ½=«o½/½åúÜ<mŒ‰½ßa˜½jJ½¥á€½ˆ ğ¼¿2@½ª ½V ‘=Ş f¼KA}=•ÂØ:e	¼HÅ²¼í;Z½)Ju½ÑdS=ó(¼¼.Ô”½øŒ=88µ:JL½¯úo½1€½®Ù…½s"Š=ôR=şÂÇ;‚½™³Ÿ¼™e½(lÒ<Ó¢¼Ø©‚¼\ƒ¾¼|#=ğ@%=”Á…<@ì¼h]ñ»µªºÚWc½ó”=A«½›Ÿ1=&+½+:ÅÑ<–(Œ½
+=ü¯i½ni*< )r¼À /=à[”=N›‰<²z»èA½¥¦ã<,ò½47ü<çR½7O=Y,j=ş3;=÷¸C:I”=‹½J–w=±£¼t˜Ş<4ËN¼nÍ¼j^½OìD=¢&½¸YW¼¹=¡(ö;%p€½Ê—½Dm½7ÊŒ=ÔY½sB(=.‰Z=Êı¼'Ò½(¤[½„{><²·*¼Sm;ïl=ñ, =á£À¼§¾§;J‘<£ôÏ:"_t<DX÷¼K>z=Àƒú»³>¼ï ‰½°L]½¾ò;HÜ<¼0½»Î=¨§Ú»ù¼Ö<’€=ê[½$B½Édu¼ŒÒÎ»¢²½÷—’¼2Ì»¬ñ=s9=b=}><	é™»¬gœ<>gG»±C ¼øöÑ<cx½MÑ½J9Ç¹¼½P½xL= B»3$½¦¸ø¼Ô† <Yi]½İœ;‘ópº’Ğ<08ò<kyG½ûÒ=äˆf==;×ˆ=§)ç¼'r<j²<Í½É~<=T½R\å¼ñ¡3½7<5½¦ş8½ÅÖ½m“Q<$’q¼	ˆ€½Â’ ¸>mK¼¼âû<e"o½*SBstem.0.biasJ@rÆ«¼¦\{<<i=ÕÃ¸;2x¥< —˜=C„Ó¼¹P=E}ƒ=ø‡½ç²“<Vï,=;}>¼~(=&&;¼jh=*£HBtrunk.0.conv1.weightJ€H	.ë:6‡Z½5œ=èË<2‘=sw©<ã?5=ıÒT= çe<'²¼XşŒ<Uşm½n“:;øjÛ¼Ç¤¬;K ‡½·P=[u½,=™É`=jœ½Ã2š=½}½Z†¼™à0=tyØ¼F˜=R”½ºË6¼š_½Z½%‹¦=şY€=>É;a…à;‚Ó½Ø€=ˆ³L¼	^½×Ñ‡½xQŒ=îÚ!=˜M=’_<g½:Ò=Bv<¥å<(ı©¼a!½áŒ=×ä<Yˆ
+½0Øó;êd”¼3„é»§g?=Ö‡½Muš=;¼e=z*–8Â½r0‹<&îa½U¶]=S„4½p‚<è§½€t#=\g=1€=ÍãŞ;ôˆI=úÂè<çd=¹@=R•½ï<O»è¼ü"½Mën=ViC¼T<”éV=Âe=¿(6=ı^n¼p!˜½*Ö£½Ê”Ö<ÕºL¨W½=aéš=êjE=Ìš@¼c}8<,¹Y½)!=ÜA„½§k=(ç½j`½ ó½¥¼ ¼T½ûùr=;äC=Ÿ–½“¼5…å<m¨¤=Å;£¼ÁQ=¤ú˜»Uê½³áP=!˜½àû=Gwª=9bº¼_Õ=N0ª=ĞÍ<¿{=n«ú<À¥½£¦<·ë5½ã»‘=öC½mœ<ÅÀÅ¼û²*=p
+´:ª®;=“Ú¸¼!LH½;İ=T@½2Œ½ƒà= IM½DL ½3uª¼–åÁ;İnì¼±õ¼^”«¼Ò3o=xhÌ<zT$½Qğk½Xı:˜³Ú<‘äºîÏG=|Œ=È<!$á<7F=Óİé¼/r<û‰=’s#½:†Ô;\r½ :ƒ½#Ë4=
+_ˆ=Af8½rÚÿ<›UÑ<'G=
+ä;=UŸ=‰=™U•½²Ï½=H5=@ÛB½ª†<‹T½„•‡<¯Œ&=µ‘Ö<ôw=õK$¼‘L9=ˆ²Ü<„$×¼/q½}#œ=ƒ‰Ë¼ÀŒ€=_'W=ãê[»­øŒ½xÔÛ;µ%½¦£±<á¬½ˆŠƒ=û™½ªÆ·¼YOW<€?<J5Œ=²×¼<ˆ½nıa=±Á¾<Ù`=ŞJ½ÆzH½Aá	½k$Â;¤Sç<Ø%D½Œ ¼iùk¼Ä¸›=*2ö¼ c¥=VYQ½J¦½x]€½ˆu{=ù¹j½ÚI=nÚú¼ğª=¡–@<…5”½Iúj<Õş%<Ä¥½‰<áÔ¢=KtÄ<
+Yè¹‚„¼:iµ<Œ½Ø¨=’ˆ“=tu=Gş¼[? ½Ğ~D½şï¥=‡¦œ½3ô¢½êÎÄ»„0Ù<ÃÜ©½(s½‰í9ıä¼…Ìm= Ä<K$”½œÒ™½ûhj=çr¼gQ½Ÿ×<Ô*†¼°=#=İ­< É½oÉˆ½öÆ8=cM½¹¼Ã­:<Ê¤F½†î9=¤p½Ÿª§<Û<zú<~§½Ì¼;·f&=¾†Z½í¨<1«9ÊÈ=A¼z>:7u½>¨¼KnÃ<™¤½æw=²su=o=…= Ô¼h~›<ÒëŠ;kl½59½;Zò¼tÊ¨¼pŠ—½p½µ§¼œ²O¼Øëš½æÜ‘<kÚ9="=¢=Ğ‚n½ÈÚ¼;í!½Njz<šî¶<â—<ÏvG=54=l57½iQj=j@f=;®4<¾{”½îXQ½ò=¾<‰ì<*#Ÿ=Â¸-=Em÷<ÃD:»g¾h=Ùzø¼¨ú
+=i’"½åKº¦¹I=Å=^1™¼ÓMŠº
+|=½´=ı¬e=éüê<š%¥½èWt½¨d=V~C¼!ŸQ=™{=”øÇ¼IDH½µ ½Ó=G/=}³l¼Ê¯¥½óÚ[½!“»íÈ= ¿ä¼fY\½h m½"³˜=:5÷<‘Š½ÌR½šà½¿‰E<[š
+½zæ“¹şW¼d•½é‚˜½‘_„½	ô½[T<6… ½ÀªB»
+‹#¼©œ=Sš½¦X =“ƒ½wd½mÿİ<B§F½Ç/=@×<½°d†=A¥=²Ğ®;æ‘<~Ÿ=ÔXJ==ı”½rÒ.»cš½^‚=Îz¼ÎEºéµQ½»™9½\11<½ÏŒ=C’+½Á<ã|š=øó˜=ôv…¼`õŸ=Éšø<¤o›=ö";o£½ÙÒ¹¼cÀÌ<÷6=Æª½˜À„=¥™½DşG=ãc¨=D;¨<×€¼eğ;=¹Ê¼ãÕ|½'=r½ë| =sW‚=·$];Òy¥½•²§½ƒ&š¼äA8=5vc½o¸<É:½0ÛŠ=á²¼7D¼
+°•½,İ˜½îŒ¸;ãÂ\<i8=3<•½½;o<ÿ;E¼D9H=½3½=bË<Ù‹	=¸v+=i%ê¼>°Û<:Ê…¼¿Ó·<ÉâQ½×œ‡½1š‹½’V½v½H;K<êR•¼ÖOB½ƒ7:4•×¼>hR=±Œ½úû¼ØY[½	x(<ù”;b»U©=e6½À<D¼ü^°<‘p=U\=ù<†"½|Dà<ÊÂV=_éºg;=0­‹=ïß6½®ë–¼0§™½(µœ<ƒCs=0‘„¼İY<S"Ú<´øèº¼®„=õF<WÁ§½øîŒ½ü©½aa;Nƒ8=Ğ 4¼¦r™=O u¼’‹<uå™=Â¾,=G;.»¥c¤=ûîK½ƒFş<DW=†YS½WP ½®[Ú<V½
+@,½É‡<’œw½\™=›õ»ãŸÚ¼e¬=ò¾<‚<‚3#½C¨¢=÷êÏ¼©ò=é¹È»‹9+=ÿo=K~½¥c½|Ã¨½’0v=*Å’=~ù¼Y-'½ÕŠd<Ä7=i¨<F¼ÉY½
+÷‘=]½
+ê¤½ËH½é ˆ<]½ı<Uû=¥»E½èÿ½„È½K%½M¿½­½‹<Å‡Æ¼RD¤½7OG½@üL½Ş<½éR½Æl¼ ¤ô<JŠ½ëé»¦vÄ¼5‚.½•—¼Áª½œ‘/;çcv½¡u<±œ=ej=
+½†jÒ<eP¡½ã°=\ª½î‚˜½Ò1™½O}½îç8<»„´¼Êd£<ôô¨»^¡êº/¢ö¼¡‚J½ä½ú:,=‰ı/½ØÖŠ¼rÈ%=Ô©¼ƒ¬¼Œc½“’½ğÓ#=mš¼Š¡V=Û¸³;búİ¸Èš½\&ñ:˜Gš¼‹ÆB½|ş¼QÁ;ü—€½c<ğ€m=´Û†<×è¢=œG=n˜†½_Z½0G¤¼³6Ì<ÍÃ»U‰=×š<?+X½nFú¼Áü½ı:¼¼lÑ'=óR:g¿¢½@­“½5÷<9Ë•½^ ˆ½ËK½+ª¢=ÆÂ¼B»½´xf½.ZZ=#u\¼+¤ƒ<Õ£<|‡À<ƒ{Z=ı³;İ9<1T±»k„½ó9œ¼’n¢=Ìèq½ájW½£Z©½ ”¥;¨ Ÿ½ıÓ.½,B=^=Ú5=SÉi<B‘½Ô½ú)Š½ÁS½zè<èV½¼É¦=ìĞx½Ş¥‘½„¨=Bn“½’9‘=zÓ·<¸›½z¥”=ãÙ¹¼j¾½â"…½d[½Yş—<e£§½C=?±¨¼ñ“ï<Ù$§¼Şì<z.»t¥È<PŞ
+½™Èj½á-<_İY½I˜S½V¤½ï˜Ù¼åd½è„=êúu=Öø¡<¶ªŠ="[$=cÅ ½›¼wŸ]¼z>O½nÂ<zÕ¼²7#½W¨~ºôğb½v@=ïüW=¡=œÓq¼WôŞ<8ª[»õ8½l=İjn½ºmö¼IÛ½¦½kãC;M¬_<(Ë»–{=•í‚;$±x¼K-:½ø·J½ B¼9TH½Ñ*a½Û”4¼ñq¼J[P½ÂoG=İ¼=Äºh½¥=¤a½qÄ¼;QŸ=µ.<²¹¢½$äœ=Šg»–ê*½»B4½ÿY’=X¸:…‡<=.U`=H{½ŠÅç;ÎÊ\½ßƒ=ƒ~4½)¸b=7÷¬<sR=ñ}p½×)»Dİ0=cıY»Í¸œºU&=¤½Îİˆ¼Hy=Ùg'=ì‚=´
+‡¼Û¿¡<¿ñ'½+&e¼³Z+½Uó|=Ô:­Û
+=…¿;=#m~<æK<TÜÇ»‘½Xú[<t=—¼s½¯Ÿ=&¼¦Z*½g%¦½ï0½ğú=ÅÑ½3r½u€E½=Ã‰=À¤¼½>]=}‡=HQ„½¦~= \‚¼Zu£=§X.=0R¥½¦}<Aùï<Å¦÷¼íj=)U½ôœØ¼¢=(®¦=p‚*=³ÁK½R×’½VÃŠ½>¨ª¼ñ\A=Ÿ!Ø<uÎ%¼}™=¶†=Gˆ½×Ğ½,&€º2ª<xbº˜Æ=C€k=Z/v¼ '=#±9<X= …=Êv¶¼¤/½¨å=¾‰Z½-33=h[½Y*j=©ô=ÿ=§¼^C=œÑà¼ p‘<	şÈ<Rp<ş‰<ÖØºú7Å¼¨n>=¿¡=L¡ş<,pf=m—2½×›¼Í©»…¹‰=-ç‡½ ÉC½Fœ¢¼kÈ‘½Ö†½ÁÑi=WÃ~;òK‰½qa¼ğŒ3» ²ò¼ĞÀ½ŞÃ9=4¢(¼l ¦=µ‚½c;½‘İ»ø±m½ÌÀx=ğúƒ=¯œš=4xW½Ûr=xÿl=nĞ½eÑ<Ñ¦"=Ş@t=¿fŸ½é©=ø¢«¼è=PÿS½±Uƒ½d)g½\*I=^(½okF=÷`Î<Æ=>×—¼9ñ×¼Ï³½'Ë>½ö[=zf”»`½ÏÉ½ˆ•m;Èh©½,€º÷„W=­˜D½Š;=OÃÙ¼ÇBƒ½¹©½‘)==“‚½ª&=`|C<ƒ9=ºI€½
+?•=ı©½—Š½@±L=™›9;o«?½×2¼¨á—½1ˆ”½vv’¼\1‚=½ßË<üº€<Õì´¼ØU›=»7Q:Ï€æ<›­:ºU<P¥ã<5÷‚=&yD=’».<áv=XLÍ¼Pi=÷¢¿<TÌ€=,U¼1X‹½oÛ†<RÓ
+=Ëæ‰=L=M:ü<Ñ‡=Óšê¼…¯–=¯ÿ.=ğôc=0os=Œn‹½É1=ò=ìÊo½	ê»PP½Ú×¤¼½xK<Ï”6=0Æ¼v›¡½wN8=\?=/„w¼d’=¿ƒ=…v–¼;åR;±€p<Æ…¼ô.¨¼µ½VB½0w*=ÓµÊ¼ø¿#½±V–=.KZ<?Gv=Ñ†›=wU@¼S¨K< ;=!Ùj½]®Ì¼¶HB<ƒA¹»DÀµ<P{3= n½:ŸÔ;`gš=Á$A½Zwg½Hâ‚½³L=GŠœ½jı%½ˆf=+ŸL½µÉŠ=o½¯şW<;¹2<ÿô»²˜T=@ó=XU½n?=f¶<½‰Ëºj©n½	Ê<UÀw=:}’½~½aÇ§½¬¼< 'Ä¼ÕÔ¼»ê=²®¼ÃX½/ õ;X;½9È¼#M4=ò<“:j½ûz¢=§îf=<®h½š­=}B=@ìt½¹âo½ÀP½Î=²ßm<Ñ@=ïë½åS€=RV.<Í-ˆ½®Ó«¼µ1.=–<ûŞP¼Byn½åTT½o4“=è†C½Ïáq=…ä¼[Z:Q1¦½Íèİ¼'Ş=E9™½¾¾+=4¡½õ"G<Y»š½Ü‡½2Ç‰½²¶ì¼9æ9<<Az½÷­<”M=f ‹=‰—=¡º`=ùÉ¼ƒ§û»4 —=fÌ)=‹	µ¼@Ú€=+&•½B’=!ú>=Zz½€2‹½w…=/]¨=Iî;Ï^½Î[B=Xı=He*¼R£ˆ=>]=C0ª<¤:1=°ÜŸ½úá½:ª<9¥¹<™§:¼îá =’õÏ<ãº½S×<7Ş»Ãâj½ïN8;Éä§¼ÀB5½[„›½ÍÅ=JO½ï`7<j¸ˆ=Ş,¼ª¶_½©¥½–Úb<nD+½ª"Ç;Ú<lÁ¼‚pg=¦«1¼“8½°a½Ï<®S½l€<RQ,¼ö”j=çU'½Ç%(½‘r0¼§zP½p!=ú¼:
+=}F=ÂPG=ù¥z¼ëF:=£¾4½ó
+ª½ ğ¼ú|w½88„½Ç‡­<ŠÖ‘=LS½wš»úJw½È n< Â<±•Q¼ûØ=F[‰½/7¼v=½×Ú•=q=Hà§=$=Ê/=i®‚½Ú‡g½z¦£<ù^˜½gX=5d=6á¢<ıõ”½Mx=€¼T<½n62=tÁæ;ŒÖ½‡ÇŸ<¥c½„=–•=|j=ë’4=Ì¦©½ò½=½â9¤½qç1½~½–>{='8=ÁI=n‡½L‚=JE¼ÌŞ°¼·È7=a
+b=SSu½™z¢=>Í	¼Òµ<.ğ©½äş<9î(½½¸U½Ïƒ½½ƒË¹[zÂ¼°§Z½`ct=}Ë<GÔ½\3<²§<¾­H;¥Ä¥<KŸä»eG=_Jp½‰½’±=xS½Ñw'=é=œ½ú‰½N¤‘=J¥»ZÄ†<PB<˜©=²£½ñ?1<4‚h=t]æ»”œ½Y÷ë<=F®¼<¼92=<Go<B}N½²ƒ½òŠO¼©¨¼…¼¡Mi½Ew=¤1=Š¸†<Í‘š<Ö<¬9=Hyš<§ûO<=¢;½»ã<tªŸ½ÙM×<jî“½}D½À34=MK½‰å‡=º—<½2§¡=±gÒ<ßê½Ä+P=ñ#—½ÿ:X½ ÙU½E»3<?"<xÊ’½‘¯¤=§¸E6½+s;‹„½bW¼<e!÷< ¥Á¼"1Ÿ;UK=E^½É9˜¼TkI¼TÔa½wgŞ;”·H;Ú‰½
+Œ<å¢=Z5=¹&9½È8œ=¡j½rŒ-½=Å‡=1İ¢=.î’=êó;½(6œ<²SV½5ñ:Áe=¡(=–½Xæ½mÿ½£Ê =GR-¼q…y½$Ú¼–à<ƒÍü;# ={‘º…¼Ö<ÌÎ¼öë"<–¤C;G™’=„=®…B½y¥—½Ë`¢½/ê÷¼<}0<~ =J&¼u=/y-=çº‚½l-½V==Ÿï½0õU<Ì§½)­‰:V§<ÇN:Ù·X¼„=-¤»¼Ë~=ßÿ’½èC½9z½ÀYš½ }=Ïğ¨¼†½H—<Ù<½(;QC"=ŒZ¼lx/=íŒ<úòˆ½D\†<X	\=<A¼6	<'..<‰Ğê;!u±<Òg£½|=½Ş=ßš(<Yox<ò¢‰½&êÂ¼ˆŒm»F¢<“=;½ûİ<êÜÓ¼Ärx=0~’½±¸<@g=˜„½M‡»º=f¼	= <~ú	=òğm½!%=œó:«£\=É—<™ã¼ƒ4=^¢=ÿX¨=E¨½Êœ¥;^4u½WàF=C
+u=§®o½âÑ»µ1l=”¹a=…Q€½-.e=|·q¼ƒ%‘½cü‡<t=(´L=Gh½w8w½uVe½ÔoA=¡(•½Ä58º¤›È¼ç=j†<7],½zn<è=ÖÊ`<%)½Ø6;ôŠœ½>ÿZ½M›}¼³T½»…=ƒ„<0„=Ór›¼â=¼×2¬<˜ûÊ¼³è¼Ck§½’€= uš=äú¨½lİá¼î½#
+½î=ß•6=zàÓ»ˆÈ=ıŞË<>h:=©%‰½!Ó<í¢¡½f{`½³eş¼ß¼â¡½©ê;¸ûY<„v½lİ<»!•=¾7i¼2É5½=.—½Æ=y½HÉ<½sV|½Ô1½Ğ<=ÕÕ<AÓ™=ìq©=êÔõ¼¬½Ö:<íå‡½!¨9=…ºu¼Gç½}Ù€½i3k½¨¡»<ÏÓ‚=à5‡=ˆù»¼·CF½±~½–+i½a°¼°"š½ßp6=>¡ ½°ST½Xe=·Q½`3£<\ª=G:¨=Õµ,=4·¼‹C=ğ<4»~Ò¼|J9© ™< Şd=_G=‹û"=İ?L<)p‰»÷R= 2¤<öN£½N½\<&•½è5½Ø =Í˜‹<5g<ì!½r¸=( =´'<ÚK=Ûº•½…ëJ=(&í<ŒÇ=éV=¥³¼`è£»\¥=¾Ãy=©t½
+i‡=Ú©=P3<‚&…½ğS„<	ß‰¼·iu=ù£½'²®<,€ºùöÖ;Ìj=jPÅ:Wf‰½G½¦«½Ğœ<H¸=÷Ø~¼T·½JÇ=’ğ¥½"„n="·¼0‚m=õ€=†Ú<ïñ×<4A½t=œÇG=ÅoV¼=äó˜»êV…=è=ÆØx=³!›½ÅH¦=ıXş<ó%=	˜<¤.`=!« = è»æŒ½W·œ=Ç÷¼º$½nR=g}>=úÊ6<Èh«»˜‚¼1|œ=Ú÷O=uFK=ä¨Y=›£2½l‰<(¤“½NF=O*©½kª½9³¨½ö|R=ç<µF9d)Y<i-½ÂLÏ¼ëe½É·¦¼©R½§°;Ü†=½lÛ'=½á}½ l½¯}…<‰íj<}õ‹=Õ¿¸  ½ø)½K ;·ğ½ÜÏ…½½¨J;êƒf½ë×B½‹µs=+·=ÕÕ¼®k’½®½!Ã	=İ< Ó¼O–½ÈDÍ¼Ô£˜¼hD=A)½óÚL=be=<‹Ód¼˜½'~¨=ğus¼ğÃV=a0½3¦½¾	ˆ½mí.½hÙ¼lÍ@¼uV=ãe½C]*=eš=Ò™:hŞT½ò¬.;Kô¡<=2‚Ï¼>Eê¼Á!½¥½áÁï<¡½êù#½¶Í`º%‘ƒ=À¾—=bEx½)”=á˜=¹Ş‰=ˆ¼í;Î‰=h×%= ít½{è3½kÍ:åq½æÉà¼™‰=Âê=¡”=tx':—.½Şèa=TOÉ;íe<Ÿ½ˆ5=Õ|½ó/ˆ=FN•=êQö<äæ„=l-O=H\½/”½Û©3<bPV=È¬¼µÂå; ş|=êî=-={H<Ä<•J£¼Ÿef¼òg5½Õ4d=Õ§›=¸Xı<#-;ÁYá¼ù€¨½¸Ï|¼>Pr½ş{½´-‡¼OK†¼óµ‰<bgw½Mu=	b›½§!½P–½tZ¨;•=Pç³¼ÅU<Aœ¡¼Ê?½Aú>¼Şr‰<ÄÆ¥½â”m½7U…=SX=¦»Gx,;‚v<<‡ª<J
+i½ãº¼¢œ½Ï,†½\r€¼F4¼P|…=Ó+k<Âa]¼yM»¡>=¬ËÎ¼B=¼nòˆ¼Ë‰½WÒ>¼FÅ½Úx7½'CY½KD~=ó6½$q¤=|öÿ<l«f½e=on–¼)½›=¼‡°(=½ï¥½S¡Ì»Ğá
+=Œ½®³ø;’Æ½¨ÿd½Ä§…=›\r½Ö€º ^ã<¤À>½"Ï$=»½›ş¢=Ü=lKA¼o÷½Ÿk(;¡%ò<ca9½³ñ+¼ßª½xª½ÚG¼ËÍ=…€»êÖ<†o½bèŞ¼¼Ò,½›İP=¨ÚT=ú¬„½ËbÑ<}½ŞGD½T‘&¼†¼Ó¼ÖYB½i7I<¶ÒB=Û­R¼,¿»è{Í;n²½s´4=>x=.’ù»ÙŸ¹;ú‚‰=É‹=¨ê}½R½<i§½Q=‹4…=vø¼óúÚ<E]¥<kÕ’½!N=)|'=7ğ:¨<'¢<çåu=™Ë–=ö;D<°~=+š²¼à€K=jC½­Œ½ã$ =Í0ı<oB–<Ó9=!x"<?Vè<:=O!8½O’»ÇÁM<²IO¼;~½Œƒ<ú™P=,‹6½©§=¨¯›<®+=»Í½Z›‹½hş¼IÚ&;-‰½@ı—=¶vZ½=åe½%ò¼ù™=[½kã=…$=§sO¼Š0=›E"=-¼-½‹Œ¼¥O¥=C±C=Ÿ¶&½„·¼LP?=EH-=tØ;¦ [½-Á{½Ñ¼)şú<Æ¼Ñ°½‰N§¼PZª= ½ôs„½8’V=NĞ©=˜,¤½S[š½…uÕ¼ç(ª=˜¹A½3xé;°Q‹=<«ñ¼fYÑ¼øe½‘°Q;ºKŸ=-“=)ëo=Åè´»ÏİX¼Ğës¼k­B=E3¼2È‘½L·ï¼ô”=e¦=¯Bx¼²—”½T{½ïG†½‹—	=øš{=ãÉ<ù`ë<ò^^=`i=õÑK=aß>=Ã¸¸<Ì.0=»5j½¶í\½ä˜·<šyT<=	–½Ö¨x½ãÜ‡½Œ‡=)_=ø¨3½r N<|¼A]”=õ“š½áy½%½Í¥F=  *½íLK=*Ãæ<!×&½ç·¼‰!
+½5–=â½¿¬ç<ÀÃ;yKˆ½­V½ «l½#Û2=šë“<©Q	»0>K½Ó©½Ñ•ñ¼(‚½NÁ©½7Æ¢½·ô^½Dé¥½ÀÍÔ<oÿ<n”	=å©½ÎS=/…<5‰.=dÈ§¼•é#=®Ü¡½$…è<òT‡=é{=.ß ½¼£¿¼>)¼×2=)½Ö^D<G¦ï¼ÄäX¼¹mÙºÿC½‚êl½äŒ=¯d=õV%»¹“=<ƒƒ=œÿV½–¡½Nqj½.¶Ü<ş
+;£<;¼mm}=œj½ÆÎ:½ş¤r½5¥-½~¤=Åó%½HÖ»¼Ô×=´ƒ½—,O½9{=Uê½–1½Æ¤0¼`ŒB¼®„y<dGú<[—ƒ½5›=ÖB¢½*5ç<'À¼‘$½ò¤Ÿ=qv¤½~º;V¸Z=“˜=“H½õ$<tÚ¨=,§½é½¦<UŞU½‚¤]<³aš½´ï'=q—¼“şK=Ê?¤ºöœB¼:½¥¼ÇDœ½şû½D_5;÷„½ÉÆ•=ı]½çú½d•6¼@Š½r˜,º­]$½œÚ½*õ;¥—=ù¨<mÃŒ=¡Uº²Fî¼«Œ‰=äÃ5½Bâ½Úh•<n*=8	L½ìEğ<Œ2ò¼à¨%¼i'—¼F’¼PİŠ½?O§< ’³¼E‚=uãc<ù’‹½±Õ½¾ã1½¸t#=a\½e&½Úßw<ı¤l½‘(½ÙÁš=»u4½°qã¼Şt=Yù˜<ô…=ÙZ–½óœ*=fÖP¼@¬Z½î0½¥¥½ñl=€ı‚¼mX§½Ìô‘=]=}"=+	§=×š=HŸ=êÕ˜==²Š=»¶²< ®ä»’°O;ŒÙ½–` =¢7;Û¡<3Ş[½f… ½²å=*Ë<Ş”ë<ş”½È*½Rş
+»qE¼'ãY=rÎ¼ïo=K„¼´Â=™Np½Ô½g<oc¦½èm’½;tZ½Ç¿<¥Ó;u$<ÚY¼ãf=+/§=¨õ=¹‡=Tô†»ş÷ú¼O·„<p`=qS¼ë
+ƒ½¡pá<‡®¼°N$½¼—W=n^9»C½K>L½î¹ =²^=>Át½'8²NìºY³"=<+’½vU¢:ëtã<g´-=<Ã<(0)½x×£½‹~8=ÇÏ›=Î¼%„˜½Ô¼Ç<ŸNo½Ÿ_½™º<«§¼™½¹»™=<{o¼¢ÅO=õuÔ¼}ü}=CĞ<z˜=Rî<±Ïñ¼MÅ=Rg‘=,c<]="p½&ò8=T¡½Lß–=bú=0³³;8¼Ÿ½e2›=©¥Y=ØT=b.=Ûçå<&Õ°¼Øà½N=RÀì<F1»¹*Y<ê<ì¤½]í–½Dºµ¼¢wh=—‡&=ßä¢½ı÷Ì¼|R¼ñ6à< ‹=åî:Ø„½ßŒ§;Ï½"šP½j==/o7¼I!=îã„=¿/<,A@=¹4!½d‰>=8.Z;.Ób=ª*£=Õ½B¢= G‚=«{‰½îÈ<½ğŠ½Mrİ<Q"S<gë¢½ÕÑ÷<*ZBtrunk.0.conv1.biasJ@ƒ»¼¦ª=;’¦=‰©ë<°††=•ö<ow¡=­ü»t¸¨<V‡a¼Á¿ºÂïÍ¼j½êsE=ƒy==­½*£HBtrunk.0.conv2.weightJ€Hvh–½‡å&=›ıœ½\«q»"Ù’½\ç= øŠ=¤BŒ½v¬½¶ÏI½ı_¼<±*½Ö’¢¼}
+­¼$rz<«s!½#>=@t½Ûó»|=İy<½ğ‚=D¦1=>ƒÜ¼-¹ì<l˜f½#ÅÛ;!_Á<Œ“= ?½pB½;\*½B¦½£Š<¤E½¿A·¼¾K½y¬˜;ÇÏ<r
+x½>ˆÉ¼ËB¼ZQE½ü³<-¸ü<¸Bs½†2†=ÛŒr=½Í¼&K<I=&<‚`<¼¥e½Ò¡Œ=gø'=¿½ÉD„½¦K¢=®éY<ÃÖœ¼TUg=fÄ<fõ<Ze‡=%Õ»Ÿ¢=_Ão½J³O½¿Vg<ÕÁ%¼ÈB=y¢¹¼ú±V<gÙ¼t €=E³»É§§:¬z=èê¥=lM£=1İ¦½„ß@½:=”¼hîŒ¼jpE=P)=á™à»`;D’<¦“=ñá0=Ã+,½‚Ú.½ïã×<Ş
+¼húZ½í.¥½ ’C<ZÇ¼W™F½qj€<1¦=|À=.B=r·€½àÎB=üŠ0=Äã<³ª¼2¾ºF#9½^Æ™¼¬À`¼lhA¼@Ø©½ÇÕğ<"£‹½dB½ µ
+=´‹½ÿÏ¢=œk£=)ğØ¼Mk¼™‘‚½´Ğ¨;n¡y<>;½jÖ<»-R»<É¼Î'—¹=n¥½ìqp½›¹4<ØĞ¤=¤PJ½XÒZ=Yèù; Ú½lz¿8¤#=o"<œ—=ü2¼Kïc½]8š=øÂ¼9“X=)$a=1Îq<ÒŒ½ËŒ§½ë
+"=¹ç¦<Å›F=m–½˜<¼›t“=;T3=@Ô=Rş…=Ù€§¼÷ph½5ˆK½ÄÙç<œ|½rF­9OâY<äS=¢\>=ÖÏB=·ö];Ù²@=rË½½/-X¼M8F½Ê;˜=f7Q¼…wÆ<óË)»zc•º:í5½zÈ»å¨˜½b:#½uVƒ= ½ì­`<OƒY<ÂX£½U…<?|=j8w=W<Îg…=“M;=D‡É<Ë¬{½ºÚ•¼?^p½c›„=ÓÕ"=ÑÂ½$Ùy¼Š=¶<¹Î”½ø5;IÒ"=“+<™?û»fq[=y=•¸—½ÑàH=Ş›†½4¼?=kµ=¨û;j¸æ¼AP0½”½c¬{¼ˆ‚½l©=X;½‘·=PC½'-=Æ8‘=†°t½G-®¼«´¢<°]£½÷W½xkí<ç´ =ñË¼jòFºä¿¤½*Ğ£½šl”=
+Ô=üĞ¼ø½1Å°»ô_=ôí¤½-=½áá¼e‘½üE»Qøx=5•<	sš½‡Ø=k‰=¤ğÖ<9'=‡2ÿ<|ã‹=P%¤½Ø{T½2c-¼0Û¼$°b½«£½yW‚½ÚT¼°ß=ÉKb=ïÅÄ<ë£Q½şP	½@‡<î0½.Oy»ÒŠ<óKš=«2³¼‹…§=ÒÎ;°Ïl½âL¡=¢ö“=RÚ†½5F½(5#=R½Òh=3Ü"½µßÓ¼`øÃ¼Ò¢=ZÙæ¼¯½„¼'ˆN=ƒ‰i½»sÒ¹Óƒ½[…½(Ü›¼Nî<Ï‰‘=Éª£½ænÄ¼å¥³<öã =’lG=;‰½™ä¦¼\Ú<‘Îˆ½V ,=Ø¢½büT=ñİ<ĞèÁ¼gxİ<äŒ=æ{='	O=
+³F½`+Ä<€=çÍp<.üa=°S½ìço=(5»y™½¼ö°¼«×–=è{î¼Hxl¼»‹½k—9½İ‰l<'O=vq!<‰k¨»·õ;ö½ÍØ3½ş£ˆ;‡iˆ½÷)=RP<`f:2<¯»Ï$=ùÀ›=Ì©&=ƒ‡)=(%½ˆ=gİf½àƒ=£_r½]úî¹_dw=§b=Yç–=4ßè<U=?·<Ä>y=[3=änÉ<H1î¼01%½TÇ¨¼å"=	Í9½C‚º<âP•=À‚=ñM{½•Â<÷/_=ù›½˜&Z=5®T½§Ìv½'°½öb ½è½À‰Ä<s;=J¨=Nªk=¯öW½^¢½¶éˆ½½š;½Ğ ½Uü=*w½¹y½?Ë6=§/Y½¼
+€<!‚½›<=¨IU=/½Ô5è<Xó2½IŸX=y™=Oú½\Yÿ<$„f=*›=‰å€=B†<"£Ÿ;¸§Œ<Ë~K½êÀ…¼Ér¨ºıW½1&r»Ä_5¼xıî¼[¬Ñ¼wø©½Í¤¢=I>(=wÅv=ôF‘½7§½ Ö}=QÁo¼ZÓT<8(+=²~®;ß4»ÑJ=‡Wˆ=Ò=¾¼$µ‘½1*;½˜ìs=²qí;œ!’=BÎî¼®µ¡½jÿÓ<Pt½kL½åÌT=å½;‰+é»Í4¦=Q¬”=©k‹½Åâœ½éÉ(½+‚„½m3½ôGf=ûc½Ü†œ=zşÔ<²4m;é‰i<A<ˆ¦Û<4ÍŠ½m÷½ºénb=«©=¼t»øÕs½ƒŞ=}&œ½x˜=¶ÉQ=”½=y:<Ïx=Sâ	½…Y½
+¯<½Ğÿ}=«—*½aˆ½Z‡•<RT½_*g»$¦X½Ñ<<íã^¼»$4<ÇÆ=#È[½tÀè¼u›c½{=mô¼|‹ =üŒ</`¨½6Qr½Æq¯¼ƒÕ‚½½ı4=ŠV=!M ¹	.'<æ³<5ã<p
+„¼ÊN½ÛS½dwY;$ô†=H¶)¼tÙ’=bÉî<~ /½²”=¾¸=é½çPo¼Ë¼·ûğ<+…=e#–¼õ]=T8=êà“½™‡y=2]»«ºƒ= ğ„=dC¥½Ğ!½Xj¼Ş]Û<¹JY¼xM¤½«9=¶.C½İô=ùq=*Aæ¼ÃM=ú5<EPÖ¼±#±;Š}õ<¸.=@İC½Ü =Îo!½“½8½$—½g%¿</Ô·;*ù„»šg½½ï3=7™_<øT«¼üåq<·Äğ<ıM½õÄ¼U½U—=ÏÌ¨<¥Ì€½q=¤ËX¼˜ñ»;œ§0<bu¼b‘¡=ÊÚ=`ú’<U0ø¼<ñ†x½ì¼
+-=Cø§½Se	»íšû¼bb.=â5U½¨Ql<¥ÎÄ¼°-=ºK¼)By½úÔ¼ôŸp=è®=À)’<À×T=•Ï=²/¼CÈ4½êQ£½2&$=V…=#u½4j½>gk<ÃKü»K
+ƒ=m½ºõ$»xª½Â\Ğ<yÒ—9Û¡<ÿ®P=Ó5=Éo&9‘cÒ»
+g,½š=ƒ=Æ±¹Swª=«İ•=ó;D=vu/="=Ü€o¼)®<PØŠ= f¼Õ<PÜ¼ì`<’=F=úHT=)'=!k"=µá£¼h›=ŒÑo=¿¡=cı‰½m¬½v¶½Çäñ;“g‚=#Ji½k©²<¸Úºæ½uV»+N ¼ÊŒ%½"U½¹ÊI=R¼¿L‡¼âË½¼=’.¼K¼¼(|L½î¡=Ëx¡º~˜½g+½xF‹¼ 0½»
+¡<‹©Ÿ=2Yv½ËF ºAJ”=÷F½4…½J¶<W†~º|âº¢qV=ö’½5L½Mæl=É¡o½oM7¼Ox=g:½OX„½ÛÕK½µ~½è?’½—Á_¼—k½Â›O½T…É;şë=xH¨=—§=¹&<`‡T=
+oÕ¼ t[½6L+=Ÿ§=,Jğ<\Õ=‹«¼^{=±:=‡ƒ½)Úz=¿ö<î%:; ¤:p°’=o1;œğ<ay=™“;ù›š=|J½”e¼ĞÜ;”;ïx½âÜ¢=)ˆ?½]v=K+½!¸=Z<½¦½Ûú³<¸j=NvÛ» =ÍG<½™Ê×<Ng¼}‰›¼y(=›â¼|uP½û£Á¼€8*=äa£=#Gš=Šnn=~¥R½ah˜=²ô
+=Æ¬r<
+àE½ºX5½\°<ò»ÛÀ¼F‚½Ww‘=†WÓ<f3<G <O¬7=ÜÖM½Z»u£–=pïS¼“ ’½€ŸK½FS=}À3=Æ—k=GDñ¼ú³½Âá–½‚e¼;K“¼Mí¡=™Å½däX½+l
+=Iù¼C„ı» Aª=:åT=Ëª½À±ƒ;Hß+;lé¦=Œ“½şR=|”§½‘Å§½Gø.½	;£½tü§»yÑ‰=hc½¼4m½êê»æçŠ½’g=ÊfE<¬\—=›Ì=&ô<[æ<—†=b‡U½ìºP½Ü@ƒ=ß¿÷<ÿœ=—Ÿ<ê'÷<©^R=âg^=KK;=.Ö…½õœÅ<!–i½†<0<±Û:=`-ä¼†”=ô—=›ˆÄ<Bív½`÷ã:¢Ê„=û9u<Â­”=•˜Å;|½*½^=1éá<µt<=hóK½0g½[d=}Ñî<ü·y=QJ½r½r-»H1½%@U=¾‹‡=šì“=º?<‰úš½»Üô¼×_<´;¸¼~Å=än¶¼­=ÏÕ“=é©=â<úg½¡®°¼¤'6½q†=Ç“ï»Ãª=:(Æ<‘†Ñ¼ø(=<f´Q¼cl<éõa½i5Ê:s‚=$™0=uT½Yd=½ÅŠ˜=2‹¼µ¡¤=ş¹H=6ºá»[úe=võ=}…½zlu<¹¨i=}a¼X=2 …=Ã[‡½Ó:=¬Ïœ½¶U=š¼<½õxÔ¼¹ô¦<*õ’½˜C<»Ôî¼ş×<KÛ¡»›½„‹¨¼ğõT<;å:=ßB½'…O½æÆ=»ãL½äé½7•ª½
+t¤¼Óˆ½pçU<{4Š=•=¿G½Tü˜=p„˜½U÷½„€?=Aö!=ğ<=u¢¼u•½´§½"¿ß;v¥½á a½_=»0R¼}Cî<ÒC†½¹kX<ÅÈ™=ï7x<<Óp<q£R½ÊÌv½üF=-Ë˜½_F§»Àˆ½Áê¿;Ä;§½ÿá<Ï¯9Ér`½c0ş¼g½^8½¾;ª¼x{<KdD½‡I¬<Æ¡Œ½¹ =µ”L½X$=££i½dúh½iH¼#rB½Œÿ¾¼¥x½—ë¾¼´îƒ½ûr¦=?ƒ@=&ßó¼½İw=ô½Òj‹½x¨Ú<³éê¼²Z€=d³·¼ÁôŠ½ëè=Ù;™<b/Ï<Ë
+¼I´‡½“ÄÛ<³ÿk9üıa½ƒB=kĞŸ½×S½,Ÿ¼È÷Ÿ½r¤™½¸Í¼ì¯€¼‰bz=DH=0®=ºÔ<ú™6<ƒ¼±ş½Bä˜½aâ›½F<=4X½Õ½Üƒ=> S½#fü<Î—»øİŒ<Í{½¼âx=¢—‹½nTŸ½(…=bšf½„Ô£=Ù›=¼=‰)¼Ág€<¯<Ñ ½¾={=æÉQ=K ;¼Ã<u¶%¼/•ö¼°ƒ½  ½Jp£½µ®Ö¼ğ”2=€–¥=±+œ½ß½ÜŒ=\÷ğ¼²oì8*-V=N+—=ìC=©< ¯»Ó 	;º	=é‰ ½¦6¥½¤'f=§½]_3=:w=ìYb=W9Ğ<9±<‚¢=“eK=s÷+;šu½h\T=n<…M=“½d½³¥ª¼`E[½#fœ;æ‘=Á<‚‘=Êz=kÆj½Ó£=$«—;Så=õ0„<
+i¼ûá=|½[ õ:¬@?¼/Äv;kÛÃ¼H€‡=Qº»å	=Şü=	€›=xõ<s!ª½t|½U=¡½ÿP§½Ğş½"4ŸºÉ†¡=hé\½™=ƒ½½X6„=šş]=´˜=æY–=Ğ¸€½'ë½jb.½Y\Š<•à–=T\a=…bÕ<{br¼ÍA½º©=[b•½&tk½‰àH=G#…=°k³<ÁÑ¾º67"¼FÔ1<Û½+½«º¨=Ïrª=Ã½êül=»B¢¼êšw½“gj< x‚¼Ÿì=<½;/¼•¼ä‘‡½âK_=Ñc=Œ@<29ï»Û´ä¼Ç;<°Ç£=lò`¼®$ù;™¢½-G®<f>½AÛ¡¼…5½f=nh=ş½/n§¼WîÏ<r =² ½	Ÿ
+=¤Y<ë$D=¡s8½sd\½Ü³=U»/½½ßò…=äà¼ƒôc½+ßB¼ü#½sÄë¼Œ½§;ˆ=÷*–=ù½-†U=‰Ç<éi
+½Ä8È¼´¼h<¦Ó<öä=M£=7˜;®ˆ =®ŞI½Ãí8:ôŒ½‚‚#=(ˆ<'ÃN½S9‚½ïŒ‡¼¬ë ½Õ½â£”½™yY½ ¦=à'½(ï
+=.ú¹;®[:¼çTß<Ö‚€=·Ô</<“ˆŠ=öôá;:–<ùf¦=Rw½ùw=%ø#½=@Œ»å‰E½	9a=FD‰½D8½	çk<¢½Æµ<T¶œ=íó–½*É]½¯¶„½î2£=E®¥<½v½+m”½%ú|=l»œ=Ä‹N½w¸®<8z©¼qJ=$ ?½di=“gª=ß·N=ši¼Å2<(G=bÉD½G½7ó¦½q=˜½Ò¢’=Ÿå…¼È9ü¼EÉ-=4Ï¼Ggg½[¨<¼ï½µw½]W½ïì<Òå;>W
+½®ó<E²Õ¼Ã¸ƒ½sê<”wè¼¹IÊ¼Yu=œ!=Ñ§½#_’= ˜=²#v½¦'ª½;:…½p<µ¼‹u»ı$¼<ÁĞ¢<ĞA„<v<…½aC¤=“=wL&=••<_™>½ªŒÇ;ö•s½_İœ=°‘—½6A‘=×­ =(>%½¨I˜½LÕğ<·ü‚½Wv½¥£M½Kq=­ğU½>›½¶m
+½–˜r=ËA=«¦C=Ì¼şÓI½Ú	ö<	·	=ÄB=JëŸ½Şuz½eñ_=ü”°<Ù›b=m ¬¼Ò,ª=Je=½½úå$½[³<Ô}»âm%½šô6½Õæ<|}(=£Š¢=á	½ƒI½a.W½Ü8g½–¨=Ií&½ ½qjz=r·‡=,1œ½ï¼½"Í<1ÍP<şB½ˆ‰½‡Lv½ dã<Œé½¡.›½mB¨=hh=S«Ë¼ïİY<›™ò¼–a½g®½ı^=tš½‰º€½i=÷V½4å¼¾ÃÉ9(‰¨½õš½¦oŠ½ÑM¼õ÷¼­}=V‘[=µ
+¦=>­“½æ¢"½ê„h=Â§ì<ÂW^½ê=ÿT.½¶¢=³6ˆ½ì0=x<›»o¹“½!0=d‹ú¼m¾:§jĞ¼Dš˜¼²·®¼‘<=ø‹Ü»[6i=Ãà	=ÖºË×=à¤å¼¤ƒƒ½LÕ`½Y½i½CÅ‰½£tZ<0÷ò» v™½ñ1=V„S=ú=ò_;TëÇ»œÂH=ö ”½tÍ¨;­[_=x8l=Öá <Œsâ»Æïó<û‘<D]7»À.‡=£¯‘=çA½h—™=q7²¼KŞ’<Y ˜=©J!½êQ=ã':¼¼&A½_>¦»ƒã‘=¬z>=$„0½Ÿ{š=2áŠ<Š«‘=U¢=Ê¾Æ¼³@ˆ=´aJ¼¯†W<Fª1;%X–:záÓ»Unœ½²–í;šœ="éß<ê±½lâ~<7(]¼9;É<_»œ½ =d<&ñs½`EB<pM=ön=6¢a¼iš—=‹ »€sD½<Š=İˆl;§†½„Y=fy¤=^ç:=ÏhY¼/½S6’=üÉ5½=¨M<äkš½ÑR=ş‰<kx¢=í¤%=Kş¢½ÔÜ†=•ê‰½ò"#½‘<0=îÄ9½5³<}Ÿ<¬pÁ;Fd9½ıán=àAD<­sı<·ù<~Í)½vK ½«5c=·•½®ğë¼¬9œ½SL½z{7<…›¼@}ã<‚=ñ–<M¢=_Úf¹8¦¤=ƒF\<(-»,Ì¾<x†½ ,‹=Q(œ=;–½›%K½_â†=C—«<eÌö¼ *½Mjœ¼Q}€¼ïo=R‰O½·@<÷~Á<CO)½Bª»:Ôv¼t7‚=¦7t=@½ƒ»ë.½ãõC½R½Ş”=<¼Š=¾‡<†Ÿ½xÚ<ãÀ}¼œ×>=Ii1=-=*×Æ;‘ùĞ;"Q:~Ğk=Ş€=vÓ =	ˆ¼Z0Æ¼X'=\‘0½~Øj<J¢Ö<ÎÀ0=ÄO½õÊƒ¼¢†»îù»`y’½I=›}‚½c¬¼†@Ñ<G2†=vm¼’ü<½A5½¾õHºqš:½ß§¨<ëQ=C¡=‹…=„‹¼›=ğ 3<ËÓ!='½ÂJ =ĞC:Ü/X=è'}=—š¼yÆ‚=F«°¼ÀÍ)=¥æS¼‚÷†½­®¼=Tˆ=@C‹½ÊF½Îå1=Š_.½<K;*n½2€¬;0(%½Ôu˜<‚–=Ğë‚<ÿ7†½7ë=È§=Ò™½¼Ç‹=¬“½;r =!D¡»#=Ú»§2&½£g†=x§\<‚ß½»—,A»åew=©=8sB½m_—½üêf½¡S9½-n‹½…]ö¼S½x.º°°Â<PA[=Y6a½[t½?­½ˆ{½&“;Äk½ØÛ{»ƒ×:¼)„½k½
+3=µÃ¼F¡–½ÜØŠ=uÖÔ¼Õ$<©>‰=¸õ)=Wò‰½N¿–=rK¾¼$®<ìô=XHî<9Mi=[	½h«}=ôùX=®•½B…ş¼ÿ|“=]X}½	mš½ÉÍR=ğ<z²<·ˆ=?u†;ai¦=)ƒb½Ö¬’½ïs”¼2ê¥=6ë‘½ÀÑ=}Í®<¹ˆ½uö‹½Üì= =§×»ÔŞ=‹¨:=hp½,‡“½a	c¼«}D¼À½à¬³<g÷‚½xÖ¥=`‰¼!ª>½Î(Z¼ß#‡½“­“½¥Å<iX»¼Ö8½šj=fQ…=„<®*½K¾9=ë¼*½ä…¼ºâ¥¼]Â¤=	u¼$ª™½ÍØ¼~nú<ƒ˜=ùd½7qp½=Â¼®;sŒ½*#=œ€¼§F=}uË<¯ßY¼/oö»ÚÑ<Ñ_1½ù°¼è6=JS˜½éç‡¼!<Œ0½Æ–!=„)=õñE¼NYÛ¼z3%=dÔ™;Ñöƒ½í¸D=W¨=Ğ’=]J<½£r=×?½°S½èmt=á´p½½Şœ=çB§=mie½ib={-‚¼Ì±¼§#O<”ë =Ph½=\§=*o=¢2E½™.!=[fr<m•;=­Yşº*òæ<Ê¾<˜~Ÿ=!x@<Y‹=6äa<¾âÛ<Ù¼I¼2E€½l¤=»¬8½Ë¦2=Œ<ÅY]=[†¡½,¿ş»j£½V†½÷ñ<‹E¡¼Mûc=g£~=eV98¶Ê¼¢Ãl=)¹¢= 	%<um½1´=Õãc¼›~{½‹õ’<¬dÿ:vÜ¡:ÌÊ©=/A-=ùzW=“5:jû†¼×ûÿ<|c½>G¡=³°)<°¢½ïE½2˜$=¢‹<Ï–(=ÏL¨½}×¹»_K=B<=K”;ù¼¨½o&•==LU=j¹M=®»I=c9¼Ùb=Lôg=¹©<‚ƒ½Mzn=Œ9'½—‹‘=r™T½,¼»íù½#å:½œ(á¼¶ü[=Ö‰á<ØØû»‰½Ê=½ÚA=:r½w™ƒ½K6;½ Dä¼)°½Í¢4=€¼‚ºO¡=½b+½,Èâ<¾FQ=M*½)‰=p<½œºN½¨:=´F¦»şÈy½;<S»ç3–=#Ü›<Ãˆ¼Uw¼ólK½€(B=p~´:U0½":;ËÓ<4Ag;wRß»‘n ½J¢$»¾cÚ¼(Ü‹º“¬Q½,É =îUS½Î—Ü¼“ì½“Õ+½x›:â½p¿½gæ<u=ni"½2ö5=ŞŒÊ<ÓÁƒ=@<e	Œ=aÊ™½?äÆ<°¨’½LO=àò½rõ‹¼]=ÆŸ=¾/«¼¦|D½›…:=‰2½~ƒ ½*X€½:™©=Kô¡;„y…<‚zF½=¹Ô¡½:-Æ¼Ò¦P¼æáH=ƒkş»+D<Ô‚=A]ğ<Æ¦Š=Š¤è¼ÉıR=› S¼•ÔÅ»á‘<¬Š¤=qú°9°Ğ¼¬˜½™›W½6D=8¤¼Eôå¼…1”<¿i<¢]¼m¡=ÑÚP=ŸR¦<v²!½}g½5g”=’ïŒ<³ïš½ºÊ7¼	•™<4J¸<hÌ=ò,/;€‰$¼¬Yq=)¨I¼øñÛ<Ôª½áñ¼uº€½^Ä<RÍ…½U‚=¶V½ùîi½`T¤;ÙÚ ½µXL½áñy=ƒ¨Û<Â·_<!Ø'=›ä¼Üã<L¯¤=©½¹ˆ	=­=Ğ>¼nŒ=W³¼nJˆ¼·®<ûS¼uC³¼ï…¼‚´‹<Š<½ŸU‚½ZÀ…½+ã§=¦;Ì=Šv£½”ÊG¼ˆs…½óÎë»É˜=U¸w=¯}ö¼‹k9½M¥‹½S(½nxé<ÔJ½Z;=Æ6õ¼$=u(¥¼Ûûr¼t;I=œGo=upv=bCw=O^¡½7<=S…2½É*r=HÊ„=õ±ã»®cë<Ám<Òø=íd=Ï•Å<+°ä¼ÍV;÷­<ü½qbà<ºf^½‡wX=Tğ˜=ÃÒ9<ñæ=^”ë:R¥V=¶H*=õ8½qáˆ½Êå£¼†Ü=¸~¼.qŠ¼JgN=®ï˜=ô…=WÊ<{-=NÕ9<²³™½èN©½»ù½–½®B=ÁßÀ»Ê™l½Uº”<µå9UÍL½àN£½r<É§:ÌCò¼•O>½£´¼]”=©–ˆ½bB½Ù6Ù¼+nœ=Ÿf¦;·²h=´}¼:˜U¼ÎıA=ST½øşJ=İK•=H÷
+=ÓªR=¿B„½ t=_ÒM½@=ÅÕ<éÍÇ;¼Ñ°<Áq§½Ëş¢=qÿ¯»Ôm˜=ÿ´;²"½e¤U=Ğº\ÅX½+<öß©½SÅR½V°Š½¨AŒ;…é;½²Dîº]Æ½Ş	“½Ì²¼ëÚ <_u=Cké¼†Z¢=†t½Uì< Š™½İš=ôÓ ½Z–==ë‰ƒ;»B	½¿¢¼¬ÿ¼_¸P=&Ky=m¢=±]¢¼²ÌÍ¼V+½CÔº»Ú¥<aÁà»\½)kÉ;vB"»ö‚ˆ½9­¹¼·}_»6Á¥½­Ş=<Èt»<,÷ÿ»§<¼€ã;®<UŠ#½Ø$ş»^ D=-È¼¥õ¸WÚ½è½Ka¼sàë¼ ï¥=f’¼Çj½>‡‘=ë¡\½MB=3¢
+¼ÿ†<	[§½•İš=¹uº )+½^–s½…`x<6"¡½;}=«;=ûì“=Ñö—=éI½9Û¸¼ƒQ=økZ=ˆ§= ½ FD<™j9»Í“D=9:'½kš=YÊ¼#Œ)=ıÅ€=ctª½ƒa~<nj½ÀS$=–&’=ùØ¼:Kg½|-½í„="3]¼]~½e°‹=¢Ç_=Ê¼(<¿£'<øó¤=-øE=åv<[˜ó:óÖÛ<€)|½~9=ih=<‡F=¦ƒ¼ãı›½«
+½‡ç =l-á¼&.y½§=IJq½t±Š=9˜=İ\-¼ÁF=”Ÿ‚=#” ½³6½†•1<êÖ<š i½HˆŒ½F£=ß ½¼x¦½wñ=D„/½Í?î¼¡mï¼ü‰=àä=Å:§=WCñ¼İhw=b}Š½´N=âƒ_;=òK;n[‘=»%Ñ;Î*½}B<½­9]<Û`ä¼å“,=‘‰½ã_e½JØ”=U"½ß3¨½`4t=™;¹¼Ö:®{S=`ãã<¸½£½[ñt<!\¥=¢Æ»W7x=íƒ•=”û<Ì¾½àh’=_Ë†=è¤Ì<!Õà»	k½–<'í¼ğ˜= #ª½f0“<
+æºµ?e9¸)¼v=ŒŠ’½{ì’<EIc½Ÿ0Ù<ÊÕç»B-<Gz@=Q¸½Z‰½¼:½J‹=ìŠ½”tX=÷ñ¼*ZBtrunk.0.conv2.biasJ@'œ;¥Í=®ğ¼Fk½/	ç<"N=˜]ş<m:>»†”<ŒO=OÙ<Ş.)½v=„À6¼l¨½7öÍ¼*:Bmove_head.0.weightJ€JÚ<~$‹½ë1Ä½õ•=ërÛ=9£¾¤ÿÕ=Ã½#ş<zßø=k*¨½÷ ]½™=±5¨½_SQ½òmá½N{<Úå§=z=¢o¿¼)êş=åÑ=]K’½sÔ™=Èö¼s-=ºi<Rfk=ïÊˆ½õœ½v]™½®½Vég½‘=Æ=yÓË<¼È=%ƒÌ=çÙ=ï^§=¬ñ†º®Ñ=j‡½)<;#<÷İÛ½JÜ=eî¼ÌËÍ=Øu=¶’½£=
+ül½‰[„½4º*=İƒ=_™™½ıô‡½OË=ı·E½.~´½Õ¶ã½ q›=¹Á=1J>içÉ½xı€<8Ñ<¹ÖT<)Ù<ƒgø½
+B¾—ş^½²ÔE<kö"<Â™¼$I¾ğë§=ğF´½dÿ<Ä½æÚÁ=ÓrØ=‡Œ½ºæ=ğ"½}¨¾ç
+®¼ÂúÊ½gYà<&İÏ<«Cm½·½!ˆ=÷:“½]=µ#Ç½|)=°æ½Æuà½G_Î<zÀb<R™Æ½Égì=ÓB½İ4±=êå
+½„Õ³=¼¢½êº½˜‚Û½ÂF‰½¸³’½)]u=b±½¤L¶¼»gC½DK½ÉÂƒ¼·a”=Í]½Uá½n·=‚Cœ½“¹=¹úZ¼T~¼í8ü=£Á<ÿFó½ìâ ¾BŒû½îrÆ½WhB=sb_=äX‹=5r÷½M˜¡=eî=bS=°	T½Ï1é½$ï>S<Dóç<JÏ¢;*Œ´=Ï&¾•ò‡=YÃ¶½Îmù="ßÑ½8í¼å¹1=#Ô2=æ3=ı¡­;{¦=äş´½Ö5ş»dõ=¶¶×=*ìÚ½6MT½—C´½µöŠ½'(½*¤¼ªUB=3Ñ¼4×<Qş¼åb¾Íˆ<ƒe¼;LŸ¶½Mx¾®Ê=ÿ½Ám×<èë¼9n½@´W½4>.ï½ù‡½œ–½ìL=½NXˆ=Xï=ÂÈİ=sÛ‚½W­j½yƒU=îX=xá½çØs½„}½üeQ¼Í=½ÍßÏ½—´¼o­ø¼ÿ$%<ÿL½ô{½æğ=}ü½, =„ä¯½¹&i½šÚZ=bÔ<eÈÊ½7äÏ=£j½ñ¸’u’¼­aÍ='2=ú—z=¡÷é¼1>ÓLQ=½„=æ±Ğ¼@Ş½6TÂ=?zï½í¾$YL<ÛëÏ¼Í¾Á½ºÿÎ=•ğX<ÜAy½Ôí¬=ğg>=Q÷Ñ½ŸÌ±¼C³ç½½Û•½êÁ<– =ÖP½­Y=½(¤å½·?¦½t¸¼V™š;öL—=Ì¥²=.®ê=h,Ñ<ÛùÆ½%½m¤ì½×o%¼üÑŒ=£)v<Q™u=±ã=è‹=³ªß¼* õ=•=`“Ç½”š<9´=u€,= p>“y°½ªx—<[>¦¨½Õ½Ï6¶=‰y‡=- Ó=ğÍº¼ZgŸ=1ç½2›½ÿr¬<œÕ¾½à<»v¬H½]ë>M® ½›+;=†Î<“>Åp³:"Ç˜=}¶½¿ıÁ½ê4‹=J§=/ˆ½tm×=íY1= g˜½‹¯=…±>‡Ü	½RŞĞ=à&½Õfü½E|Ô½5Ù4½çXş="b=wŞç=‚Iˆ=4´ôºs°±½áfô½×4½„‚m½×ò=Xè½Ÿ‚¼ÊÃ<æÀÜ=]]¼k=ë†¹½& ¾N¥¼iv=Ct¨=D=ÊĞË=2½Òãñ<½ß=Óq¦½Rº=¿ÔÙ½Mé®=Ÿ2Œ=^êê=×¡h¼À•ì»‡¡½´ö=…ó”»È½§ˆ<ĞÕ‹=gˆ½¹#Ö½Óï½¬g"=7qX<’½öã‹<Êå.¼7_Ğ=_½ª>–q£:0â¼=¬‰X=_BÊ½”äÀ=?H<½tà´½*`k=›iË<4A‡½¾±|½0ë=m¾‚Ô™<QÚ-;—´Ö½—Éi=ƒñ½™?€» ã¼:—=Ê4è¼éÊø½NÀ#¼êºÓ=‡åš½ôŸâ=3°•=‚|u¼Wq…»¸Ş=¬;İí‘<ã±0<…õ!<yié½ÇN›½+0ø=–2 =ıôß;Á)ş=VR½æf=™ÂŒ½ÀäÏ=|@”=—_9=Â¥ ¼A1·=¼A’=¿‹=›<H½yp;V ½½‰…=KYç=L=@"½ º™=­¼Ò€ş=ù
+¾ÊÖ='zí½‰$€=Æ.Á=Ø*Î=‚m0½	=<§Ë=™c8½ïïû=&¸=—…=é[½Ú
+¼=üˆ½2şÚ½ o(½»
+F¼™§©=?Ô]=ÜA=%#½§¿Ğ=µW >³ç½óõñ=ÈèÒ<™‚;=&/R=­³œ=—!;~
+½ñc9½±™¬½œ¥»3õ–½¦z =Å‡À½aÃé=¯xí½>ïß=°s<Í}ı½ÌD!=©!­½çÕ½v|â;£½Âº=í«Ô=ğŸö½C¼>Ë•½ÁÔ¼xP®=ı¦`½÷ˆ‡½-©û¼c8R=ôSº»ûô=Â5h=Õbõ½3•Á½„)<C×¤»9q#½à0=¡¶a=	œ½r–Ö¼!@=ÖåB=A¼3‡=m2@=Cdü½‚w ¾¥;Û8=³¿½(|Š½| ¾¬»Ë<ÂèÂ=oAî=©ôÚ½¦¥Ï=jW½Öì½M”¬=‡÷á=íÙÜ»4}½‘c†<†Z|=‹¸x=Ço‡½`;Ğ
+=§Ó›<¨ß<€Ãô<ì’=‘=rˆ½¸Ş=Ş'
+½†&Û½f²=ª«½]ã¾ÿ6¼l{>·»Ë½á/é<l¾Ğ½vï[=L&¶=T¯¼…[ï½ôÈ½p6¥½PßH½Öª€½¿«l=òò<<×½EÑˆ<5Lù½|™À=dó¼êyû=Ò=22š½T Ğ=LÄå½
+&ù½L#´= ş‰½°úÄ½ÑÌ®½Ñ	›½±©í½"Š<f”æ½{>½ßk©=ŸYÏ½©Ø¶=Ş>ñÌ£¼¾š¼°ÿ½u“ù=Ãt×=¡f¼¥ =Øì½¥¶½‘¯ü=\¾Ğïb¼h½/àı½Å°°<¾cj½BøÓ<sØH½œ2=ª(<†‘¾Ph«=ÅA¦=ÛáÍ½ŒN =p¸~½‡·¸=R½!°¨=Uª½ñÓ½>éZ=I‹=DÃu½»Å=ŞwÌ<iŠ€=ÁuŸ½I#=|ı=€œ=#ø=~ª=N)>ÿ¬k½Çˆİ½òm¾<¨»‰ ¼B†Ø½¦ò•»éù|;¼Ó¤=5=XÑµ<Š2½=›ªf¼ÚRØ=§´ô½g¦|»éÛp½z‹¬=pQ½¶Ğµ½¸dµ¼[8cü´=t'”=ş4ó½BEc½'m‚½±â»Tøn=Ç€œ¼lÍô=ñ
+m<>Ø”=K½Xå›=¸÷R=…5Ÿ;÷t»~Jn=Èç—<eŒ©½@Ü&½åe°½€s =RÀÉ=,cš½ÊY4=«›Ï½êŒ]=ú'ü½Y@S½©ÅºËz¶¼qV—=´vV½ŞD2=q8l=Gş=cL¾Ÿ•½ví½/ä»‡N=j2½=ÔŞ<N.¸½¾úÛğ=ÚÙë9ìûî½êã½ò?N=QE‡»ñ<±=8+¸¼‡<—	ü=^Ğî½ÓõU<ßåÚ½î3µ½ëÎû½ã„=ãÓ¼EC=Ê†s<t/=šêá½Z»>½VJ½LQÃ½lçd=N¤˜=¤†B½BË·½\ü‹½`µú½œ	¯½‰&½¸k±<*½ÎEÜ½‡×‡=ßõÖ=¢øË;†û˜¼¼æm½Œa/=KÄ+<	éu½Ì¸=lj="¨Æ=ƒ¹=Ë‘Ÿ½ü3ö=FE*»ib÷½îuª=õ¬½'˜|½¡Ñ<ä¾=^¬<–îå½×·½ÈzG=]p½Àá={ê=?¯½¬8è½ûc4½Í &¼	5½İ6>íÉ ½6É›=‰…P=¦U÷=j¾¿eÄ=W+½c‡=½¬ƒ;¡R¶=¡ñ‰=ü›½iŠ =%„¯»u 1=)dÉ¸wk½ÚÜx=Ø‡å=e+=º1½Øßê:<¿Ì<cQœ½[ä=ú=ºi=\ù=£Œ¼zñÊ=˜C|¼ıÂØ=â»¡½£}¾-ÑŠ=639=?ÿ½–i=èÔå¼ÂàZ=P6ô=
+Ù=ŞKš;àp„=–Fù½qõ<.=0{‰=4B=¿X´=_<¢/=Ôñ¾Şí€½ê“u=ôç9=Le=¡LY=•8ã½Ğî1=Ü!½(,®¼Ğ)¼(êâ=®Úğ=Ch…=šQ½Å~=r9=ãúÍ=‹)<vı½•X=Ö½¾ª‹<®¦¯=H^=ş=g¡>°ôõ½xèS;õE=CÔ¼{¶Š½Ê~>{d¡½â¹ø½¬°õ½]n’½c@b<Ç~µ=¸#¼â-Ó½B|Ç=¼rB½…N~»"j=q†¼ÅÄS=ÍÕ`=„6±½ĞÏñ=Z3²=ØÂÌ»áA­=…½æå¼¯·`=izÇ½5½ní²½08¼0nT½aÜ1½ë¼“üÎ=ÿH=µÜ¾[3º½ş'¼ª·1=Z§=GÙõ=ljµ½Zş=œ´=­ûÕ½J;İ½ÚêÑ½¼k';r8é¼Å_¾BÁ½#s¨=µº¼TšÖ½ï©°½ÊH=ÙN(=oi½^4Ü½vqd= ½0ë½\•ö=ù<X=Ô|¶¼-ã<şkÚ=Wûî½ŸşÕ¼“r>½›¾İä=ë/ş½8dX½…ˆ=F_ó=0½Ç¾Ş=×¾/»`…ø½k©ú½ çy½¬"Rº³Ú=ù»e½,¶¦¼aÖ·=˜½Œi=<m6¼*XBmove_head.0.biasJ@Ú™Q½Ö;®½×ú>şo½+¢]<áÅ:=‰Ç<…Ñ-¼öäÏ¼)]b½äÜ9=?×½UuH=P‚Š=Á©>=Ô!}½*\Bmove_head.2.weightJ@È0¾ÈÛ‹½|·£= ¶Ü<|>z>zî,>lŠï½Æé7>zñ¾ÌÑ¬½$¿=>^-<¾K½¼eR¾ˆ™í=¦r7>*Bmove_head.2.biasJäa>*Bvalue_head.0.weightJ€ğx²½jK=¾*>ú%¾<ª½¼ŸR¾¦±G>`ÊÍ¼@6= =o<pn=tQà½˜Õz>^$h¾°ü½R¾^<.¾À‰	>bá;>,Hò= Y™=„Â*>à=	>¨ó”½ğœØ½¤´—=T® >ç*> »ˆ:xê>^Å7¾œmÔ=šA[>àË<Æ>øö`>AF¾l&>èWí=Z‡>2} >f">p£=¤>(/h¾B
+¾.>Üì~>ØË˜½ÏD>0ß¼l >Ğ‚¦¼ıø=ôOŞ½èvR¾¸>4àÖ½ş>>è[
+=è³Ğ½hVv>>‹t>¹¾¬´ã=|ß’=Ö:¾h=rE`¾ĞRœ<Èû]¾¤êZ>: >zÊJ>ĞŒF=8ûÙ½Ì>¸~á=‚v>˜Ü½fí~>ÎI#¾ÜSd¾Ôïˆ=NTg>€õ=L“½ÔXZ¾6ä+>jÄ{¾PÓ½L>Æ¾ '¾î¾Xˆô=ìBÚ½Li½HCv½Œö
+>¬Ş`>àz< A:„Ñ¼Üâó=4·8>ø”r=&/>ñ ½àÜI¼00U¾­Ş=êÃ¾(4½vz¾p#¯<D,¡=lÏ>À\a½  E<®p> O;ÆU8>šÉz>øÕY> Dè=~‚#>Ì¯i>`'É¼²eM>\¤Ò½Ü/¢½Øéå=X?¾ğ;Ä½`7\<pÂ¨< ZO<p1	½¸û¢=œUw>¤Œ«½ÜÕ> Éz=Æò!>öĞP> İÃ¼×T½ôïÉ½Øß½€›Ù½XÛ|½RŸ>è­™=Hñ½ÂÊ> ©·< "<Ì²Å=hf¾´Ø¼hDC>„Û%>²N>°°½àÎ<f-&>àJ2=Rù>"¶>8à=ìÜğ=ˆ+¾æÿ`¾>«}¾,H>f¾†HI¾Àê=3E½(¢=ôµ…½>YF>¸r¾ÀG|¾\><-Ş½8ñz= –º=p· =Ğ³!¾@Ş<ª›'¾ÒòW>Ğ=¶é8>®×4>hñÙ=$×´=Â^>L5#¾R+A>ˆ \½>ÙE>€‰¼|Cí=
+=>ˆB=àŠF½DÕĞ=D¾ğ'Ò¼0zP½ÆD¾`áA¼€&n=X×x¾­Q>îü>H’|>ŒÜ½Šr5¾ÖA>Ø p>â5¾æ/¾p—¼ü­Y>ØX½`2u¾8ÓÓ½ê€¾\A>ü>;¾B?>pG¿=`Ú¶¼\…€½j>Ìô¾àÈÅ½¦âa>”ùÅ½ïÏ<ÆìO>ÔÆH¾ÈV)= 6ã;(=¾¨®N>HO0>°0†¼€FÜ¼<t>Ğe©½hî>*YBvalue_head.0.biasJ@Æ*¾,JR¾pì*>¸¡.>G¾à}b½Ù=ŠÀ>X‰>ªj3>Tê½ˆ3Z=0ç[>ğR¾ğ&>°‡=*]Bvalue_head.2.weightJ@@3<àš}>ªÔ½ˆùŒ½À=>¾ªŠW>z ;¾rñd>a<¾¨¾>¼ªÿ½üø`>Şf+¾jÅ%¾¸¹“½ÑM¾*Bvalue_head.2.biasJFUs>*Bval_62J       *&Bval_63Jÿÿÿÿÿÿÿÿ       d       *Bval_32Jd       *Bval_64Jÿÿÿÿÿÿÿÿ       *Bval_42JÿÿÿÿÿÿÿÿZĞ
+planes
+
+batch
+
+
+
+
+"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"+
+!pkg.torch.onnx.original_node_nameplanesZÊ
+	move_from
+	
+moves"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone".
+!pkg.torch.onnx.original_node_name	move_fromZÆ
+move_to
+	
+moves"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone",
+!pkg.torch.onnx.original_node_namemove_toZÖ
+move_captured
+
+moves
+d"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"2
+!pkg.torch.onnx.original_node_namemove_capturedZÎ
+	move_kind
+
+moves
+"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone".
+!pkg.torch.onnx.original_node_name	move_kindZÔ
+move_scalars
+
+moves
+"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"1
+!pkg.torch.onnx.original_node_namemove_scalarsZÒ
+move_position
+	
+moves"=
+/pkg.torch.export.graph_signature.InputSpec.kind
+USER_INPUT"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"2
+!pkg.torch.onnx.original_node_namemove_positionb
+move_logits
+	
+moves"?
+0pkg.torch.export.graph_signature.OutputSpec.kindUSER_OUTPUT".
+!pkg.torch.onnx.original_node_name	squeeze_1b‰
+value
+	
+batch"?
+0pkg.torch.export.graph_signature.OutputSpec.kindUSER_OUTPUT".
+!pkg.torch.onnx.original_node_name	squeeze_2j'
+stem.0.weight
+
+
+
+
+j
+stem.0.bias
+
+
+j.
+trunk.0.conv1.weight
+
+
+
+
+j 
+trunk.0.conv1.bias
+
+
+j.
+trunk.0.conv2.weight
+
+
+
+
+j 
+trunk.0.conv2.bias
+
+
+jÜ
+move_head.0.weight
+
+
+:"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"9
+!pkg.torch.onnx.original_node_namep_move_head_0_weightjÔ
+move_head.0.bias
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"7
+!pkg.torch.onnx.original_node_namep_move_head_0_biasjÜ
+move_head.2.weight
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"9
+!pkg.torch.onnx.original_node_namep_move_head_2_weightjÔ
+move_head.2.bias
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"7
+!pkg.torch.onnx.original_node_namep_move_head_2_biasjŞ
+value_head.0.weight
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone":
+!pkg.torch.onnx.original_node_namep_value_head_0_weightjÖ
+value_head.0.bias
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"8
+!pkg.torch.onnx.original_node_namep_value_head_0_biasjŞ
+value_head.2.weight
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone":
+!pkg.torch.onnx.original_node_namep_value_head_2_weightjÖ
+value_head.2.bias
+
+
+"<
+/pkg.torch.export.graph_signature.InputSpec.kind	PARAMETER"=
+5pkg.torch.export.graph_signature.InputSpec.persistentNone"8
+!pkg.torch.onnx.original_node_namep_value_head_2_biasjR
+val_62
+
+
+"<
+$pkg.onnxscript.optimizer.folded_from['val_53', 'val_61']j
+val_63
+
+
+j
+val_32
+ j
+val_64
+
+
+j
+val_42
+
+
+j&
+getitem
+
+batch
+
+
+
+
+j#
+relu
+
+batch
+
+
+
+
+j(
+	getitem_3
+
+batch
+
+
+
+
+j%
+relu_1
+
+batch
+
+
+
+
+j(
+	getitem_6
+
+batch
+
+
+
+
+j"
+add
+
+batch
+
+
+
+
+j%
+relu_2
+
+batch
+
+
+
+
+j
+view
+
+batch
+
+dj$
+	transpose
+
+batch
+d
+j'
+_unsafe_view
+
+	100*batch
+j
+mul_26
+	
+movesj
+add_1
+	
+movesj
+val_43
+
+moves
+j
+val_45
+
+moves
+j
+add_2
+	
+movesj
+val_50
+
+moves
+j
+val_52
+
+moves
+j$
+	unsqueeze
+
+moves
+
+dj
+val_58
+
+moves
+j!
+val_60
+
+moves
+d
+j
+bmm
+
+moves
+
+j
+squeeze
+
+moves
+j
+cat
+
+moves
+:j
+linear
+
+moves
+j
+relu_3
+
+moves
+j
+linear_1
+
+moves
+j
+mean
+
+batch
+j
+linear_2
+
+batch
+j
+relu_4
+
+batch
+j
+linear_3
+
+batch
+j
+tanh
+
+batch
+‚»
+0pkg.torch.export.ExportedProgram.graph_signature†
+# inputs
+p_stem_0_weight: PARAMETER target='stem.0.weight'
+p_stem_0_bias: PARAMETER target='stem.0.bias'
+p_stem_1_weight: PARAMETER target='stem.1.weight'
+p_stem_1_bias: PARAMETER target='stem.1.bias'
+p_trunk_0_conv1_weight: PARAMETER target='trunk.0.conv1.weight'
+p_trunk_0_conv1_bias: PARAMETER target='trunk.0.conv1.bias'
+p_trunk_0_norm1_weight: PARAMETER target='trunk.0.norm1.weight'
+p_trunk_0_norm1_bias: PARAMETER target='trunk.0.norm1.bias'
+p_trunk_0_conv2_weight: PARAMETER target='trunk.0.conv2.weight'
+p_trunk_0_conv2_bias: PARAMETER target='trunk.0.conv2.bias'
+p_trunk_0_norm2_weight: PARAMETER target='trunk.0.norm2.weight'
+p_trunk_0_norm2_bias: PARAMETER target='trunk.0.norm2.bias'
+p_move_head_0_weight: PARAMETER target='move_head.0.weight'
+p_move_head_0_bias: PARAMETER target='move_head.0.bias'
+p_move_head_2_weight: PARAMETER target='move_head.2.weight'
+p_move_head_2_bias: PARAMETER target='move_head.2.bias'
+p_value_head_0_weight: PARAMETER target='value_head.0.weight'
+p_value_head_0_bias: PARAMETER target='value_head.0.bias'
+p_value_head_2_weight: PARAMETER target='value_head.2.weight'
+p_value_head_2_bias: PARAMETER target='value_head.2.bias'
+b_stem_1_running_mean: BUFFER target='stem.1.running_mean' persistent=True
+b_stem_1_running_var: BUFFER target='stem.1.running_var' persistent=True
+b_stem_1_num_batches_tracked: BUFFER target='stem.1.num_batches_tracked' persistent=True
+b_trunk_0_norm1_running_mean: BUFFER target='trunk.0.norm1.running_mean' persistent=True
+b_trunk_0_norm1_running_var: BUFFER target='trunk.0.norm1.running_var' persistent=True
+b_trunk_0_norm1_num_batches_tracked: BUFFER target='trunk.0.norm1.num_batches_tracked' persistent=True
+b_trunk_0_norm2_running_mean: BUFFER target='trunk.0.norm2.running_mean' persistent=True
+b_trunk_0_norm2_running_var: BUFFER target='trunk.0.norm2.running_var' persistent=True
+b_trunk_0_norm2_num_batches_tracked: BUFFER target='trunk.0.norm2.num_batches_tracked' persistent=True
+planes: USER_INPUT
+move_from: USER_INPUT
+move_to: USER_INPUT
+move_captured: USER_INPUT
+move_kind: USER_INPUT
+move_scalars: USER_INPUT
+move_position: USER_INPUT
+
+# outputs
+squeeze_1: USER_OUTPUT
+squeeze_2: USER_OUTPUT
+‚^
+2pkg.torch.export.ExportedProgram.range_constraints({s84: VR[1, int_oo], s12: VR[1, int_oo]}B
+ r
+engine_version1r´
+planes©["chess-K", "chess-Q", "chess-R", "chess-B", "chess-N", "chess-P", "chess-P-reversed", "stack-height", "stack-pawns", "stack-kings", "top-is-king", "ring", "chess-to-move", "chess-two-moves", "castle-king-side", "castle-queen-side", "corners-visited", "quiet-turns", "repetitions", "di-passaggio"]rM
+
+move_kinds?["chess", "chess-promotion", "step", "double", "jump", "ortho"]r8
+move_scalars(["lifted", "distance", "chain", "flips"]r
+width16r
+blocks1r
+name"dummy"

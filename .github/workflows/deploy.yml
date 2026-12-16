@@ -13,6 +13,10 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  # onnxruntime-node bundles its CPU runtime; skip the optional GPU download in CI.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   build:
     runs-on: ubuntu-latest

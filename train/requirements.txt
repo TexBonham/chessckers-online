@@ -1,0 +1,6 @@
+# Training and model export (M1 runs on CPU; training uses the GPU machine's CUDA build of torch).
+torch>=2.5
+onnx>=1.17
+onnxscript>=0.2
+numpy>=2.0
+pytest>=8.0
