@@ -65,3 +65,26 @@ reads them unchanged. The differences:
   `chosen` (the move played) can differ from the marked move, and the marked move is still the target.
 - Game `i` of a shard uses seed `S + i`. A shard resumes after a crash: a partial last line is dropped and that game
   is replayed. `<shard>.progress.json` holds the progress, and `<shard>.done` is written once every game is in.
+
+## Packed training data
+
+`python -m train.pack` (`train/pack.py`) turns records into `train/` and `val/` folders of `chunk-NNNN.npz` files,
+plus `manifest.json` and `DONE`. Each chunk holds `N` positions and `M` moves:
+
+| Array | Type | Shape | Meaning |
+| --- | --- | --- | --- |
+| `planes` | float16 | `[N, C, 10, 10]` | the `planes` input (float16 keeps every plane value within 5e-4) |
+| `move_offset` | int64 | `[N + 1]` | position `i`'s moves are rows `move_offset[i] .. move_offset[i+1] - 1` |
+| `move_from`, `move_to` | int16 | `[M]` | as the contract inputs |
+| `move_captured`, `move_kind` | uint8 | `[M, 100]`, `[M, K]` | as the contract inputs (0/1) |
+| `move_scalars` | float32 | `[M, S]` | as the contract input |
+| `policy` | float32 | `[M]` | visits ÷ their sum within the position (the policy target) |
+| `value` | float32 | `[N]` | +1 / 0 / −1 for the side to move (the value target; capped games use the adjudication) |
+| `game` | int64 | `[N]` | which packed game the position came from |
+
+Whole games go to `val/` by a hash of (seed, model, game seed), so the split is the same on every re-pack.
+`--mix <folder>=<share>` adds a seeded sample of another folder's positions making up `share` of each side, which
+the climb uses to keep 20% teacher positions among the self-play ones. The manifest records the contract lists, and
+the model metadata is built from them (`train/export.py`, `meta_from_manifest`).
+
+`python -m train.train --init <best.pt>` warm-starts from a model of the same width and depth.

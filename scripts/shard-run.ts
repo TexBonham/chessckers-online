@@ -126,9 +126,7 @@ function readShard(k: number): ShardProgress {
   const finished = existsSync(`${file}.done`);
   let done = 0;
   let playedThisRun = 0;
-  if (finished) {
-    done = s.games;
-  } else if (existsSync(`${file}.progress.json`)) {
+  if (existsSync(`${file}.progress.json`)) {
     try {
       const p = JSON.parse(readFileSync(`${file}.progress.json`, 'utf8')) as { done: number; playedThisRun: number };
       done = p.done;
@@ -136,6 +134,9 @@ function readShard(k: number): ShardProgress {
     } catch {
       // Being rewritten right now; the next report reads it.
     }
+  }
+  if (finished) {
+    done = s.games;
   }
   if (resumedDone.has(k)) {
     playedThisRun = 0;

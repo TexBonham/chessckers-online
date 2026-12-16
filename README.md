@@ -79,6 +79,13 @@ Strength at 0.5 s per move, 20 games per match with each bot playing both sides 
 | Monte Carlo Medium v. Search Easy | Monte Carlo 16 W 2 D 2 L, 80% (gate: at least 70%) |
 | Search Medium v. Monte Carlo Medium | Search 20 W 0 D 0 L (reported, not gated) |
 
+## Trained bot (in progress)
+
+A bot that learns the game, AlphaZero-style (spec `docs/superpowers/specs/2026-12-06-self-trained-bot-design.md`).
+The TypeScript engine plays the games and turns positions into tensors (`src/train/`). PyTorch trains on them
+(`train/`, Python, GPU), and models come back as ONNX (`train/CONTRACT.md`). The arena plays a trained model with
+`trained:<model.onnx>[:<simulations>]`. How to run, check, resume and stop training is in `train/RUNBOOK.md`.
+
 ### Manual security-rules checklist (if you can't run the emulator)
 
 With two browsers (e.g. a normal and a private window) on the live site:

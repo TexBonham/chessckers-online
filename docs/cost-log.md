@@ -20,3 +20,10 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-15 | Position tools design + plan; trained-bot M1 plan and settled questions | inline | ~60K | `docs/superpowers/specs`, `plans`; ~25 calls |
 | 2026-12-15 | Position tools build (8 tasks) and self-review | inline | ~180K | PR #8; ~90 calls incl. Chrome |
 | 2026-12-15 | Trained bot M1: planes, move features, async search, ONNX contract, self-play, Python reader | inline | ~200K | PR #9; ~80 calls |
+| 2026-12-15 | M2: machine setup check, teacher timing, M2 plan (rev 2 with the climb) | inline | ~70K | `AITRAIN\setup.ps1`, plan; ~25 calls |
+| 2026-12-15 | M2 T0-T1: corrections; teacher games with resume | inline | ~45K | `src/train/teacher.ts`; ~15 calls |
+| 2026-12-15 | M2 T2: parallel teacher runner; 10k-game run launched | inline | ~25K | `src/train/run-status.ts`; ~10 calls |
+| 2026-12-15 | M2 T3-T4: packing; GPU training with checkpoints and export | inline | ~70K | `train/pack.py`, `train/train.py`; ~20 calls, found the cp1252 log crash |
+| 2026-12-15 | M2 T5-T6: trained bot in the arena; balance report | inline | ~70K | `src/train/trained-bot.ts`, `balance.ts`; ~25 calls |
+| 2026-12-15 | M2 T9-T10: ladder controller, shard runner, arena slices; mixing and warm starts | inline | ~110K | `src/train/ladder.ts`, `scripts/shard-run.ts`; ~35 calls incl. smoke climbs |
+| 2026-12-15 | M2 T7-T8 prep: unattended pipeline, runbook, contract | inline | ~35K | `scripts/m2-pipeline.ps1`, `train/RUNBOOK.md`; ~12 calls |
