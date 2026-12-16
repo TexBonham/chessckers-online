@@ -1,7 +1,8 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { playMatch } from '../src/bot/registry';
 import type { BotTally, GameRecord, Tally } from '../src/bot/registry';
+import { writeAtomic } from '../src/train/atomic-file';
 import { makeAnyBot } from '../src/train/trained-bot';
 
 function arg(name: string, fallback: string): string {
@@ -47,8 +48,7 @@ function progress(): void {
   if (reportFile === '') {
     return;
   }
-  writeFileSync(`${reportFile}.progress.json.tmp`, `${JSON.stringify({ games, done: played, playedThisRun: played, updatedAt: new Date().toISOString() })}\n`);
-  renameSync(`${reportFile}.progress.json.tmp`, `${reportFile}.progress.json`);
+  writeAtomic(`${reportFile}.progress.json`, `${JSON.stringify({ games, done: played, playedThisRun: played, updatedAt: new Date().toISOString() })}\n`);
 }
 if (reportFile !== '') {
   mkdirSync(dirname(reportFile), { recursive: true });

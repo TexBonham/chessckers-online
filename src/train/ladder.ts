@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { writeAtomic } from './atomic-file';
 import type { BotTally, GameRecord, MatchReport, Tally } from '../bot/registry';
 
 /**
@@ -186,8 +187,7 @@ export function mergeReports(parts: MatchReport[]): MatchReport {
 }
 
 export function writeState(file: string, s: LadderState): void {
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(s, null, 1)}\n`);
-  renameSync(`${file}.tmp`, file);
+  writeAtomic(file, `${JSON.stringify(s, null, 1)}\n`);
 }
 
 const REQUIRED: (keyof LadderState)[] = ['version', 'rung', 'generation', 'round', 'stage', 'best', 'candidate', 'teacherDone', 'history'];

@@ -7,11 +7,12 @@
 // D/progress.json every 30 s, for arena the merged D/report.json, and D/DONE at the end. Re-running resumes:
 // teacher and self-play shards continue from their last whole game, an unfinished arena shard is replayed.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MatchReport } from '../src/bot/registry';
+import { writeAtomic } from '../src/train/atomic-file';
 import { mergeReports } from '../src/train/ladder';
 import { shardPlan, summarise, type Shard, type ShardProgress } from '../src/train/run-status';
 
@@ -21,11 +22,6 @@ function arg(name: string, fallback: string): string {
     return process.argv[i + 1];
   }
   return fallback;
-}
-
-function writeAtomic(file: string, text: string): void {
-  writeFileSync(`${file}.tmp`, text);
-  renameSync(`${file}.tmp`, file);
 }
 
 const kind = arg('kind', 'teacher');
