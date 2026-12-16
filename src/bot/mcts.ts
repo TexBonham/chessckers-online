@@ -1,5 +1,6 @@
 import { isKingAttacked } from '../engine/check';
-import { fastApply, fastLegalMoves, fastResult } from '../engine/fast';
+import { fastApply, fastLegalMoves, fastResult, zobrist } from '../engine/fast';
+import { movesEqual } from '../engine/rules';
 import type { GameState, Move, Result, Side } from '../engine/types';
 import { WEIGHTS, evaluate, material } from './evaluate';
 import { seeded } from './random';
@@ -429,6 +430,148 @@ export function mctsMove(s: GameState, o: MctsOptions): MctsResult {
     tree.iterate(root);
   }
   return { move: mostVisited(root, plan.candidates[0]), iterations: tree.iterations };
+}
+
+/** Most visits pondering grows the kept root to: bounds the tree's memory however long the player thinks. */
+export const PONDER_VISIT_CAP = 20_000;
+
+/** A Monte Carlo bot that keeps its tree between moves and grows it on the opponent's time (Hard). */
+export interface MctsSession {
+  move(s: GameState, o: MctsOptions): MctsResult;
+  /** Grows the tree for `s`, the opponent to move, for up to `ms` or until the kept root reaches the visit cap. */
+  ponder(s: GameState, ms: number): void;
+  reset(): void;
+  /** Visits the kept tree already has for `s` (0 when it does not reach it). */
+  visitsFor(s: GameState): number;
+}
+
+/** The kept node for the position with this key: the root, or a materialised child or grandchild of it. */
+function findKept(root: Node | null, key: string): Node | null {
+  if (root === null) {
+    return null;
+  }
+  if (root.state !== null && zobrist(root.state) === key) {
+    return root;
+  }
+  for (const child of root.children ?? []) {
+    if (child.state === null) {
+      continue;
+    }
+    if (zobrist(child.state) === key) {
+      return child;
+    }
+    for (const grand of child.children ?? []) {
+      if (grand.state !== null && zobrist(grand.state) === key) {
+        return grand;
+      }
+    }
+  }
+  return null;
+}
+
+/** Makes `node` a root for the real position `s`, letting the rest of the old tree go. */
+function detach(node: Node, s: GameState): void {
+  node.parent = null;
+  node.move = null;
+  node.state = s;
+}
+
+/** The root may only play the moves planRoot kept; children already grown keep their statistics. */
+function restrict(node: Node, candidates: Move[]): void {
+  node.legal = candidates;
+  if (node.children === null) {
+    return;
+  }
+  const kept = node.children.filter((c) => candidates.some((m) => movesEqual(m, c.move as Move)));
+  if (kept.length === 0) {
+    node.children = null;
+  } else {
+    node.children = kept;
+  }
+}
+
+/** The child reached by `move`, ready to be the next root, or null when the tree never grew it. */
+function childFor(node: Node | null, move: Move): Node | null {
+  if (node === null || node.children === null) {
+    return null;
+  }
+  const child = node.children.find((c) => c.move !== null && movesEqual(c.move, move));
+  if (child === undefined) {
+    return null;
+  }
+  materialise(child);
+  if (child.state === null) {
+    return null;
+  }
+  detach(child, child.state);
+  return child;
+}
+
+export function createMctsSession(o: { visitCap?: number } = {}): MctsSession {
+  let visitCap = PONDER_VISIT_CAP;
+  if (o.visitCap !== undefined) {
+    visitCap = o.visitCap;
+  }
+  let root: Node | null = null;
+  let ponderSeed = 0;
+  return {
+    move(s, mo) {
+      const plan = planRoot(s, mo.timeMs);
+      const kept = findKept(root, zobrist(s));
+      if (plan.decided !== null) {
+        root = childFor(kept, plan.decided);
+        return { move: plan.decided, iterations: 0 };
+      }
+      let start: Node;
+      if (kept === null) {
+        start = rootNode(s, plan.candidates);
+      } else {
+        start = kept;
+        detach(start, s);
+        restrict(start, plan.candidates);
+      }
+      const tree = new Tree(seeded(mo.seed), mo);
+      const limit = iterationLimit(mo);
+      while (tree.iterations < limit && performance.now() < plan.deadline) {
+        tree.iterate(start);
+      }
+      const move = mostVisited(start, plan.candidates[0]);
+      root = childFor(start, move);
+      return { move, iterations: tree.iterations };
+    },
+    ponder(s, ms) {
+      if (s.result !== null) {
+        return;
+      }
+      const legal = fastLegalMoves(s);
+      if (legal.length === 0) {
+        return;
+      }
+      const deadline = performance.now() + ms;
+      let start = findKept(root, zobrist(s));
+      if (start === null) {
+        start = rootNode(s, legal);
+      } else {
+        detach(start, s);
+      }
+      root = start;
+      ponderSeed++;
+      const tree = new Tree(seeded(ponderSeed), { timeMs: ms, seed: ponderSeed });
+      while (start.visits < visitCap && performance.now() < deadline) {
+        tree.iterate(start);
+      }
+    },
+    reset() {
+      root = null;
+    },
+    visitsFor(s) {
+      const node = findKept(root, zobrist(s));
+      if (node === null) {
+        return 0;
+      }
+      return node.visits;
+    },
+  };
 }
 
 /** Gamma(alpha) for alpha > 0 (Marsaglia and Tsang, with the boost for alpha < 1), from a seeded generator. */
