@@ -32,6 +32,11 @@ describe('Q3 notation', () => {
     expect(n(position({ c4: 'ppp', b3: 'P' }, checkersTurn), jump('c4', 3, [2]))).toBe('3:c4x→off ↩a2');
   });
 
+  it('writes a return in the middle of a chain where the chain goes on from', () => {
+    const jump = (from: string, dist: number, dirs: DiagDir[]): Move => ({ side: 'checkers', kind: 'jump', from: at(from), dist, dirs });
+    expect(n(position({ b6: 'pp', a5: 'B', c3: 'R' }, checkersTurn), jump('b6', 2, [2, 3]))).toBe('2:b6x→off↩a5xd2');
+  });
+
   it('writes sideways moves with the kings flipped', () => {
     const ortho = (from: string, count: number, dir: OrthoDir, dist: number): Move =>
       ({ side: 'checkers', kind: 'ortho', from: at(from), count, dir, dist, flips: [...Array(dist).keys()] });

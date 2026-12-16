@@ -244,7 +244,8 @@ suicide, off-board, long stack jumps and sideways captures (Q9). Pawns and pawn-
 
 **Chains, suicide, transient squares.** Jumped pieces are removed immediately; a chain may cross a square again; no
 180° reversals (Q12). Continuing from a transient square is always optional (Q13). Landing beyond the transient ring
-returns the piece at once — chains continue only from transient squares (Q14). The return square is the last
+returns the piece at once to its return square, and the chain goes on from there as from any landing (Q14, revised
+2026-12-15; it first read "chains continue only from transient squares"). The return square is the last
 on-board square passed over on the final jump (always empty) (Q15). A stack's suicide capture kills the whole stack
 (Q16). Suicide captures only into an enemy piece; a friendly piece on the landing square blocks; the piece on the
 landing square may be the chess king, which survives (Q17).
@@ -252,7 +253,10 @@ landing square may be the chess king, which survives (Q17).
 **Stacks.** A multi-square jump needs at least one enemy and no friendly pieces on the squares passed; empty squares
 allowed (Q18). A non-capturing stack move needs an empty path and may stop on a friendly stack (Q19). k pieces lifted
 off the top move as a k-stack captained by their own top piece (Q20). A chain's locked distance is squares passed
-over; a forced continuation (Clarification G) may go in any direction the top piece allows at that distance (Q21).
+over. A chain must go on only when its top piece has a capture of normal checkers' shape at that distance: the squares
+before the enemy empty, the enemy on the last square passed, an empty on-board square to land on — at distance 1,
+the standard capture; with the enemy one square further from the landing it is not forced (Clarification G, as
+ruled 2026-12-15). A forced chain may go on in any direction the top piece allows at that distance (Q21).
 The back-rank two-square move is for single pawns only, may end on a friendly piece (stacking), cannot pass over any
 piece (Q22).
 

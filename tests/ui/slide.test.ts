@@ -60,6 +60,13 @@ describe('slideFor', () => {
     expect(slide.lands).toBe(at('a2'));
   });
 
+  it('after a landing beyond the grid mid-chain, returns and slides on from the return square', () => {
+    const s = position({ b6: 'pp', a5: 'B', c3: 'R' }, checkersTurn);
+    const slide = slideFor(s, jump('b6', 2, [2, 3]));
+    expect(slide.points).toEqual([p('b6'), { f: -1, r: 3 }, p('a5'), p('d2')]);
+    expect(slide.lands).toBe(at('d2'));
+  });
+
   it('slides a sideways move straight to its end square', () => {
     const s = position({ h1: 'K', d4: 'kkk', c4: 'Q', b4: 'P' }, checkersTurn);
     const slide = slideFor(s, ortho('d4', 3, 1, 3));

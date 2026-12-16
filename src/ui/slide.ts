@@ -40,8 +40,17 @@ export function slideFor(before: GameState, m: Move): Slide {
   }
   if (m.kind === 'jump') {
     const trace = traceJump(before.board, m);
-    const points = [start, ...trace.landings.map(clamp)];
-    if (trace.end === 'returned' && trace.finalSq !== null) {
+    const points = [start];
+    for (let i = 0; i < trace.landings.length; i++) {
+      points.push(clamp(trace.landings[i]));
+      const back = trace.returns[i];
+      if (back !== null) {
+        points.push(posOf(back));
+      }
+    }
+    // A chain that stops on a transient square returns from there too (Q13, Q15).
+    const lastReturn = trace.returns[trace.returns.length - 1];
+    if (trace.end === 'returned' && trace.finalSq !== null && lastReturn === null) {
       points.push(posOf(trace.finalSq));
     }
     return { piece: cell, points, lands: trace.finalSq };
