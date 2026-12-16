@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mctsMove } from '../../src/bot/mcts';
+import { createMctsSession, mctsMove } from '../../src/bot/mcts';
 import { seeded } from '../../src/bot/random';
 import { emptyGame, newGame, sq } from '../../src/engine/board';
 import { applyMove, legalMoves, movesEqual } from '../../src/engine/rules';
@@ -136,4 +136,79 @@ describe('mctsMove', () => {
       }
     }
   }, 60_000);
+});
+
+describe('session', () => {
+  function arenaPosition(): GameState {
+    let s = newGame({ chessColour: 'white' });
+    s = applyMove(s, legalMoves(s)[3]);
+    return applyMove(s, legalMoves(s)[5]);
+  }
+
+  it('keeps the tree: after a ponder, a reply\'s position is already visited, and its move continues the tree', () => {
+    const session = createMctsSession();
+    const P = arenaPosition();
+    const mine = session.move(P, { timeMs: 60_000, seed: 1, maxIterations: 200 });
+    const s1 = applyMove(P, mine.move);
+    session.ponder(s1, 300);
+    expect(session.visitsFor(s1)).toBeGreaterThan(0);
+    const reply = legalMoves(s1).find((m) => session.visitsFor(applyMove(s1, m)) > 0);
+    expect(reply).toBeDefined();
+    const s2 = applyMove(s1, reply as Move);
+    const next = session.move(s2, { timeMs: 60_000, seed: 2, maxIterations: 50 });
+    expect(next.iterations).toBe(50);
+    expect(isLegal(s2, next.move)).toBe(true);
+    expect(session.visitsFor(applyMove(s2, next.move))).toBeGreaterThan(0);
+  });
+
+  it('plays chess\'s opening pair from one tree', () => {
+    const session = createMctsSession();
+    const s0 = newGame({ chessColour: 'white' });
+    const first = session.move(s0, { timeMs: 60_000, seed: 1, maxIterations: 200 });
+    expect(isLegal(s0, first.move)).toBe(true);
+    const s1 = applyMove(s0, first.move);
+    expect(s1.sideToMove).toBe('chess');
+    expect(session.visitsFor(s1)).toBeGreaterThan(0);
+    const second = session.move(s1, { timeMs: 60_000, seed: 2, maxIterations: 50 });
+    expect(isLegal(s1, second.move)).toBe(true);
+  });
+
+  it('starts fresh when the tree does not reach the position (undo back past its root)', () => {
+    const session = createMctsSession();
+    const s0 = newGame({ chessColour: 'white' });
+    session.move(s0, { timeMs: 60_000, seed: 1, maxIterations: 100 });
+    expect(session.visitsFor(s0)).toBe(0);
+    const m = session.move(s0, { timeMs: 60_000, seed: 3, maxIterations: 20 });
+    expect(m.iterations).toBe(20);
+    expect(isLegal(s0, m.move)).toBe(true);
+  });
+
+  it('stops pondering at the visit cap', () => {
+    const session = createMctsSession({ visitCap: 100 });
+    const P = arenaPosition();
+    session.ponder(P, 60_000);
+    expect(session.visitsFor(P)).toBe(100);
+  });
+
+  it('still drops moves that let the opponent win at once', () => {
+    const s = position({ h1: 'K', a1: 'R', f3: 'p', f2: 'p', g3: 'k', h3: 'p' }, chessTurn);
+    const allowsMate = (m: Move) => {
+      const next = applyMove(s, m);
+      return legalMoves(next).some((r) => applyMove(next, r).result?.reason === 'checkmate');
+    };
+    for (let seed = 0; seed < 8; seed++) {
+      const session = createMctsSession();
+      session.ponder(s, 200);
+      expect(allowsMate(session.move(s, { timeMs: 60_000, seed, maxIterations: 3 }).move)).toBe(false);
+    }
+  });
+
+  it('reset forgets the tree', () => {
+    const session = createMctsSession();
+    const P = arenaPosition();
+    session.ponder(P, 100);
+    expect(session.visitsFor(P)).toBeGreaterThan(0);
+    session.reset();
+    expect(session.visitsFor(P)).toBe(0);
+  });
 });

@@ -10,6 +10,10 @@ export interface BotOptions {
 export interface Bot {
   /** A move from the engine's legal list for the side to move. Only called on unfinished games. */
   chooseMove(s: GameState, o: BotOptions): Move;
+  /** Thinks on the opponent's time about `s` (the opponent to move) for about `ms`, keeping what it learns (Hard). */
+  ponder?(s: GameState, ms: number): void;
+  /** Forgets everything kept from earlier moves, for a new game. */
+  reset?(): void;
 }
 
 /** Score of `m` for the side making it, one move deep. */
