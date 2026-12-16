@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEVEL_TIME_MS, type MatchReport } from '../src/bot/registry';
 import {
-  gateVerdict, initialState, nextStage, readState, rungBots, statusMarkdown, stopRequested, writeState,
+  gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, writeState,
   type LadderState, type ModelRef, type Outcome, type Rung,
 } from '../src/train/ladder';
 
@@ -156,13 +156,12 @@ async function gate(s: LadderState): Promise<Outcome> {
   return { gate: results };
 }
 
-function teacherDirs(): string[] {
-  const dirs = [config.teacherDir];
+function teacherDirs(): { main: string; d4: string | null } {
   const d4 = join(ladder, 'teacher-d4');
   if (existsSync(join(d4, 'DONE'))) {
-    dirs.push(d4);
+    return { main: config.teacherDir, d4 };
   }
-  return dirs;
+  return { main: config.teacherDir, d4: null };
 }
 
 async function stage(s: LadderState): Promise<Outcome> {
@@ -183,21 +182,19 @@ async function stage(s: LadderState): Promise<Outcome> {
     return {};
   }
   if (s.stage === 'pack') {
+    const selfplay: string[] = [];
+    for (let k = Math.max(1, s.generation - config.window + 1); k <= s.generation; k++) {
+      if (existsSync(join(genDir(k), 'selfplay', 'DONE'))) {
+        selfplay.push(join(genDir(k), 'selfplay'));
+      }
+    }
+    const sources = packSources(s.round, teacherDirs(), selfplay, config.teacherShare);
     const args = ['-m', 'train.pack', '--out', join(g, 'packed')];
-    if (s.round === 'teacher') {
-      for (const d of teacherDirs()) {
-        args.push('--src', d);
-      }
-    } else {
-      for (let k = Math.max(1, s.generation - config.window + 1); k <= s.generation; k++) {
-        if (existsSync(join(genDir(k), 'selfplay', 'DONE'))) {
-          args.push('--src', join(genDir(k), 'selfplay'));
-        }
-      }
-      const teachers = teacherDirs();
-      for (const d of teachers) {
-        args.push('--mix', `${d}=${config.teacherShare / teachers.length}`);
-      }
+    for (const d of sources.src) {
+      args.push('--src', d);
+    }
+    for (const [d, share] of sources.mix) {
+      args.push('--mix', `${d}=${share}`);
     }
     await run(s, `gen ${s.generation} pack`, config.python, args, null);
     return {};

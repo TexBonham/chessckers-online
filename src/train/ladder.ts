@@ -257,3 +257,33 @@ export function statusMarkdown(s: LadderState, now: string, activity: string[]):
   lines.push('', 'To stop the climb cleanly between stages, create a file named STOP in this folder.', '');
   return lines.join('\n');
 }
+
+export interface PackSources {
+  src: string[];
+  mix: [string, number][];
+}
+
+/**
+ * What a round trains on. The teacher round learns from the depth-4 games, with the depth-3 games as `share` of the
+ * positions (equal weight let the larger depth-3 set drown them out). A self-play round learns from `selfplay`, with
+ * `share` split across the teacher folders.
+ */
+export function packSources(round: RoundKind, teachers: { main: string; d4: string | null }, selfplay: string[], share: number): PackSources {
+  if (round === 'teacher') {
+    if (teachers.d4 === null) {
+      return { src: [teachers.main], mix: [] };
+    }
+    return { src: [teachers.d4], mix: [[teachers.main, share]] };
+  }
+  if (round === 'gate-only') {
+    throw new Error('a gate-only round has nothing to pack');
+  }
+  if (selfplay.length === 0) {
+    throw new Error('no finished self-play games to pack');
+  }
+  const folders = [teachers.main];
+  if (teachers.d4 !== null) {
+    folders.push(teachers.d4);
+  }
+  return { src: [...selfplay], mix: folders.map((f): [string, number] => [f, share / folders.length]) };
+}

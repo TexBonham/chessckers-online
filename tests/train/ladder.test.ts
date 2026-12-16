@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../../src/bot/registry';
 import {
-  ADOPT_SCORE, gateVerdict, initialState, mergeReports, nextStage, readState, rungBots, statusMarkdown, stopRequested,
+  ADOPT_SCORE, gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested,
   writeState, type GateResult, type LadderState, type ModelRef,
 } from '../../src/train/ladder';
 
@@ -207,5 +207,33 @@ describe('statusMarkdown', () => {
     expect(text).toContain('search:medium 62.0%');
     expect(text).toContain('self-play: 120/2000 games');
     expect(text).toContain('STOP');
+  });
+});
+
+describe('packSources', () => {
+  it('trains the teacher round on the depth-4 games, with the depth-3 games as a share', () => {
+    expect(packSources('teacher', { main: 'd3', d4: 'd4' }, [], 0.2)).toEqual({ src: ['d4'], mix: [['d3', 0.2]] });
+  });
+
+  it('trains the teacher round on the depth-3 games alone when there are no depth-4 games', () => {
+    expect(packSources('teacher', { main: 'd3', d4: null }, [], 0.2)).toEqual({ src: ['d3'], mix: [] });
+  });
+
+  it('splits the teacher share of a self-play round across both teacher folders', () => {
+    expect(packSources('selfplay', { main: 'd3', d4: 'd4' }, ['g1', 'g2'], 0.2)).toEqual({
+      src: ['g1', 'g2'], mix: [['d3', 0.1], ['d4', 0.1]],
+    });
+  });
+
+  it('gives a self-play round the whole teacher share from depth 3 when there are no depth-4 games', () => {
+    expect(packSources('selfplay', { main: 'd3', d4: null }, ['g1'], 0.2)).toEqual({ src: ['g1'], mix: [['d3', 0.2]] });
+  });
+
+  it('refuses a self-play round with no finished self-play games', () => {
+    expect(() => packSources('selfplay', { main: 'd3', d4: 'd4' }, [], 0.2)).toThrow(/self-play/);
+  });
+
+  it('refuses to pack for a gate-only round', () => {
+    expect(() => packSources('gate-only', { main: 'd3', d4: 'd4' }, ['g1'], 0.2)).toThrow(/gate-only/);
   });
 });

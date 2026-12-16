@@ -105,6 +105,12 @@ The rest of this revision is written for **A**.
     replaces the current model if it scores ≥ 55% over 100 games against it.
 14. Self-play evaluates one position at a time on the CPU (batching on the GPU stays a later speed task). This is fast
     enough here, because 14 processes keep the CPU busy.
+    **Changed during the run (2026-12-16, Tex's go-ahead):** the first depth-4 round packed depth-3 and depth-4 games
+    at equal weight, so the larger depth-3 set drowned out the new games. That candidate scored 54% against `m2` and
+    was not adopted. The teacher round now trains on the depth-4 games, with the depth-3 games as a 20% mix
+    (`packSources` in `src/train/ladder.ts`), and was rerun from the 5,000 games already played. Self-play measured
+    ~120 games/h at 400 simulations (~17 h for 2,000 games), not ~2 h, so the ladder now runs 200 simulations and
+    1,000 games per generation.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 
