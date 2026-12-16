@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { legalMoves } from '../../src/engine/rules';
+import { applyMove, legalMoves } from '../../src/engine/rules';
 import type { GameState, Move } from '../../src/engine/types';
 import { computerSource } from '../../src/ui/computer-source';
+import type { Ponderer } from '../../src/ui/computer-source';
 import { mountGame } from '../../src/ui/game-screen';
 import type { GameView } from '../../src/ui/game-source';
 import { renderLobby, type LobbyNet } from '../../src/ui/lobby-screen';
@@ -143,6 +144,142 @@ describe('computerSource', () => {
     await flush();
     expect(latest().thinking).toBe(false);
     expect(latest().notice).toContain('worker crashed');
+  });
+});
+
+describe('Hard thinks on the player\'s time (2026-12-15)', () => {
+  function fakePonder() {
+    const calls: { kind: 'start' | 'stop'; state?: GameState }[] = [];
+    const ponder: Ponderer = {
+      start: (s) => {
+        calls.push({ kind: 'start', state: s });
+      },
+      stop: () => {
+        calls.push({ kind: 'stop' });
+      },
+    };
+    return { calls, ponder };
+  }
+
+  function setVisibility(v: 'hidden' | 'visible') {
+    Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  afterEach(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+  });
+
+  it('ponders on the player\'s turn and stops before replying', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    await flush();
+    expect(calls[calls.length - 1]).toEqual({ kind: 'start', state: latest().state });
+    expect(latest().state.sideToMove).toBe('checkers');
+    const mark = calls.length;
+    await source.submit(legalMoves(latest().state)[0], 2);
+    await flush();
+    const after = calls.slice(mark);
+    expect(after[0].kind).toBe('stop');
+    expect(after[after.length - 1]).toEqual({ kind: 'start', state: latest().state });
+    expect(latest().state.sideToMove).toBe('checkers');
+  });
+
+  it('ponders again after the player\'s first opening chess move', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'mcts', level: 'hard', human: 'chess', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    expect(calls[calls.length - 1]).toEqual({ kind: 'start', state: latest().state });
+    await source.submit(legalMoves(latest().state)[0], 0);
+    await flush();
+    const last = calls[calls.length - 1];
+    expect(last.kind).toBe('start');
+    expect(last.state?.sideToMove).toBe('chess');
+    expect(last.state?.chessMovesLeft).toBe(1);
+  });
+
+  it('never ponders below Hard', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'search', level: 'medium', human: 'checkers', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    await flush();
+    await source.submit(legalMoves(latest().state)[0], 2);
+    await flush();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('pauses while the page is hidden and resumes when it shows', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    await flush();
+    setVisibility('hidden');
+    expect(calls[calls.length - 1].kind).toBe('stop');
+    setVisibility('visible');
+    expect(calls[calls.length - 1]).toEqual({ kind: 'start', state: latest().state });
+  });
+
+  it('starts no ponder while the computer is still thinking, even when the page shows again', async () => {
+    const { calls, ponder } = fakePonder();
+    const { think, release } = heldBot();
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    expect(latest().thinking).toBe(true);
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(calls.some((c) => c.kind === 'start')).toBe(false);
+    await release();
+    expect(calls[calls.length - 1]).toEqual({ kind: 'start', state: latest().state });
+  });
+
+  it('stops on resign and on leaving', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think: instantThink, minThinkMs: 0, ponder });
+    const leave = source.subscribe(() => {});
+    await flush();
+    await flush();
+    await source.resign('checkers');
+    expect(calls[calls.length - 1].kind).toBe('stop');
+    calls.length = 0;
+    leave();
+    expect(calls).toEqual([{ kind: 'stop' }]);
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(calls).toEqual([{ kind: 'stop' }]);
+  });
+
+  it('undo ponders the position taken back to', async () => {
+    const { calls, ponder } = fakePonder();
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await flush();
+    await flush();
+    const before = latest().state;
+    await source.submit(legalMoves(before)[0], 2);
+    await flush();
+    await source.undo();
+    expect(calls[calls.length - 1]).toEqual({ kind: 'start', state: before });
+  });
+
+  it('a move that ends the game stops pondering and starts no more', async () => {
+    const { calls, ponder } = fakePonder();
+    const mate = position({ h1: 'K', f3: 'p', f2: 'p', g3: 'k', h3: 'p' }, { sideToMove: 'checkers', chessMovesLeft: 1 });
+    const source = computerSource({ bot: 'search', level: 'hard', human: 'checkers', think: instantThink, minThinkMs: 0, ponder, start: mate });
+    const { latest } = watch(source);
+    await flush();
+    expect(calls[calls.length - 1].kind).toBe('start');
+    const mark = calls.length;
+    const mating = legalMoves(mate).find((m) => applyMove(mate, m).result?.reason === 'checkmate') as Move;
+    await source.submit(mating, 0);
+    await flush();
+    expect(latest().result?.reason).toBe('checkmate');
+    expect(calls.slice(mark).map((c) => c.kind)).toEqual(['stop']);
   });
 });
 
