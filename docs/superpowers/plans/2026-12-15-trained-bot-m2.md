@@ -166,7 +166,7 @@ The rest of this revision is written for **A**.
     rewrites `<shard>.progress.json` after each game (games done, plies, average seconds per game), and writes
     `<shard>.done` when it reaches N.
 
-- [ ] **Step 1: Write the failing tests** (depth 2, `maxPlies: 40` to keep them fast):
+- [x] **Step 1: Write the failing tests** (depth 2, `maxPlies: 40` to keep them fast):
   - Replaying `moves` reaches the recorded result, or a running game when adjudicated. `plies.length === moves.length`.
   - Each ply's `visits` has exactly one 1 and sums to 1. On teacher plies `chosen` is that index. On the Easy plies
     `chosen` is the move Easy played, and `visits` still marks `searchMove`'s answer for that position.
@@ -177,13 +177,13 @@ The rest of this revision is written for **A**.
   - From a mate-in-one `start`, one ply, `start: 'custom'`, and the result is a win for the mover.
   - `resumePoint`: an empty file → 0; three whole lines → 3, text unchanged; three whole lines plus a partial fourth
     → 3, partial line removed; a final line missing only its newline counts as partial; blank lines are ignored.
-- [ ] **Step 2:** `npx vitest run tests/train/teacher.test.ts`. Expected: FAIL, module missing.
-- [ ] **Step 3:** Implement. Export `blob` and `adjudicate` from `selfplay.ts` instead of copying them.
-- [ ] **Step 4:** Same command. Expected: PASS. Then
+- [x] **Step 2:** `npx vitest run tests/train/teacher.test.ts`. Expected: FAIL, module missing.
+- [x] **Step 3:** Implement. Export `blob` and `adjudicate` from `selfplay.ts` instead of copying them.
+- [x] **Step 4:** Same command. Expected: PASS. Then
   `npm run teacher -- --out tests/train/fixtures/teacher-sample.jsonl --games 3 --depth 2 --max-plies 40`.
-- [ ] **Step 5:** Kill-and-resume check by hand: start a 6-game run, stop it mid-game, run the same command again, and
+- [x] **Step 5:** Kill-and-resume check by hand: start a 6-game run, stop it mid-game, run the same command again, and
   confirm 6 records with seeds S..S+5 in order, identical to a clean 6-game run (`diff`).
-- [ ] **Step 6:** Commit `feat(train): teacher games from the search bot`.
+- [x] **Step 6:** Commit `feat(train): teacher games from the search bot`.
 
 ### Task 2: Parallel generation that survives restarts
 

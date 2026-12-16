@@ -13,7 +13,8 @@
     "bench": "tsx scripts/bench.ts",
     "arena": "tsx scripts/arena.ts",
     "train:fixture": "tsx scripts/train-fixture.ts",
-    "selfplay": "tsx scripts/selfplay.ts"
+    "selfplay": "tsx scripts/selfplay.ts",
+    "teacher": "tsx scripts/teacher.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

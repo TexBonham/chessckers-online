@@ -19,7 +19,7 @@ export const LEVEL_TIME_MS: Record<Level, number> = { easy: 300, medium: 1000, h
 export const SEARCH_DEPTH_CAP: Partial<Record<Level, number>> = { medium: 3 };
 
 /** Easy search picks at random among moves within this many points of the best one-move score. */
-const EASY_SLACK = 0.75;
+export const EASY_SLACK = 0.75;
 
 export interface NamedBot extends Bot {
   name: string;

@@ -53,3 +53,15 @@ played), and two blobs, each base64 of zlib-deflated little-endian bytes:
   × n·100, `move_kind` float32 × n·K, `move_scalars` float32 × n·S.
 
 A move chosen without searching (the only move, an immediate win, the only safe move) records one visit on it.
+
+## Teacher records
+
+`npm run teacher` (`src/train/teacher.ts`) writes search-bot games in the same record format, so `train/dataset.py`
+reads them unchanged. The differences:
+- `model` is `search-depth-<d>`: the search bot at a fixed depth with no time limit.
+- Each ply's moves are in `fastLegalMoves` order. `visits` holds a single 1 on the teacher's move, which is the policy
+  target, and 0 elsewhere.
+- The first `n` plies are played by Easy for variety, with `n` drawn from the seed in `0..easy-plies`. On those plies
+  `chosen` (the move played) can differ from the marked move, and the marked move is still the target.
+- Game `i` of a shard uses seed `S + i`. A shard resumes after a crash: a partial last line is dropped and that game
+  is replayed. `<shard>.progress.json` holds the progress, and `<shard>.done` is written once every game is in.
