@@ -205,15 +205,15 @@ The rest of this revision is written for **A**.
   `Start-Process npm.cmd -ArgumentList 'run','teacher:run','--','--dir','..\runs\m2\teacher', ...`
   `-WorkingDirectory <repo> -WindowStyle Minimized`. The exact launch line goes in `train/RUNBOOK.md` (Task 8).
 
-- [ ] **Step 1: Write the failing tests:** `shardPlan` covers every game exactly once with no seed shared between
+- [x] **Step 1: Write the failing tests:** `shardPlan` covers every game exactly once with no seed shared between
   shards, including games not divisible by workers (10 games, 3 workers → 4/3/3), more workers than games (2 games,
   4 workers → two shards of one game each, no empty shards), and one worker. `summarise` handles zero games done (no
   rate, no estimate), a partial run, and all shards done.
-- [ ] **Step 2:** `npx vitest run tests/train/run-status.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS. Smoke run: `--games 8 --workers 3 --depth 2` into a temp dir. Kill it
+- [x] **Step 2:** `npx vitest run tests/train/run-status.test.ts`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS. Smoke run: `--games 8 --workers 3 --depth 2` into a temp dir. Kill it
   partway, re-run, and confirm `DONE` and 8 distinct seeds across the shards.
-- [ ] **Step 5:** Commit `feat(train): parallel teacher runs that resume after a restart`.
+- [x] **Step 5:** Commit `feat(train): parallel teacher runs that resume after a restart`.
 
 ### Task 3: Packing records for training
 
