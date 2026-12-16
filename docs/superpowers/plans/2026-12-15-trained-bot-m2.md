@@ -264,7 +264,7 @@ The rest of this revision is written for **A**.
     appends a line to `progress.jsonl` (epoch, seconds, train loss, val policy loss, val top-1 agreement with the
     teacher, val value MSE). At the end it exports `model.onnx` plus `model.meta.json` from the epoch with the best
     val loss, then writes `DONE`. Re-running resumes from the last checkpoint.
-- [ ] **Step 1: Write the failing tests** (CPU, width 8, 1 block, the packed fixtures):
+- [x] **Step 1: Write the failing tests** (CPU, width 8, 1 block, the packed fixtures):
   - `policy_loss` equals a hand computation for a batch of three positions with 1, 2 and 5 moves. A one-move position
     contributes exactly 0. Moves from different positions never share a softmax (changing one position's logits
     leaves the others' loss terms unchanged).
@@ -272,12 +272,12 @@ The rest of this revision is written for **A**.
   - Resume: 2 epochs straight vs. 1 epoch, stop, resume for 1 more give identical weights on CPU.
   - The exported model loads in onnxruntime (Python), and its outputs match PyTorch within 1e-4. Its metadata lists
     equal the manifest's.
-- [ ] **Step 2:** `venv\Scripts\python -m pytest train/test_train.py -q`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS. Then the full pytest suite once: `venv\Scripts\python -m pytest train -q`.
-- [ ] **Step 5:** Cross-language check by hand: train on the fixture for 1 epoch on `cuda`, then `loadNet` the export
+- [x] **Step 2:** `venv\Scripts\python -m pytest train/test_train.py -q`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS. Then the full pytest suite once: `venv\Scripts\python -m pytest train -q`.
+- [x] **Step 5:** Cross-language check by hand: train on the fixture for 1 epoch on `cuda`, then `loadNet` the export
   from Node and play one `npm run selfplay` game with it.
-- [ ] **Step 6:** Commit `feat(train): supervised training with checkpoints and ONNX export`.
+- [x] **Step 6:** Commit `feat(train): supervised training with checkpoints and ONNX export`.
 
 ### Task 5: The trained bot in the arena
 
