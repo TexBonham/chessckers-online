@@ -234,17 +234,17 @@ The rest of this revision is written for **A**.
     splits a game. A run whose `DONE` exists is skipped. A partial run is rebuilt from scratch, since it takes minutes.
   - `PackedDataset(dir)` loads every chunk into memory. `batch(indices)` returns contract tensors (float32 / int64)
     plus the policy and value targets.
-- [ ] **Step 1: Write the failing tests** on `tests/train/fixtures/teacher-sample.jsonl` and the M1
+- [x] **Step 1: Write the failing tests** on `tests/train/fixtures/teacher-sample.jsonl` and the M1
   `selfplay-sample.jsonl`:
   - Every position matches `load_samples` (planes within 5e-4, everything else exact), in the same order.
   - `move_offset` brackets each position's moves. The batch's `move_position` matches the offsets.
   - No game appears in both `train/` and `val/`. A 0.0 fraction leaves val empty, and 1.0 leaves train empty.
   - The same seed gives the same split. Re-running after `DONE` changes nothing.
   - A record with a different `engineVersion` from the others is refused with a message naming the file and line.
-- [ ] **Step 2:** `venv\Scripts\python -m pytest train/test_pack.py -q`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(train): pack teacher records into training chunks`.
+- [x] **Step 2:** `venv\Scripts\python -m pytest train/test_pack.py -q`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS.
+- [x] **Step 5:** Commit `feat(train): pack teacher records into training chunks`.
 
 ### Task 4: Training on the GPU
 
