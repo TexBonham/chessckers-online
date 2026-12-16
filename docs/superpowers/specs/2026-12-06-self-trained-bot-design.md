@@ -49,14 +49,14 @@ Browser: onnxruntime-web + the same MCTS → "Trained" bot
 | Milestone | Delivers | Done when |
 | --- | --- | --- |
 | M1 Data pipeline | encoder, move features, `games.jsonl` format, Node self-play with a dummy model, ONNX round trip | a game played in Node with an exported model replays identically |
-| M2 Supervised start | train on search-bot arena games (policy = search's choice, value = result) | beats Easy reliably in the arena |
-| M3 Self-play loop | generations of self-play → train → arena gate (new model must beat the previous) | beats Hard search and Hard Monte Carlo bots |
+| M2 Supervised start, then the climb | train on search-bot games (policy = search's choice, value = result); then, per Tex (2026-12-15), climb level by level: a depth-4 teacher for Medium, self-play generations (new model must beat the previous) for Hard | beats Easy reliably in the arena; the climb ends when it beats Hard search or Tex stops it |
+| M3 Self-play at speed | batched leaf evaluation on the GPU, longer self-play once the climb has passed Hard | beats Hard search and Hard Monte Carlo bots by a wide margin |
 | M4 Browser | onnxruntime-web, lazy model download, "Trained" option in Play vs computer | plays a move within 1 s on a laptop |
 | M5 Balance reports | per-generation stats for the designers | report produced from ≥ 1,000 self-play games |
 
 ## 5. Settled questions (Tex, 2026-12-15)
-1. **The machine** is Tex's Windows box, the one that ran the MultiplayerStrategyGame self-play harness, with an
-   NVIDIA RTX 5080 Ti (Tex, to be confirmed with `nvidia-smi` as the first step of M2). It is off most of the time and
+1. **The machine** is Tex's Windows box DESKTOP-M6EF151: NVIDIA RTX 5070 Ti 16 GB, Ryzen 7 9800X3D (8 cores / 16
+   threads), 62 GB memory (confirmed with `nvidia-smi` and a survey on 2026-12-15). It is off most of the time and
    will be kept free for training: nothing else runs on it during a run.
 2. **A Claude session supervises training** on that machine, so runs can go on for days: it starts them, checks on
    them, resumes them, and reports.
@@ -71,6 +71,6 @@ Browser: onnxruntime-web + the same MCTS → "Trained" bot
 - **Windows reboots:** a Windows Update reboot killed a MultiplayerStrategyGame big run at 2:33 AM (2026-08-28). Every
   training stage writes a completion marker and resumes from the last finished generation, and the supervising
   session checks the run after any gap.
-- **OneDrive:** the project folders on that machine sit inside OneDrive, which must not be active during training and
-  must not hold training files. Code, data and checkpoints live in a folder outside OneDrive, and the M2 survey checks
-  that OneDrive is not syncing it.
+- **OneDrive:** training files must never sit in a synced folder. On DESKTOP-M6EF151 OneDrive is not running and the
+  Desktop is local (M2 survey, 2026-12-15); code lives in `Desktop\AITRAIN\chessckers-online` and data, checkpoints
+  and models in `Desktop\AITRAIN\runs`.
