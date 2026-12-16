@@ -78,3 +78,16 @@ Search. The arena's `--keep a|b` builds a Monte Carlo bot that ponders for that 
 
 Also found: `playMatch` played every odd-numbered game twice and kept only the second result, doubling arena time
 in every earlier strength run. Fixed in this change.
+
+### Fair Monte Carlo test (2026-12-16, same settings, 40 games each, seed 1)
+
+A 4-game pilot showed Medium Search beating plain Hard Monte Carlo 4–0, which leaves no room to show a gain, so the
+common opponent is Easy Search.
+
+| Match | Hard Monte Carlo | Easy Search |
+|---|---|---|
+| plain `mcts:hard` vs `search:easy` | 22 W, 2 D, 16 L (57.5% of points) | 16 W, 2 D, 22 L |
+| pondering `mcts:hard --keep` vs `search:easy` | 22 W, 4 D, 14 L (60% of points) | 14 W, 4 D, 22 L |
+
+Two losses became draws: within the noise of 40 games (one standard error is about 8 points). No measurable gain,
+so Hard Monte Carlo pondering stays held back.

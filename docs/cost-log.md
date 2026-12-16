@@ -22,3 +22,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-15 | Trained bot M1: planes, move features, async search, ONNX contract, self-play, Python reader | inline | ~200K | PR #9; ~80 calls |
 | 2026-12-15 | Forced continuation after an off-board return (Q14 revised, clarification G at the locked distance) | inline | ~90K | PR #10; ~40 calls |
 | 2026-12-15 | Hard bot pondering: design + plan, 5 build tasks, two 20-game arena matches | inline | ~250K | `hard-pondering` branch; ~110 calls; arena ~45 min wall-clock |
+| 2026-12-16 | Pondering: ship Search, hold Monte Carlo; fair Monte Carlo test (pilot + 2 x 40 games vs Easy Search) | inline | ~60K | PR #11; ~35 calls; arena ~1 h wall-clock |
