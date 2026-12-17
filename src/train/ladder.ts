@@ -9,7 +9,7 @@ import type { BotTally, GameRecord, MatchReport, Tally } from '../bot/registry';
  * stages it names.
  */
 export type Rung = 'easy' | 'medium' | 'hard';
-export type Stage = 'gate' | 'teacher' | 'selfplay' | 'pack' | 'train' | 'match' | 'finished';
+export type Stage = 'gate' | 'teacher' | 'selfplay' | 'pack' | 'train' | 'finished';
 /** What the current round trains on: nothing (a gate of the model as it is), depth-4 teacher games, or self-play. */
 export type RoundKind = 'gate-only' | 'teacher' | 'selfplay';
 
@@ -29,8 +29,15 @@ export interface GateResult {
   passed: boolean;
 }
 
+/**
+ * A gate entry of a candidate also says whether it was adopted, and the best model and search score it was compared
+ * with. `match` entries are the head-to-head matches the climb used before 2026-12-17, kept so old history still reads.
+ */
 export type HistoryEntry =
-  | { kind: 'gate'; generation: number; rung: Rung; model: string; passed: boolean; results: GateResult[] }
+  | {
+    kind: 'gate'; generation: number; rung: Rung; model: string; passed: boolean; results: GateResult[];
+    adopted?: boolean; best?: string; bestScore?: number | null;
+  }
   | { kind: 'match'; generation: number; rung: Rung; candidate: string; best: string; score: number; adopted: boolean };
 
 export interface LadderState {
@@ -49,10 +56,8 @@ export interface LadderState {
 export interface Outcome {
   gate?: GateResult[];
   candidate?: ModelRef;
-  matchScore?: number;
 }
 
-export const ADOPT_SCORE = 0.55;
 export const GATE_SCORE = 0.7;
 export const GATE_SIDE_SCORE = 0.5;
 const EPSILON = 1e-9;
@@ -80,23 +85,72 @@ function nextRound(s: LadderState): LadderState {
   return { ...s, generation: s.generation + 1, round: 'selfplay', stage: 'selfplay', candidate: null };
 }
 
+/** The best model's score against search:<rung> at its latest gate on this rung, or null if it has none. */
+export function bestSearchScore(s: LadderState): number | null {
+  const bot = `search:${s.rung}`;
+  for (let i = s.history.length - 1; i >= 0; i--) {
+    const h = s.history[i];
+    if (h.kind === 'gate' && h.rung === s.rung && h.model === s.best.name) {
+      const r = h.results.find((x) => x.bot === bot);
+      if (r !== undefined) {
+        return r.score;
+      }
+    }
+  }
+  return null;
+}
+
+function afterGate(s: LadderState, history: HistoryEntry[], passed: boolean, best: ModelRef): LadderState {
+  const next = { ...s, history, best, candidate: null };
+  if (!passed) {
+    return nextRound(next);
+  }
+  if (s.rung === 'hard') {
+    return { ...next, stage: 'finished' };
+  }
+  return { ...next, rung: RUNGS[RUNGS.indexOf(s.rung) + 1], round: 'gate-only', stage: 'gate' };
+}
+
+/**
+ * Gates the best model, or the candidate if there is one. A candidate becomes the best model when it passes the rung,
+ * or when it scores strictly higher against search:<rung> than the best model did at its own latest gate on this rung.
+ */
+function gateStage(s: LadderState, o: Outcome): LadderState {
+  if (o.gate === undefined) {
+    throw new Error('A gate stage needs the gate results');
+  }
+  const passed = rungPassed(s.rung, o.gate);
+  if (s.candidate === null) {
+    const entry: HistoryEntry = { kind: 'gate', generation: s.generation, rung: s.rung, model: s.best.name, passed, results: o.gate };
+    return afterGate(s, [...s.history, entry], passed, s.best);
+  }
+  const bot = `search:${s.rung}`;
+  const mine = o.gate.find((r) => r.bot === bot);
+  if (mine === undefined) {
+    throw new Error(`A candidate gate needs a result against ${bot}`);
+  }
+  const bestScore = bestSearchScore(s);
+  let adopted = passed || bestScore === null;
+  if (bestScore !== null && mine.score > bestScore + EPSILON) {
+    adopted = true;
+  }
+  const entry: HistoryEntry = {
+    kind: 'gate', generation: s.generation, rung: s.rung, model: s.candidate.name, passed, results: o.gate,
+    adopted, best: s.best.name, bestScore,
+  };
+  let best = s.best;
+  if (adopted) {
+    best = s.candidate;
+  }
+  return afterGate(s, [...s.history, entry], passed, best);
+}
+
 export function nextStage(s: LadderState, o: Outcome): LadderState {
   if (s.stage === 'finished') {
     return s;
   }
   if (s.stage === 'gate') {
-    if (o.gate === undefined) {
-      throw new Error('A gate stage needs the gate results');
-    }
-    const passed = rungPassed(s.rung, o.gate);
-    const history: HistoryEntry[] = [...s.history, { kind: 'gate', generation: s.generation, rung: s.rung, model: s.best.name, passed, results: o.gate }];
-    if (!passed) {
-      return nextRound({ ...s, history });
-    }
-    if (s.rung === 'hard') {
-      return { ...s, history, stage: 'finished' };
-    }
-    return { ...s, history, rung: RUNGS[RUNGS.indexOf(s.rung) + 1], round: 'gate-only', stage: 'gate' };
+    return gateStage(s, o);
   }
   if (s.stage === 'teacher') {
     return { ...s, stage: 'pack', teacherDone: true };
@@ -111,19 +165,9 @@ export function nextStage(s: LadderState, o: Outcome): LadderState {
     if (o.candidate === undefined) {
       throw new Error('A train stage needs the candidate model it made');
     }
-    return { ...s, stage: 'match', candidate: o.candidate };
+    return { ...s, stage: 'gate', candidate: o.candidate };
   }
-  if (o.matchScore === undefined || s.candidate === null) {
-    throw new Error('A match stage needs the candidate and its score');
-  }
-  const adopted = o.matchScore >= ADOPT_SCORE - EPSILON;
-  const history: HistoryEntry[] = [...s.history, {
-    kind: 'match', generation: s.generation, rung: s.rung, candidate: s.candidate.name, best: s.best.name, score: o.matchScore, adopted,
-  }];
-  if (adopted) {
-    return { ...s, history, best: s.candidate, candidate: null, stage: 'gate' };
-  }
-  return nextRound({ ...s, history });
+  throw new Error(`Unknown stage "${s.stage as string}"; a state left in the old match stage must be moved to gate by hand`);
 }
 
 function points(t: Tally): number {
@@ -244,7 +288,19 @@ export function statusMarkdown(s: LadderState, now: string, activity: string[]):
         if (h.passed) {
           verdict = 'PASSED';
         }
-        lines.push(`- Gen ${h.generation}, ${h.rung} gate, ${h.model}: ${verdict}. ${parts.join('; ')}`);
+        let line = `- Gen ${h.generation}, ${h.rung} gate, ${h.model}: ${verdict}. ${parts.join('; ')}`;
+        if (h.adopted !== undefined) {
+          let against = 'no gate of it on this rung';
+          if (h.bestScore !== undefined && h.bestScore !== null) {
+            against = `${pct(h.bestScore)} against search:${h.rung}`;
+          }
+          if (h.adopted) {
+            line += `. Candidate adopted over ${h.best} (${against})`;
+          } else {
+            line += `. Candidate not adopted; kept ${h.best} (${against})`;
+          }
+        }
+        lines.push(line);
       } else {
         let verdict = 'kept the best';
         if (h.adopted) {

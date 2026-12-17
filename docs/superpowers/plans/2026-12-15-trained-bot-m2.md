@@ -111,6 +111,11 @@ The rest of this revision is written for **A**.
     (`packSources` in `src/train/ladder.ts`), and was rerun from the 5,000 games already played. Self-play measured
     ~120 games/h at 400 simulations (~17 h for 2,000 games), not ~2 h, so the ladder now runs 200 simulations and
     1,000 games per generation.
+    **Changed again (2026-12-17, Tex's go-ahead):** the reweighted candidate beat `m2` 55% head to head (adopted) but
+    scored 34.5% against `search:medium` to `m2`'s 43.5%, so a 100-game head-to-head did not track the target. The
+    candidate match is gone: after training, the candidate plays the rung gate, and becomes the best model if it passes
+    the rung or scores strictly higher against `search:<rung>` than the best model did at its own latest gate on that
+    rung (`bestSearchScore`). `m2` was put back as the best model for generation 2's training.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 

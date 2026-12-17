@@ -5,7 +5,7 @@
 // First run:  npm run ladder -- --runs ..\runs --rung medium --best-onnx ..\runs\m2\train\model.onnx
 //               --best-pt ..\runs\m2\train\best.pt --best-name m2
 // Resume:     npm run ladder -- --runs ..\runs   (the settings saved in <runs>/ladder/config.json are reused)
-// Smaller settings for a smoke run: --gen-games --sims --gate-games --match-games --epochs --d4-games --d4-depth
+// Smaller settings for a smoke run: --gen-games --sims --gate-games --epochs --d4-games --d4-depth
 //   --workers --gate-workers --max-plies --gate-time --teacher-dir --python
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,6 @@ const defaults = {
   sims: Number(arg('sims', '400')),
   gateSims: 200,
   gateGames: Number(arg('gate-games', '100')),
-  matchGames: Number(arg('match-games', '100')),
   epochsSelfplay: Number(arg('epochs', '4')),
   epochsTeacher: Number(arg('epochs', '6')),
   lr: 1e-3,
@@ -135,6 +134,10 @@ function metaOf(m: ModelRef): { width: number; blocks: number } {
 }
 
 async function gate(s: LadderState): Promise<Outcome> {
+  let model = s.best;
+  if (s.candidate !== null) {
+    model = s.candidate;
+  }
   const results = [];
   for (const bot of rungBots(s.rung)) {
     const dir = join(genDir(s.generation), `gate-${s.rung}-${bot.replace(':', '_')}`);
@@ -143,14 +146,14 @@ async function gate(s: LadderState): Promise<Outcome> {
       time = config.gateTime;
     }
     await shardRun(s, `gen ${s.generation} ${s.rung} gate vs ${bot}`, dir, ['--kind', 'arena', '--games', String(config.gateGames),
-      '--workers', String(config.gateWorkers), '--a', `trained:${s.best.onnx}:${config.gateSims}`, '--b', bot,
+      '--workers', String(config.gateWorkers), '--a', `trained:${model.onnx}:${config.gateSims}`, '--b', bot,
       '--time', time, '--max', String(config.maxPlies), '--seed', '1']);
     const v = gateVerdict(bot, readReport(dir).a);
     let verdict = 'not passed';
     if (v.passed) {
       verdict = 'passed';
     }
-    log(`gate ${s.best.name} vs ${bot}: ${(100 * v.score).toFixed(1)}% (chess ${(100 * v.asChess).toFixed(1)}%, checkers ${(100 * v.asCheckers).toFixed(1)}%), ${verdict}`);
+    log(`gate ${model.name} vs ${bot}: ${(100 * v.score).toFixed(1)}% (chess ${(100 * v.asChess).toFixed(1)}%, checkers ${(100 * v.asCheckers).toFixed(1)}%), ${verdict}`);
     results.push(v);
   }
   return { gate: results };
@@ -211,14 +214,7 @@ async function stage(s: LadderState): Promise<Outcome> {
       '--name', name], null);
     return { candidate: { name, onnx: join(g, 'train', 'model.onnx'), pt: join(g, 'train', 'best.pt') } };
   }
-  const candidate = s.candidate as ModelRef;
-  const dir = join(g, 'match');
-  await shardRun(s, `gen ${s.generation} ${candidate.name} vs ${s.best.name}`, dir, ['--kind', 'arena', '--games', String(config.matchGames),
-    '--workers', String(config.gateWorkers), '--a', `trained:${candidate.onnx}:${config.gateSims}`, '--b', `trained:${s.best.onnx}:${config.gateSims}`,
-    '--time', '0', '--max', String(config.maxPlies), '--seed', String(s.generation)]);
-  const v = gateVerdict('best', readReport(dir).a);
-  log(`match ${candidate.name} vs ${s.best.name}: ${(100 * v.score).toFixed(1)}%`);
-  return { matchScore: v.score };
+  throw new Error(`no runner for stage ${s.stage}`);
 }
 
 async function main(): Promise<void> {
@@ -246,6 +242,18 @@ async function main(): Promise<void> {
     const outcome = await stage(s);
     s = nextStage(s, outcome);
     writeState(stateFile, s);
+    const last = s.history.at(-1);
+    if (outcome.gate !== undefined && last !== undefined && last.kind === 'gate' && last.adopted !== undefined) {
+      let was = 'no gate of it on this rung';
+      if (last.bestScore !== undefined && last.bestScore !== null) {
+        was = `${(100 * last.bestScore).toFixed(1)}%`;
+      }
+      if (last.adopted) {
+        log(`adopted ${last.model} over ${last.best} (${last.best}: ${was})`);
+      } else {
+        log(`kept ${last.best} (${was}) over ${last.model}`);
+      }
+    }
     activity = [];
     writeStatus(s);
     if (s.rung !== before || s.stage === 'finished') {

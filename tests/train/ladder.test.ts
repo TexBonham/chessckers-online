@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../../src/bot/registry';
 import {
-  ADOPT_SCORE, gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested,
-  writeState, type GateResult, type LadderState, type ModelRef,
+  gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested,
+  writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
 } from '../../src/train/ladder';
 
 const easyModel: ModelRef = { name: 'm2', onnx: 'm2/model.onnx', pt: 'm2/best.pt' };
@@ -17,6 +17,24 @@ function gate(results: [string, boolean][]): { gate: GateResult[] } {
 
 function at(rung: LadderState['rung'], patch: Partial<LadderState> = {}): LadderState {
   return { ...initialState(rung, easyModel), ...patch };
+}
+
+function result(bot: string, score: number, passed: boolean): GateResult {
+  return { bot, score, asChess: score, asCheckers: score, games: 100, passed };
+}
+
+/** A failed gate scoring `searchScore` against search:<rung> and passing the Monte Carlo bot. */
+function scored(rung: LadderState['rung'], searchScore: number): { gate: GateResult[] } {
+  return { gate: [result(`search:${rung}`, searchScore, false), result(`mcts:${rung}`, 0.98, true)] };
+}
+
+function gateEntry(rung: LadderState['rung'], model: string, searchScore: number): Extract<HistoryEntry, { kind: 'gate' }> {
+  return { kind: 'gate', generation: 0, rung, model, passed: false, results: scored(rung, searchScore).gate };
+}
+
+/** Generation 3 of `rung`, waiting to gate `candidate`; the best model `m2` scored `bestScore` at its own gate. */
+function candidateGate(rung: LadderState['rung'], bestScore: number): LadderState {
+  return at(rung, { stage: 'gate', round: 'selfplay', generation: 3, candidate, teacherDone: true, history: [gateEntry(rung, 'm2', bestScore)] });
 }
 
 describe('nextStage', () => {
@@ -48,47 +66,92 @@ describe('nextStage', () => {
   });
 
   it('answers a failed first Medium gate with one depth-4 teacher round, then self-play', () => {
-    const first = nextStage(at('medium'), gate([['search:medium', false], ['mcts:medium', true]]));
+    const first = nextStage(at('medium'), scored('medium', 0.4));
     expect(first).toMatchObject({ stage: 'teacher', round: 'teacher', generation: 1 });
     const packed = nextStage(nextStage(first, {}), {});
     expect(packed).toMatchObject({ stage: 'train', teacherDone: true });
     const trained = nextStage(packed, { candidate });
-    expect(trained).toMatchObject({ stage: 'match', candidate });
-    const adopted = nextStage(trained, { matchScore: 0.6 });
-    const again = nextStage(adopted, gate([['search:medium', false], ['mcts:medium', false]]));
-    expect(again).toMatchObject({ stage: 'selfplay', round: 'selfplay', generation: 2 });
+    expect(trained).toMatchObject({ stage: 'gate', candidate });
+    const again = nextStage(trained, scored('medium', 0.3));
+    expect(again).toMatchObject({ stage: 'selfplay', round: 'selfplay', generation: 2, best: easyModel });
   });
 
   it('answers a failed Hard gate with self-play straight away', () => {
     expect(nextStage(at('hard'), gate([['search:hard', false], ['mcts:hard', false]]))).toMatchObject({ stage: 'selfplay', round: 'selfplay' });
   });
 
-  it('runs a self-play round as selfplay, pack, train, match', () => {
+  it('runs a self-play round as selfplay, pack, train, then a gate of the candidate', () => {
     let s = at('hard', { stage: 'selfplay', round: 'selfplay', generation: 3 });
     s = nextStage(s, {});
     expect(s.stage).toBe('pack');
     s = nextStage(s, {});
     expect(s.stage).toBe('train');
     s = nextStage(s, { candidate });
-    expect(s).toMatchObject({ stage: 'match', candidate, generation: 3 });
+    expect(s).toMatchObject({ stage: 'gate', candidate, best: easyModel, generation: 3 });
   });
 
-  it('adopts a candidate at exactly the adoption score and gates it', () => {
-    const s = nextStage(at('hard', { stage: 'match', generation: 3, candidate }), { matchScore: ADOPT_SCORE });
-    expect(ADOPT_SCORE).toBe(0.55);
-    expect(s).toMatchObject({ stage: 'gate', best: candidate, candidate: null, generation: 3 });
-    expect(s.history.at(-1)).toMatchObject({ kind: 'match', adopted: true, score: 0.55, generation: 3 });
+  it('adopts a candidate that scores higher against the search bot than the best model did', () => {
+    const s = nextStage(candidateGate('hard', 0.4), scored('hard', 0.41));
+    expect(s).toMatchObject({ stage: 'selfplay', best: candidate, candidate: null, generation: 4 });
+    expect(s.history.at(-1)).toMatchObject({
+      kind: 'gate', model: 'gen-001', passed: false, adopted: true, best: 'm2', bestScore: 0.4, generation: 3,
+    });
   });
 
-  it('keeps the best model below the adoption score and moves on to the next generation', () => {
-    const s = nextStage(at('hard', { stage: 'match', generation: 3, candidate }), { matchScore: 0.54 });
+  it('keeps the best model when the candidate only ties its search score', () => {
+    const s = nextStage(candidateGate('hard', 0.4), scored('hard', 0.4));
     expect(s).toMatchObject({ stage: 'selfplay', best: easyModel, candidate: null, generation: 4 });
-    expect(s.history.at(-1)).toMatchObject({ kind: 'match', adopted: false });
+    expect(s.history.at(-1)).toMatchObject({ kind: 'gate', model: 'gen-001', adopted: false, best: 'm2', bestScore: 0.4 });
+  });
+
+  it('keeps the best model when the candidate scores lower', () => {
+    const s = nextStage(candidateGate('medium', 0.435), scored('medium', 0.345));
+    expect(s).toMatchObject({ best: easyModel, candidate: null });
+  });
+
+  it('judges a candidate on the search bot only, whatever it scores against the Monte Carlo bot', () => {
+    const s = nextStage(candidateGate('medium', 0.435), {
+      gate: [result('search:medium', 0.42, false), result('mcts:medium', 1, true)],
+    });
+    expect(s.best).toEqual(easyModel);
+  });
+
+  it('compares with the latest gate of the best model on this rung, not other rungs or other models', () => {
+    const s = at('medium', {
+      stage: 'gate', round: 'selfplay', generation: 5, candidate, teacherDone: true,
+      history: [
+        gateEntry('easy', 'm2', 0.95),
+        gateEntry('medium', 'm2', 0.3),
+        gateEntry('medium', 'm2', 0.45),
+        gateEntry('medium', 'gen-004', 0.6),
+      ],
+    });
+    expect(nextStage(s, scored('medium', 0.44)).best).toEqual(easyModel);
+    expect(nextStage(s, scored('medium', 0.46)).best).toEqual(candidate);
+  });
+
+  it('adopts a candidate when the best model has never been gated on this rung', () => {
+    const s = at('medium', { stage: 'gate', round: 'selfplay', generation: 2, candidate, teacherDone: true, history: [gateEntry('easy', 'm2', 1)] });
+    const next = nextStage(s, scored('medium', 0.1));
+    expect(next.best).toEqual(candidate);
+    expect(next.history.at(-1)).toMatchObject({ adopted: true, bestScore: null });
+  });
+
+  it('moves up a rung with the candidate as the best model when the candidate passes the gate', () => {
+    const s = nextStage(candidateGate('medium', 0.435), gate([['search:medium', true], ['mcts:medium', true]]));
+    expect(s).toMatchObject({ rung: 'hard', round: 'gate-only', stage: 'gate', best: candidate, candidate: null, generation: 3 });
+    expect(s.history.at(-1)).toMatchObject({ kind: 'gate', model: 'gen-001', passed: true, adopted: true });
+  });
+
+  it('finishes with the candidate as the best model when a Hard candidate beats search:hard', () => {
+    const s = nextStage(candidateGate('hard', 0.6), gate([['search:hard', true], ['mcts:hard', false]]));
+    expect(s).toMatchObject({ stage: 'finished', best: candidate, candidate: null });
   });
 
   it('records every gate in the history', () => {
     const s = nextStage(at('medium'), gate([['search:medium', true], ['mcts:medium', true]]));
     expect(s.history.at(-1)).toMatchObject({ kind: 'gate', rung: 'medium', passed: true, model: 'm2' });
+    expect(s.history.at(-1)).not.toHaveProperty('adopted');
   });
 
   it('stays finished', () => {
@@ -99,7 +162,15 @@ describe('nextStage', () => {
   it('refuses an outcome that does not fit the stage', () => {
     expect(() => nextStage(at('medium'), {})).toThrow(/gate/);
     expect(() => nextStage(at('hard', { stage: 'train' }), {})).toThrow(/candidate/);
-    expect(() => nextStage(at('hard', { stage: 'match', candidate }), {})).toThrow(/score/);
+  });
+
+  it('refuses a candidate gate without a result against the search bot', () => {
+    expect(() => nextStage(candidateGate('medium', 0.4), { gate: [result('mcts:medium', 1, true)] })).toThrow(/search:medium/);
+  });
+
+  it('refuses a state left in the old match stage', () => {
+    const old = at('hard', { stage: 'match' as unknown as LadderState['stage'], candidate });
+    expect(() => nextStage(old, {})).toThrow(/match/);
   });
 });
 
@@ -207,6 +278,23 @@ describe('statusMarkdown', () => {
     expect(text).toContain('search:medium 62.0%');
     expect(text).toContain('self-play: 120/2000 games');
     expect(text).toContain('STOP');
+  });
+
+  it('shows whether a candidate was adopted, and old head-to-head matches', () => {
+    const s = at('medium', {
+      history: [
+        { kind: 'match', generation: 1, rung: 'medium', candidate: 'gen-001', best: 'm2', score: 0.54, adopted: false },
+        { ...gateEntry('medium', 'gen-002', 0.45), adopted: true, best: 'm2', bestScore: 0.435 },
+        { ...gateEntry('medium', 'gen-003', 0.44), adopted: false, best: 'gen-002', bestScore: 0.45 },
+        { ...gateEntry('medium', 'gen-004', 0.2), adopted: true, best: 'gen-002', bestScore: null },
+      ],
+    });
+    const text = statusMarkdown(s, '2026-12-17T10:00:00Z', []);
+    expect(text).toContain('gen-001 vs m2: 54.0%, kept the best');
+    expect(text).toContain('gen-002: not passed. search:medium 45.0%');
+    expect(text).toContain('adopted over m2 (43.5% against search:medium)');
+    expect(text).toContain('kept gen-002 (45.0% against search:medium)');
+    expect(text).toContain('adopted over gen-002 (no gate of it on this rung)');
   });
 });
 

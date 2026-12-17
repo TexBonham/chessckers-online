@@ -29,3 +29,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-15 | M2 T7-T8 prep: unattended pipeline, runbook, contract | inline | ~35K | `scripts/m2-pipeline.ps1`, `train/RUNBOOK.md`; ~12 calls |
 | 2026-12-15 | M2 T7: pipeline results; ladder EPERM fix (`writeAtomic` retries) | inline | ~30K | `src/train/atomic-file.ts`; ~15 calls; Easy gate 100-0 |
 | 2026-12-16 | M2: Medium teacher round reweighted (`packSources`), self-play cut to 200 sims / 1,000 games; ladder rewound | inline | ~35K | ~20 calls; gen-001 had scored 54% |
+| 2026-12-17 | M2: adopt candidates by their `search:<rung>` gate score instead of a head-to-head match | inline | ~45K | `src/train/ladder.ts` `gateStage`; ~20 calls incl. smoke climbs |
