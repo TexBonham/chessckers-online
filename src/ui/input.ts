@@ -175,7 +175,17 @@ export function createController(getState: () => GameState, mySides: () => Side[
         set({ phase: 'idle' });
         return prefixed[0];
       }
-      set({ phase: 'chain', from: first.from, dist: continuing[0].dist, dirs, at, candidates: prefixed });
+      // The chain goes on from where this jump really landed, which past the ring is not the clicked return square
+      // (Q14 as revised 2026-12-17). Each distance lands elsewhere there, so the shortest that goes on is the one
+      // followed; the others stay only as ways to end the chain here.
+      const dist = continuing[0].dist;
+      let landing = at;
+      const next = nextPoint(state, s, continuing[0]);
+      if (next !== null) {
+        landing = next;
+      }
+      const candidates = prefixed.filter((j) => j.dist === dist || j.dirs.length === depth);
+      set({ phase: 'chain', from: first.from, dist, dirs, at: landing, candidates });
       return null;
     }
     if (first.kind === 'ortho') {
