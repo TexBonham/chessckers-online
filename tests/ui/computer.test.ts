@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyMove, legalMoves } from '../../src/engine/rules';
 import type { GameState, Move } from '../../src/engine/types';
-import { computerSource } from '../../src/ui/computer-source';
+import { OUTDATED_PAGE, computerSource, describeWorkerError } from '../../src/ui/computer-source';
 import type { Ponderer } from '../../src/ui/computer-source';
 import { mountGame } from '../../src/ui/game-screen';
 import type { GameView } from '../../src/ui/game-source';
@@ -358,5 +358,20 @@ describe('computer games from a position', () => {
     click(panel.querySelector('[data-action="clear-start"]'));
     click(panel.querySelector('[data-action="play-computer"]'));
     expect(location.hash).toBe(computerLink('search', 'medium', 'chess'));
+  });
+});
+
+describe('worker errors (2026-12-17)', () => {
+  it('explains a worker that could not load: the page is older than the site', () => {
+    expect(describeWorkerError(new Event('error'))).toBe(OUTDATED_PAGE);
+    expect(OUTDATED_PAGE).toBe('The game was updated after this page was opened. Reload the page to play the computer; copy the position first to keep this game.');
+  });
+
+  it('passes on the message of an error inside the worker', () => {
+    expect(describeWorkerError(new ErrorEvent('error', { message: 'boom' }))).toBe('boom');
+  });
+
+  it('gives a plain reason when an error inside the worker has no message', () => {
+    expect(describeWorkerError(new ErrorEvent('error'))).toBe('The computer stopped unexpectedly.');
   });
 });
