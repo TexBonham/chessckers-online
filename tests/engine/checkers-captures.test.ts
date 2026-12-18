@@ -128,34 +128,58 @@ describe('off-board captures and transient squares', () => {
     const t = traceJump(state({ b3: 'kk', a2: 'P' }).board, jump('b3', 2, [2]));
     expect(t.end).toBe('returned');
     expect(names([t.finalSq!])).toEqual(['a2']);
-    expect(t.returns).toEqual([at('a2')]);
   });
 
-  it('Q14 (revised 2026-12-15): the chain goes on from the return square like from any landing', () => {
-    // b6 jumps a5 at distance 2, past the ring and back to a5. From a5, b4 is empty and the rook on c3 sits right
-    // before the empty landing d2: a normal checkers capture at that distance, so the chain must go on (G).
-    const pieces = { b6: 'pp', a5: 'B', c3: 'R' };
+  it('Q14 (revised 2026-12-17): the chain goes on from the landing point past the ring, as if the board went on', () => {
+    // b6 jumps a5 at distance 2 and lands past the ring at (-1, 3). From there, down and right, it passes the ring
+    // square z2 and the rook on a1 and lands on the ring at b0; the piece comes back to a1 when the move ends.
+    const pieces = { b6: 'pp', a5: 'B', a1: 'R' };
     const list = jumps(pieces, 'b6');
     expect(hasJump(list, 2, [2, 3])).toBe(true);
-    expect(hasJump(list, 2, [2])).toBe(false);
+    expect(hasJump(list, 2, [2])).toBe(true);
     const t = traceJump(state(pieces).board, jump('b6', 2, [2, 3]));
-    expect(t.end).toBe('landed');
-    expect(names([t.finalSq!])).toEqual(['d2']);
-    expect(names(t.captured)).toEqual(['a5', 'c3']);
-    expect(t.landings).toEqual([{ f: -1, r: 3 }, { f: 4, r: 2 }]);
-    expect(t.returns).toEqual([at('a5'), null]);
+    expect(t.end).toBe('returned');
+    expect(names([t.finalSq!])).toEqual(['a1']);
+    expect(names(t.captured)).toEqual(['a1', 'a5']);
+    expect(t.landings).toEqual([{ f: -1, r: 3 }, { f: 2, r: 0 }]);
   });
 
-  it('the reported position: back on a5, the 5-stack must take the rook on d2 at distance 3', () => {
+  it('Q14 (revised 2026-12-17): the chain no longer goes on from the return square', () => {
+    // Back on a5 the rook on c3 would be in reach, but the next jump starts past the ring, where it is not.
+    const list = jumps({ b6: 'pp', a5: 'B', c3: 'R' }, 'b6');
+    expect(hasJump(list, 2, [2, 3])).toBe(false);
+    expect(hasJump(list, 2, [2])).toBe(true);
+  });
+
+  it('Q14 (revised 2026-12-17): going on from past the ring is optional, even with a capture of normal shape', () => {
+    // b7 jumps a6 and lands at (-1, 4); from there z3 is empty and the pawn on a2 sits right before the empty b1.
+    const list = jumps({ b7: 'pp', a6: 'B', a2: 'P' }, 'b7');
+    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 2, [2, 3])).toBe(true);
+  });
+
+  it('the position reported on 2026-12-17: the 3-stack takes only the pawn on a4', () => {
+    const pieces = {
+      a8: 'p', b8: 'p', c8: 'p', d8: 'p', f8: 'p', g8: 'p', h8: 'p',
+      b7: 'k', c7: 'k', e7: 'k', f7: 'k', h7: 'p',
+      a6: 'p', b6: 'pp', c6: 'ppp', f6: 'p', g6: 'p',
+      a4: 'P', c4: 'B', c3: 'N', b2: 'P', c2: 'P', g2: 'P', h2: 'P', a1: 'R', d1: 'Q', e1: 'K', g1: 'R',
+    };
+    const s = state(pieces);
+    const list = jumps(pieces, 'c6');
+    expect(hasJump(list, 3, [2])).toBe(true);
+    expect(hasJump(list, 3, [2, 3, 0])).toBe(false);
+    expect(list.some((m) => traceJump(s.board, m).finalSq === at('h3'))).toBe(false);
+  });
+
+  it('the position reported on 2026-12-15: past the ring, the rook on d2 is out of reach (Q14 as revised 2026-12-17)', () => {
     const pieces = {
       a8: 'p', b7: 'kp', d7: 'k', a6: 'p', e6: 'p', d5: 'p', b6: 'pppkp', h8: 'p', g7: 'k', h6: 'p',
       a5: 'B', c7: 'R', d2: 'R', a2: 'P', b3: 'P', f2: 'P', g2: 'P', h2: 'P', g4: 'Q', h1: 'K',
     };
     const list = jumps(pieces, 'b6');
-    expect(hasJump(list, 3, [2])).toBe(false);
-    expect(hasJump(list, 3, [2, 3])).toBe(true);
-    // At distance 2 the same return has no capture of that shape from a5, so stopping there stays legal.
-    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 3, [2])).toBe(true);
+    expect(hasJump(list, 3, [2, 3])).toBe(false);
   });
 
   it('Q15: the return square is the last on-board square passed on the final jump', () => {
@@ -225,13 +249,6 @@ describe('long jumps and chains', () => {
     expect(names(t.captured)).toEqual(['c3', 'f6']);
   });
 
-  it('clarification G (2026-12-15): one square further from the landing after a return, and the chain may stop', () => {
-    // Back on a5 at distance 2, the rook on b4 is two squares short of the landing d2.
-    const list = jumps({ b6: 'pp', a5: 'B', b4: 'R' }, 'b6');
-    expect(hasJump(list, 2, [2])).toBe(true);
-    expect(hasJump(list, 2, [2, 3])).toBe(true);
-  });
-
   it('clarification G (2026-12-15): a capture of that shape needs the squares before the enemy empty', () => {
     // From d4 at distance 2, c3 and b2 are both enemies: a legal double capture, but not a normal checkers one.
     const list = jumps({ g7: 'pp', f6: 'P', c3: 'P', b2: 'P' }, 'g7');
@@ -239,8 +256,9 @@ describe('long jumps and chains', () => {
     expect(hasJump(list, 2, [2, 2])).toBe(true);
   });
 
-  it('Q29: a chain that reaches the king only from a return square still gives check', () => {
-    expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', c3: 'K' }).board))).toContain('c3');
+  it('Q29: a chain that reaches the king only from past the ring still gives check', () => {
+    expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', a1: 'K' }).board))).toContain('a1');
+    expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', c3: 'K' }).board))).not.toContain('c3');
   });
 
   it('Q21: continuations keep the first jump distance', () => {

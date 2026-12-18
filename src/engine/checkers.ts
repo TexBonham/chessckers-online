@@ -38,8 +38,6 @@ export interface JumpTrace {
   promoted: boolean;
   /** The moving stack after any promotion. */
   stack: CheckerPiece[];
-  /** Per jump: the square the stack came back to when that jump landed beyond the ring (Q14, Q15), else null. */
-  returns: (Sq | null)[];
 }
 
 export interface OrthoTrace {
@@ -179,7 +177,7 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
   board[from] = null;
   const dirs: DiagDir[] = [];
 
-  const recurse = (pos: Pos, stack: CheckerPiece[], onTransient: boolean) => {
+  const recurse = (pos: Pos, stack: CheckerPiece[], offBoard: boolean) => {
     const last = dirs.length > 0 ? dirs[dirs.length - 1] : null;
     for (const d of captainDiagDirs(stack)) {
       if (last !== null && isReverse(last, d)) {
@@ -199,9 +197,9 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
       if (step.outcome === 'suicide') {
         visit.onComplete?.([...dirs]);
       } else if (step.outcome === 'beyond') {
-        // Q14 as revised 2026-12-15: back at once to the return square, and the chain goes on from there.
-        const back = returnSquare(step);
-        recurse({ f: fileOf(back), r: rankOf(back) }, nextStack, false);
+        // Q14 as revised 2026-12-17: the chain goes on from the landing point, as if the board went on; the piece
+        // comes back to its return square only when the move ends.
+        recurse(step.landing, nextStack, true);
       } else {
         recurse(step.landing, nextStack, step.outcome === 'transient');
       }
@@ -213,10 +211,10 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
     if (dirs.length === 0) {
       return;
     }
-    // Ending here: always allowed from a transient square (Q13); on the board only when no capture of normal
-    // checkers' shape at the locked distance forces the chain on (clarification G). A forced chain may then go
-    // on in any direction at that distance (Q21), and such a capture is always one of them.
-    const forced = !onTransient && normalCaptureAt(board, pos.f, pos.r, stack, dist, last);
+    // Ending here: always allowed off the board, on a transient square (Q13) or past the ring (Q14); on the board
+    // only when no capture of normal checkers' shape at the locked distance forces the chain on (clarification G).
+    // A forced chain may then go on in any direction at that distance (Q21), and such a capture is one of them.
+    const forced = !offBoard && normalCaptureAt(board, pos.f, pos.r, stack, dist, last);
     if (!forced) {
       visit.onComplete?.([...dirs]);
     }
@@ -250,7 +248,6 @@ export function traceJump(boardIn: Cell[], m: JumpMove): JumpTrace {
   board[m.from] = null;
   let pos: Pos = { f: fileOf(m.from), r: rankOf(m.from) };
   const landings: Pos[] = [];
-  const returns: (Sq | null)[] = [];
   const captured: Sq[] = [];
   let promoted = false;
   let lastStep: JumpStep | null = null;
@@ -278,24 +275,17 @@ export function traceJump(boardIn: Cell[], m: JumpMove): JumpTrace {
       promoted = true;
     }
     landings.push(step.landing);
-    if (step.outcome === 'beyond') {
-      const back = returnSquare(step);
-      returns.push(back);
-      pos = { f: fileOf(back), r: rankOf(back) };
-    } else {
-      returns.push(null);
-      pos = step.landing;
-    }
+    pos = step.landing;
     lastStep = step;
   }
   const step = lastStep as JumpStep;
   if (step.outcome === 'suicide') {
-    return { landings, captured, end: 'suicide', finalSq: null, promoted, stack, returns };
+    return { landings, captured, end: 'suicide', finalSq: null, promoted, stack };
   }
   if (step.outcome === 'landed') {
-    return { landings, captured, end: 'landed', finalSq: sq(pos.f, pos.r), promoted, stack, returns };
+    return { landings, captured, end: 'landed', finalSq: sq(pos.f, pos.r), promoted, stack };
   }
-  return { landings, captured, end: 'returned', finalSq: returnSquare(step), promoted, stack, returns };
+  return { landings, captured, end: 'returned', finalSq: returnSquare(step), promoted, stack };
 }
 
 function orthoMoves(board: Cell[], from: Sq): OrthoMove[] {

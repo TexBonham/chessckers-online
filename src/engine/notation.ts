@@ -38,14 +38,7 @@ export function notate(s: GameState, m: Move): string {
       return `${squareName(m.from)}-${squareName(m.to)}`;
     case 'jump': {
       const t = traceJump(b, m);
-      const last = t.landings.length - 1;
-      const path = t.landings.map((p, i) => {
-        const back = t.returns[i];
-        if (i < last && back !== null) {
-          return `x${where(p)}↩${squareName(back)}`;
-        }
-        return `x${where(p)}`;
-      }).join('');
+      const path = t.landings.map((p) => `x${where(p)}`).join('');
       return `${prefix(height)}${squareName(m.from)}${path}${t.end === 'suicide' ? '†' : ''}${returnNote(t.end, t.finalSq)}`;
     }
     case 'ortho': {
