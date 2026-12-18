@@ -39,6 +39,24 @@ function other(side: Side): Side {
   return 'chess';
 }
 
+/** Shown when the worker cannot load: a deploy replaced its file while this page was open. */
+export const OUTDATED_PAGE =
+  'The game was updated after this page was opened. Reload the page to play the computer; copy the position first to keep this game.';
+
+/**
+ * Why the worker failed. A worker file that will not load fires a bare Event with no message (seen after a deploy
+ * removed the old file); an error thrown inside the worker fires an ErrorEvent.
+ */
+export function describeWorkerError(e: Event): string {
+  if (!(e instanceof ErrorEvent)) {
+    return OUTDATED_PAGE;
+  }
+  if (e.message === undefined || e.message === '') {
+    return 'The computer stopped unexpectedly.';
+  }
+  return e.message;
+}
+
 function workerThinker(spec: string, timeMs: number): { think: (s: GameState) => Promise<Move>; stop: () => void; ponder: Ponderer } {
   let worker: Worker | null = null;
   let nextId = 1;
@@ -61,10 +79,16 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
       }
     };
     w.onerror = (e) => {
+      const reason = describeWorkerError(e);
       for (const entry of waiting.values()) {
-        entry.reject(new Error(e.message));
+        entry.reject(new Error(reason));
       }
       waiting.clear();
+      // A broken worker is dropped, so the next move tries a fresh one.
+      w.terminate();
+      if (worker === w) {
+        worker = null;
+      }
     };
     worker = w;
     return w;
