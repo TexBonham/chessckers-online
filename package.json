@@ -14,6 +14,7 @@
     "arena": "tsx scripts/arena.ts",
     "train:fixture": "tsx scripts/train-fixture.ts",
     "selfplay": "tsx scripts/selfplay.ts",
+    "carry-over": "tsx scripts/carry-over.ts",
     "teacher": "tsx scripts/teacher.ts",
     "teacher:run": "tsx scripts/shard-run.ts --kind teacher",
     "shard:run": "tsx scripts/shard-run.ts",

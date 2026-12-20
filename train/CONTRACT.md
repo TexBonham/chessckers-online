@@ -39,6 +39,14 @@ python -m train.make_dummy
 npx vitest run tests/train
 ```
 
+A rules change that leaves the lists and encoders alone bumps only `ENGINE_VERSION`. Regenerate the fixtures the same
+way, plus `teacher-sample.jsonl` (`npm run teacher -- --out tests/train/fixtures/teacher-sample.jsonl --games 3
+--depth 2 --max-plies 40`). Records can then be carried over instead of replayed:
+`npm run carry-over -- --from <old folder> --to <new folder>` replays every game under the new engine and keeps, stamped
+with the new version, only those whose every ply has the same position, legal moves (in order) and move played, and
+that end the same way. A model trained before the change keeps working once its `x.meta.json` says the new version; its
+ONNX metadata keeps the old number, which nothing reads.
+
 ## Self-play records
 
 `npm run selfplay` appends one JSON object per line (`src/train/selfplay.ts`, `SelfPlayRecord`):
