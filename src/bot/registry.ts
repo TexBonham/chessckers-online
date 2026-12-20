@@ -4,9 +4,9 @@ import { applyMove } from '../engine/rules';
 import type { Move, Result, Side } from '../engine/types';
 import type { AsyncBot, Bot } from './bot';
 import { greedyMove } from './bot';
-import { mctsMove } from './mcts';
+import { createMctsSession, mctsMove } from './mcts';
 import { seeded } from './random';
-import { searchMove } from './search';
+import { SearchTable, searchMove } from './search';
 
 export type Level = 'easy' | 'medium' | 'hard';
 
@@ -29,7 +29,43 @@ export interface NamedBot extends Bot {
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard'];
 
-export function makeBot(spec: string): NamedBot {
+/** Hard search keeps its table for the whole game and fills it on the opponent's time. */
+function hardSearchBot(name: string, timeMs: number): NamedBot {
+  let table = new SearchTable();
+  return {
+    name,
+    timeMs,
+    chooseMove: (s, o) => searchMove(s, { ...o, table }).move,
+    ponder: (s, ms) => {
+      if (s.result !== null || fastLegalMoves(s).length === 0) {
+        return;
+      }
+      searchMove(s, { timeMs: ms, seed: 0, table });
+    },
+    reset: () => {
+      table = new SearchTable();
+    },
+  };
+}
+
+/** Hard Monte Carlo keeps its tree for the whole game and grows it on the opponent's time. */
+function hardMctsBot(name: string, timeMs: number): NamedBot {
+  const session = createMctsSession();
+  return {
+    name,
+    timeMs,
+    chooseMove: (s, o) => session.move(s, o).move,
+    ponder: (s, ms) => session.ponder(s, ms),
+    reset: () => session.reset(),
+  };
+}
+
+/**
+ * Hard Search keeps its state and ponders unless `keepState: false` (then it is what it was before 2026-12-15: fresh
+ * every move, no pondering). Hard Monte Carlo does so only with `keepState: true`: held back on 2026-12-16 until a fair
+ * arena test shows its pondering helps.
+ */
+export function makeBot(spec: string, o: { keepState?: boolean } = {}): NamedBot {
   if (spec === 'random') {
     return {
       name: spec,
@@ -46,11 +82,18 @@ export function makeBot(spec: string): NamedBot {
     throw new Error(`Unknown bot "${spec}": use random, search:<level> or mcts:<level> with easy, medium or hard`);
   }
   const timeMs = LEVEL_TIME_MS[level];
+  const keep = level === 'hard' && o.keepState !== false;
   if (kind === 'mcts') {
+    if (level === 'hard' && o.keepState === true) {
+      return hardMctsBot(spec, timeMs);
+    }
     return { name: spec, timeMs, chooseMove: (s, o) => mctsMove(s, o).move };
   }
   if (level === 'easy') {
     return { name: spec, timeMs, chooseMove: (s, o) => greedyMove(s, seeded(o.seed), EASY_SLACK) };
+  }
+  if (keep) {
+    return hardSearchBot(spec, timeMs);
   }
   const maxDepth = SEARCH_DEPTH_CAP[level];
   return { name: spec, timeMs, chooseMove: (s, o) => searchMove(s, { ...o, maxDepth }).move };
@@ -65,6 +108,8 @@ export interface MatchOptions {
   maxMoves: number;
   /** Index of the first game, so a match can be split into slices that play exactly its games (default 0). */
   first?: number;
+  /** Simulated think time: before each move, the waiting bot ponders the position this long (default 0). */
+  ponderMs?: number;
 }
 
 export interface GameRecord {
@@ -118,8 +163,13 @@ export async function playGame(chessBot: Bot | AsyncBot, checkersBot: Bot | Asyn
   const moves: Move[] = [];
   while (s.result === null && moves.length < o.maxMoves) {
     let bot = chessBot;
+    let waiting = checkersBot;
     if (s.sideToMove === 'checkers') {
       bot = checkersBot;
+      waiting = chessBot;
+    }
+    if (o.ponderMs !== undefined && o.ponderMs > 0 && waiting.ponder !== undefined) {
+      waiting.ponder(s, o.ponderMs);
     }
     const m = await bot.chooseMove(s, { timeMs: o.timeMs, seed: o.seed * 1_000_003 + index * 1009 + moves.length });
     s = applyMove(s, m);
@@ -150,6 +200,8 @@ export async function playMatch(a: Bot | AsyncBot, b: Bot | AsyncBot, o: MatchOp
   };
   const first = o.first ?? 0;
   for (let i = first; i < first + o.games; i++) {
+    a.reset?.();
+    b.reset?.();
     const start = performance.now();
     let chess: 'a' | 'b' = 'a';
     let chessBot = a;

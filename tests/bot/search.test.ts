@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forcedToCapture, searchMove } from '../../src/bot/search';
+import { SearchTable, forcedToCapture, searchMove } from '../../src/bot/search';
 import { chessPseudoMoves } from '../../src/engine/chess';
 import { checkersMoves } from '../../src/engine/checkers';
 import { seeded } from '../../src/bot/random';
@@ -229,4 +229,35 @@ describe('searchMove', () => {
       }
     }
   }, 60_000);
+});
+
+describe('kept table', () => {
+  function arenaPosition(): GameState {
+    let s = newGame({ chessColour: 'white' });
+    s = applyMove(s, legalMoves(s)[3]);
+    return applyMove(s, legalMoves(s)[5]);
+  }
+
+  it('lets the search after the reply go deeper on the same node budget', { timeout: 60_000 }, () => {
+    const P = arenaPosition();
+    const table = new SearchTable();
+    const first = searchMove(P, { timeMs: 600_000, seed: 1, maxNodes: 150_000, table });
+    const Q = applyMove(P, first.move);
+    const kept = searchMove(Q, { timeMs: 600_000, seed: 2, maxNodes: 10_000, table });
+    const fresh = searchMove(Q, { timeMs: 600_000, seed: 2, maxNodes: 10_000 });
+    expect(kept.depth).toBeGreaterThan(fresh.depth);
+  });
+
+  it('drops its oldest half when full, never everything', () => {
+    const table = new SearchTable(1000);
+    for (let i = 0; i <= 1000; i++) {
+      table.set(`k${i}`, { depth: 1, score: 0, flag: 0, best: 0 });
+    }
+    expect(table.size).toBe(501);
+    expect(table.get('k0')).toBeUndefined();
+    expect(table.get('k999')).toBeDefined();
+    searchMove(arenaPosition(), { timeMs: 60_000, seed: 1, maxNodes: 20_000, table });
+    expect(table.size).toBeGreaterThanOrEqual(500);
+    expect(table.size).toBeLessThanOrEqual(1000);
+  });
 });

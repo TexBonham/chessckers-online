@@ -62,8 +62,15 @@ function promoteAll(stack: CheckerPiece[]): CheckerPiece[] {
   return stack.map((p) => ({ ...p, king: true }));
 }
 
-/** Standard-checkers capture available to this stack's top piece from (f, r)? (Q8) */
-function topPieceCanCapture(board: Cell[], f: number, r: number, stack: CheckerPiece[], lastDir: DiagDir | null): boolean {
+/**
+ * The directions in which the top piece at (f, r) has a capture of normal checkers' shape: an enemy right beside the
+ * stack and an empty on-board square behind it, never reversing the chain's last jump. This is the standard capture
+ * that forces a turn (Q8) and, at any locked distance, a chain (clarification G as corrected 2026-12-19).
+ */
+function standardCaptureDirs(
+  board: Cell[], f: number, r: number, stack: CheckerPiece[], lastDir: DiagDir | null,
+): DiagDir[] {
+  const out: DiagDir[] = [];
   for (const d of captainDiagDirs(stack)) {
     if (lastDir !== null && isReverse(lastDir, d)) {
       continue;
@@ -73,17 +80,17 @@ function topPieceCanCapture(board: Cell[], f: number, r: number, stack: CheckerP
       continue;
     }
     if (at(board, f + df, r + dr)?.side === 'chess' && at(board, f + 2 * df, r + 2 * dr) === null) {
-      return true;
+      out.push(d);
     }
   }
-  return false;
+  return out;
 }
 
 /** The turn-level forcing test: does any checkers top piece have a standard capture? (Q8) */
 export function hasStandardCapture(board: Cell[]): boolean {
   for (let s = 0; s < 100; s++) {
     const stack = stackOf(board, s);
-    if (stack && topPieceCanCapture(board, fileOf(s), rankOf(s), stack, null)) {
+    if (stack && standardCaptureDirs(board, fileOf(s), rankOf(s), stack, null).length > 0) {
       return true;
     }
   }
@@ -162,9 +169,8 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
   board[from] = null;
   const dirs: DiagDir[] = [];
 
-  const recurse = (pos: Pos, stack: CheckerPiece[], onTransient: boolean) => {
+  const recurse = (pos: Pos, stack: CheckerPiece[], offBoard: boolean) => {
     const last = dirs.length > 0 ? dirs[dirs.length - 1] : null;
-    let continued = false;
     for (const d of captainDiagDirs(stack)) {
       if (last !== null && isReverse(last, d)) {
         continue;
@@ -173,7 +179,6 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
       if (step === null) {
         continue;
       }
-      continued = true;
       dirs.push(d);
       const removed = step.captured.map((s) => [s, board[s]] as const);
       for (const [s] of removed) {
@@ -181,8 +186,12 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
       }
       visit.onJump?.(step.captured);
       const nextStack = touchesPromotionRank(step) ? promoteAll(stack) : stack;
-      if (step.outcome === 'suicide' || step.outcome === 'beyond') {
+      if (step.outcome === 'suicide') {
         visit.onComplete?.([...dirs]);
+      } else if (step.outcome === 'beyond') {
+        // Q14 as revised 2026-12-17: the chain goes on from the landing point, as if the board went on; the piece
+        // comes back to its return square only when the move ends.
+        recurse(step.landing, nextStack, true);
       } else {
         recurse(step.landing, nextStack, step.outcome === 'transient');
       }
@@ -194,10 +203,13 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
     if (dirs.length === 0) {
       return;
     }
-    // Ending here: always allowed from a transient square (Q13); on the board only when no standard
-    // capture forces the chain on, or when nothing at the locked distance can continue it (Q21, G).
-    const forced = !onTransient && topPieceCanCapture(board, pos.f, pos.r, stack, last);
-    if (!forced || !continued) {
+    // Ending here: always allowed off the board, on a transient square (Q13) or past the ring (Q14); on the board
+    // only when no capture of normal checkers' shape forces the chain on (clarification G as corrected 2026-12-19).
+    // Such a capture forces the chain only when the jump at the locked distance in its direction is legal (a suicide
+    // counts); a forced chain may then go on in any direction at that distance (Q21).
+    const forced = !offBoard
+      && standardCaptureDirs(board, pos.f, pos.r, stack, last).some((d) => jumpOnce(board, pos, d, dist) !== null);
+    if (!forced) {
       visit.onComplete?.([...dirs]);
     }
   };
@@ -245,7 +257,7 @@ export function traceJump(boardIn: Cell[], m: JumpMove): JumpTrace {
     if (step === null) {
       throw new IllegalMoveError('Impossible jump');
     }
-    if (i < m.dirs.length - 1 && (step.outcome === 'suicide' || step.outcome === 'beyond')) {
+    if (i < m.dirs.length - 1 && step.outcome === 'suicide') {
       throw new IllegalMoveError('The chain ended before this jump');
     }
     for (const s of step.captured) {

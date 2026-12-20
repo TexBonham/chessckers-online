@@ -1,5 +1,5 @@
 import { LEVEL_TIME_MS } from '../bot/registry';
-import type { ThinkReply, ThinkRequest } from '../bot/worker';
+import type { PonderRequest, StopRequest, ThinkReply, ThinkRequest } from '../bot/worker';
 import { newGame } from '../engine/board';
 import { notate } from '../engine/notation';
 import { applyMove } from '../engine/rules';
@@ -17,6 +17,15 @@ export interface ComputerOptions {
   minThinkMs?: number;
   /** A position to play from instead of the opening; the computer moves first when it is its turn. */
   start?: GameState;
+  /** Thinks on the player's time; used only at level hard. Defaults to the game's worker. */
+  ponder?: Ponderer;
+}
+
+/** Starts and stops the computer thinking on the player's time. */
+export interface Ponderer {
+  /** Think about `s`, the player to move, until told otherwise. */
+  start(s: GameState): void;
+  stop(): void;
 }
 
 const BOT_LABEL: Record<BotKind, string> = { search: 'Search', mcts: 'Monte Carlo' };
@@ -30,7 +39,25 @@ function other(side: Side): Side {
   return 'chess';
 }
 
-function workerThinker(spec: string, timeMs: number): { think: (s: GameState) => Promise<Move>; stop: () => void } {
+/** Shown when the worker cannot load: a deploy replaced its file while this page was open. */
+export const OUTDATED_PAGE =
+  'The game was updated after this page was opened. Reload the page to play the computer; copy the position first to keep this game.';
+
+/**
+ * Why the worker failed. A worker file that will not load fires a bare Event with no message (seen after a deploy
+ * removed the old file); an error thrown inside the worker fires an ErrorEvent.
+ */
+export function describeWorkerError(e: Event): string {
+  if (!(e instanceof ErrorEvent)) {
+    return OUTDATED_PAGE;
+  }
+  if (e.message === undefined || e.message === '') {
+    return 'The computer stopped unexpectedly.';
+  }
+  return e.message;
+}
+
+function workerThinker(spec: string, timeMs: number): { think: (s: GameState) => Promise<Move>; stop: () => void; ponder: Ponderer } {
   let worker: Worker | null = null;
   let nextId = 1;
   const waiting = new Map<number, { resolve: (m: Move) => void; reject: (e: Error) => void }>();
@@ -52,10 +79,16 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
       }
     };
     w.onerror = (e) => {
+      const reason = describeWorkerError(e);
       for (const entry of waiting.values()) {
-        entry.reject(new Error(e.message));
+        entry.reject(new Error(reason));
       }
       waiting.clear();
+      // A broken worker is dropped, so the next move tries a fresh one.
+      w.terminate();
+      if (worker === w) {
+        worker = null;
+      }
     };
     worker = w;
     return w;
@@ -64,13 +97,23 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
     think: (state) => new Promise<Move>((resolve, reject) => {
       const id = nextId++;
       waiting.set(id, { resolve, reject });
-      const request: ThinkRequest = { id, state, spec, timeMs, seed: Math.floor(Math.random() * 2 ** 31) };
+      const request: ThinkRequest = { type: 'think', id, state, spec, timeMs, seed: Math.floor(Math.random() * 2 ** 31) };
       start().postMessage(request);
     }),
     stop: () => {
       worker?.terminate();
       worker = null;
       waiting.clear();
+    },
+    ponder: {
+      start: (state) => {
+        const request: PonderRequest = { type: 'ponder', state, spec };
+        start().postMessage(request);
+      },
+      stop: () => {
+        const request: StopRequest = { type: 'stop' };
+        worker?.postMessage(request);
+      },
     },
   };
 }
@@ -93,10 +136,16 @@ export function computerSource(o: ComputerOptions): GameSource {
   }
   let think = o.think;
   let stopWorker = () => {};
+  let workerPonder: Ponderer | null = null;
   if (think === undefined) {
     const w = workerThinker(`${o.bot}:${o.level}`, LEVEL_TIME_MS[o.level]);
     think = w.think;
     stopWorker = w.stop;
+    workerPonder = w.ponder;
+  }
+  let ponder: Ponderer | null = null;
+  if (o.level === 'hard') {
+    ponder = o.ponder ?? workerPonder;
   }
   const chooseMove = think;
   const computerName = `Computer (${BOT_LABEL[o.bot]}, ${LEVEL_LABEL[o.level]})`;
@@ -119,6 +168,28 @@ export function computerSource(o: ComputerOptions): GameSource {
   };
   const emit = () => listener?.(view());
 
+  const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
+  const stopPondering = () => {
+    ponder?.stop();
+  };
+
+  /** The computer thinks on the player's turn of an unfinished game, while it is not already thinking and the page shows. */
+  const ponderIfPlayersTurn = () => {
+    if (ponder === null || thinking || result() !== null || current().sideToMove !== o.human || pageHidden()) {
+      return;
+    }
+    ponder.start(current());
+  };
+
+  const onVisibility = () => {
+    if (pageHidden()) {
+      stopPondering();
+    } else {
+      ponderIfPlayersTurn();
+    }
+  };
+
   const play = (m: Move) => {
     const before = current();
     states.push(applyMove(before, m));
@@ -129,6 +200,7 @@ export function computerSource(o: ComputerOptions): GameSource {
   const runComputer = async () => {
     const mine = generation;
     while (result() === null && current().sideToMove === computer && mine === generation) {
+      stopPondering();
       thinking = true;
       notice = undefined;
       emit();
@@ -150,6 +222,7 @@ export function computerSource(o: ComputerOptions): GameSource {
     if (mine === generation) {
       thinking = false;
       emit();
+      ponderIfPlayersTurn();
     }
   };
 
@@ -158,10 +231,17 @@ export function computerSource(o: ComputerOptions): GameSource {
     subscribe(cb) {
       listener = cb;
       cb(view());
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', onVisibility);
+      }
       void runComputer();
       return () => {
         listener = null;
         generation++;
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', onVisibility);
+        }
+        stopPondering();
         stopWorker();
       };
     },
@@ -169,12 +249,14 @@ export function computerSource(o: ComputerOptions): GameSource {
       if (thinking || result() !== null || current().sideToMove !== o.human) {
         return;
       }
+      stopPondering();
       play(move);
       emit();
       await runComputer();
     },
     async resign(side) {
       generation++;
+      stopPondering();
       thinking = false;
       manualResult = { winner: other(side), reason: 'resign' };
       emit();
@@ -214,6 +296,7 @@ export function computerSource(o: ComputerOptions): GameSource {
       }
       notice = undefined;
       emit();
+      ponderIfPlayersTurn();
     },
     async join() {},
   };

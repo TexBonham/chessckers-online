@@ -125,6 +125,16 @@ describe('input controller', () => {
     expect(click('h1')).toMatchObject({ kind: 'jump', dist: 3, dirs: [3, 2] });
   });
 
+  it('continues a chain from the landing point of a jump off the board (Q14 as revised 2026-12-17)', () => {
+    const { ctl, click } = setup(position({ b6: 'pp', a5: 'B', a1: 'R', h8: 'K' }, checkersTurn));
+    click('b6');
+    expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toEqual(['a5']);
+    expect(click('a5')).toBeNull();
+    expect(names(ctl.targets().captureTo)).toEqual(['b0']);
+    expect(ctl.targets().canEndChain).toBe(true);
+    expect(click('b0')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2, 3] });
+  });
+
   it('lands on a square a longer jump would return to, and offers that return as ending the chain there', () => {
     // From c3 the 3-stack can jump d2 and land on e1, where it must go on over f2; or jump off the board past e1 and
     // come back to e1, which ends the move there.

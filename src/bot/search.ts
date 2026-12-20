@@ -14,6 +14,8 @@ export interface SearchOptions {
   maxDepth?: number;
   /** Stop after this many nodes even with time left, so a cut-off search is reproducible (tests, the arena). */
   maxNodes?: number;
+  /** A table kept from earlier searches (Hard keeps one per game). Absent: a fresh table for this search. */
+  table?: SearchTable;
 }
 
 export interface SearchResult {
@@ -36,11 +38,44 @@ const EXACT = 0;
 const LOWER = 1;
 const UPPER = 2;
 
-interface Entry {
+export interface TableEntry {
   depth: number;
   score: number;
   flag: number;
   best: number;
+}
+
+/** The transposition table. When full it drops its oldest half, so a long search never loses everything at once. */
+export class SearchTable {
+  private readonly entries = new Map<string, TableEntry>();
+
+  constructor(readonly limit: number = TT_LIMIT) {}
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  get(key: string): TableEntry | undefined {
+    return this.entries.get(key);
+  }
+
+  set(key: string, e: TableEntry): void {
+    if (this.entries.size >= this.limit && !this.entries.has(key)) {
+      let drop = Math.floor(this.limit / 2);
+      for (const old of this.entries.keys()) {
+        if (drop <= 0) {
+          break;
+        }
+        this.entries.delete(old);
+        drop--;
+      }
+    }
+    this.entries.set(key, e);
+  }
+
+  clear(): void {
+    this.entries.clear();
+  }
 }
 
 interface Child {
@@ -173,11 +208,10 @@ function anyLegal(s: GameState, moves: Move[]): boolean {
 
 class Searcher {
   nodes = 0;
-  private readonly tt = new Map<string, Entry>();
-
   constructor(
     private readonly deadline: number,
     private readonly maxNodes: number = Infinity,
+    private readonly tt: SearchTable = new SearchTable(),
   ) {}
 
   private tick(): void {
@@ -308,9 +342,6 @@ class Searcher {
     } else if (best >= beta) {
       flag = LOWER;
     }
-    if (this.tt.size >= TT_LIMIT) {
-      this.tt.clear();
-    }
     this.tt.set(key, { depth, score: toTable(best, ply), flag, best: bestIndex });
     return best;
   }
@@ -390,7 +421,11 @@ function repeatsThirdTime(s: GameState, child: GameState): boolean {
 /** Negamax alpha-beta with iterative deepening until `timeMs` runs out; returns the deepest finished answer. */
 export function searchMove(s: GameState, o: SearchOptions): SearchResult {
   const start = performance.now();
-  const searcher = new Searcher(start + o.timeMs, o.maxNodes);
+  let table = o.table;
+  if (table === undefined) {
+    table = new SearchTable();
+  }
+  const searcher = new Searcher(start + o.timeMs, o.maxNodes, table);
   const legal = shuffle(fastLegalMoves(s), seeded(o.seed));
   if (legal.length === 0) {
     throw new Error('No legal moves: the game is over');

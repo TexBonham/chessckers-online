@@ -15,6 +15,11 @@ describe('Q29: every kind of checkers capture gives check', () => {
     expect(attacked({ c3: 'k', d4: 'P', f4: 'K' })).toBe(true);
     expect(attacked({ c3: 'k', f4: 'K' })).toBe(false);
   });
+  it('a jump from the landing point past the ring (Q14 as revised 2026-12-17)', () => {
+    expect(attacked({ b6: 'pp', a5: 'B', a1: 'K' })).toBe(true);
+    expect(attacked({ b6: 'pp', a1: 'K' })).toBe(false);
+    expect(attacked({ b6: 'pp', a5: 'B', c3: 'K' })).toBe(false);
+  });
 });
 
 describe('not check', () => {
