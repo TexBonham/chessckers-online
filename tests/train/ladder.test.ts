@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../../src/bot/registry';
 import {
   gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested,
-  writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
+  trainArgs, writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
 } from '../../src/train/ladder';
 
 const easyModel: ModelRef = { name: 'm2', onnx: 'm2/model.onnx', pt: 'm2/best.pt' };
@@ -323,5 +323,44 @@ describe('packSources', () => {
 
   it('refuses to pack for a gate-only round', () => {
     expect(() => packSources('gate-only', { main: 'd3', d4: 'd4' }, ['g1'], 0.2)).toThrow(/gate-only/);
+  });
+});
+
+describe('trainArgs', () => {
+  const base = {
+    data: 'g20/packed', run: 'g20/train', name: 'gen-020', best: { pt: 'g19/best.pt', width: 64, blocks: 6 },
+    epochsSelfplay: 12, epochsTeacher: 6, lr: 0.002,
+  };
+
+  it('starts a self-play round from the best model when warm starting', () => {
+    expect(trainArgs({ ...base, round: 'selfplay', warmStart: true })).toEqual([
+      '-m', 'train.train', '--data', 'g20/packed', '--run', 'g20/train', '--init', 'g19/best.pt', '--epochs', '12', '--lr', '0.002',
+      '--width', '64', '--blocks', '6', '--name', 'gen-020',
+    ]);
+  });
+
+  it('trains a self-play round from scratch at the best model\'s size when not warm starting', () => {
+    expect(trainArgs({ ...base, round: 'selfplay', warmStart: false })).toEqual([
+      '-m', 'train.train', '--data', 'g20/packed', '--run', 'g20/train', '--epochs', '12', '--lr', '0.002',
+      '--width', '64', '--blocks', '6', '--name', 'gen-020',
+    ]);
+  });
+
+  it('gives a warm-started teacher round the teacher epochs', () => {
+    expect(trainArgs({ ...base, round: 'teacher', warmStart: true })).toEqual([
+      '-m', 'train.train', '--data', 'g20/packed', '--run', 'g20/train', '--init', 'g19/best.pt', '--epochs', '6', '--lr', '0.002',
+      '--width', '64', '--blocks', '6', '--name', 'gen-020',
+    ]);
+  });
+
+  it('gives a teacher round trained from scratch the teacher epochs', () => {
+    expect(trainArgs({ ...base, round: 'teacher', warmStart: false })).toEqual([
+      '-m', 'train.train', '--data', 'g20/packed', '--run', 'g20/train', '--epochs', '6', '--lr', '0.002',
+      '--width', '64', '--blocks', '6', '--name', 'gen-020',
+    ]);
+  });
+
+  it('refuses to train for a gate-only round', () => {
+    expect(() => trainArgs({ ...base, round: 'gate-only', warmStart: true })).toThrow(/gate-only/);
   });
 });

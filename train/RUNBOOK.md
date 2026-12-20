@@ -67,7 +67,10 @@ Start-Process npm.cmd -ArgumentList 'run','-s','ladder','--','--runs','..\runs',
 ```
 
 Its settings are saved in `runs\ladder\config.json` on the first run, so a resume needs only
-`npm run ladder -- --runs ..\runs`.
+`npm run ladder -- --runs ..\runs`. To change a setting, stop the climb, edit that file, and resume; a setting
+missing from the file takes its default. `window` is how many generations of self-play games each round trains on.
+`warmStart` (default `true`) starts each candidate from the best model's weights; `false` trains it from scratch at
+the same size.
 
 Single pieces, for experiments:
 

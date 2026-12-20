@@ -343,3 +343,36 @@ export function packSources(round: RoundKind, teachers: { main: string; d4: stri
   }
   return { src: [...selfplay], mix: folders.map((f): [string, number] => [f, share / folders.length]) };
 }
+
+export interface TrainSettings {
+  data: string;
+  run: string;
+  name: string;
+  round: RoundKind;
+  best: { pt: string; width: number; blocks: number };
+  epochsSelfplay: number;
+  epochsTeacher: number;
+  lr: number;
+  warmStart: boolean;
+}
+
+/**
+ * The `train.train` arguments for a round. A warm start begins from the best model's weights; otherwise the network
+ * starts from scratch at the best model's size.
+ */
+export function trainArgs(o: TrainSettings): string[] {
+  if (o.round === 'gate-only') {
+    throw new Error('a gate-only round has nothing to train');
+  }
+  let epochs = o.epochsSelfplay;
+  if (o.round === 'teacher') {
+    epochs = o.epochsTeacher;
+  }
+  const args = ['-m', 'train.train', '--data', o.data, '--run', o.run];
+  if (o.warmStart) {
+    args.push('--init', o.best.pt);
+  }
+  args.push('--epochs', String(epochs), '--lr', String(o.lr), '--width', String(o.best.width), '--blocks', String(o.best.blocks),
+    '--name', o.name);
+  return args;
+}

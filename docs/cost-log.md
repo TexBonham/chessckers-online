@@ -36,3 +36,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-17 | Chain past the ring goes on from its landing point, not the return square (Q14 revised again) | inline | ~70K | ~40 calls; engine version 3, fixtures regenerated |
 | 2026-12-19 | Off-board rules explained in diagrams; chain forcing corrected to an enemy beside the stack (clarification G) | inline | ~110K | ~30 calls; engine version 4, fixtures regenerated |
 | 2026-12-20 | M2: main's rules merged into the climb (engine version 4); records carried over (`carryOver`), gen-010 re-gated | inline | ~120K | `src/train/carry-over.ts`; ~70 calls; 47% of old games kept |
+| 2026-12-20 | M2: bigger-network test (96x8 against a 64x6 control, both from scratch on all games); idle and loaded gates; `warmStart` setting, climb switched to training from scratch | inline | ~90K | ~60 calls; 96x8 no better; gate scores depend on machine load |

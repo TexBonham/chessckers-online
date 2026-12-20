@@ -123,6 +123,14 @@ The rest of this revision is written for **A**.
     originals stay in `*-engine1` folders, and the depth-3 teacher games moved to `runs\ladder\teacher-d3`. `gen-010`
     (best, 56.5% under the old rules) was restamped and re-gated under the new rules as generation 17, a gate-only
     round, so the bar it sets is measured by the same rules as the candidates after it.
+
+    **Training from scratch (2026-12-20, Tex's go-ahead):** a test network trained from scratch for 12 epochs on every
+    game (`runs\bignet`) beat the warm-started `gen-010` by 7 points on an idle gate (60.5% against 53.5%). A wider
+    and deeper network (96x8) did no better and was 1.6 times slower per game, so the network stays 64x6. From
+    generation 20 on, the ladder runs with `warmStart: false`, `window: 99` (every generation), 12 epochs and a
+    learning rate of 0.002. Generation 19, still warm-started, then scored 63%, so the evidence is close; each
+    candidate still has to beat the best model's gate score to be adopted. Gate scores rise sharply on a busy machine (gen-010: 53.5% idle, 73% loaded), because
+    `search:medium` stops deepening when its time runs out; gates are only compared when run under the same load.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 

@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEVEL_TIME_MS, type MatchReport } from '../src/bot/registry';
 import {
-  gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, writeState,
+  gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, trainArgs, writeState,
   type LadderState, type ModelRef, type Outcome, type Rung,
 } from '../src/train/ladder';
 
@@ -38,6 +38,7 @@ const defaults = {
   epochsTeacher: Number(arg('epochs', '6')),
   lr: 1e-3,
   window: 4,
+  warmStart: true,
   teacherShare: 0.2,
   d4Games: Number(arg('d4-games', '5000')),
   d4Depth: Number(arg('d4-depth', '4')),
@@ -49,11 +50,12 @@ const defaults = {
   python: resolve(arg('python', join(repo, '..', 'venv', 'Scripts', 'python.exe'))),
 };
 mkdirSync(ladder, { recursive: true });
-// The first run's settings are kept, so a resume after a reboot needs only --runs.
+// The first run's settings are kept, so a resume after a reboot needs only --runs. A setting added since then takes its
+// default.
 const configFile = join(ladder, 'config.json');
 let config = defaults;
 if (existsSync(configFile)) {
-  config = JSON.parse(readFileSync(configFile, 'utf8')) as typeof defaults;
+  config = { ...defaults, ...(JSON.parse(readFileSync(configFile, 'utf8')) as Partial<typeof defaults>) };
 } else {
   writeFileSync(configFile, `${JSON.stringify(defaults, null, 1)}\n`);
 }
@@ -205,13 +207,11 @@ async function stage(s: LadderState): Promise<Outcome> {
   if (s.stage === 'train') {
     const name = `gen-${String(s.generation).padStart(3, '0')}`;
     const { width, blocks } = metaOf(s.best);
-    let epochs = config.epochsSelfplay;
-    if (s.round === 'teacher') {
-      epochs = config.epochsTeacher;
-    }
-    await run(s, `gen ${s.generation} train`, config.python, ['-m', 'train.train', '--data', join(g, 'packed'), '--run', join(g, 'train'),
-      '--init', s.best.pt, '--epochs', String(epochs), '--lr', String(config.lr), '--width', String(width), '--blocks', String(blocks),
-      '--name', name], null);
+    const args = trainArgs({
+      data: join(g, 'packed'), run: join(g, 'train'), name, round: s.round, best: { pt: s.best.pt, width, blocks },
+      epochsSelfplay: config.epochsSelfplay, epochsTeacher: config.epochsTeacher, lr: config.lr, warmStart: config.warmStart,
+    });
+    await run(s, `gen ${s.generation} train`, config.python, args, null);
     return { candidate: { name, onnx: join(g, 'train', 'model.onnx'), pt: join(g, 'train', 'best.pt') } };
   }
   throw new Error(`no runner for stage ${s.stage}`);
