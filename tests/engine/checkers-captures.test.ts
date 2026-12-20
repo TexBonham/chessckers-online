@@ -224,34 +224,56 @@ describe('long jumps and chains', () => {
     }
   });
 
-  it('clarification G (2026-12-15): at distance 2 the chain is forced when the enemy sits right before an empty landing', () => {
+  it('clarification G (corrected 2026-12-19): an enemy two squares away does not force the chain', () => {
     // g7 jumps f6 and lands d4. From d4, c3 is empty and the pawn on b2 sits right before the empty a1.
     const list = jumps({ g7: 'pp', f6: 'P', b2: 'P' }, 'g7');
+    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 2, [2, 2])).toBe(true);
+  });
+
+  it('clarification G (corrected 2026-12-19): at distance 2 an enemy right beside the stack with an empty board square behind it forces the chain', () => {
+    // From d4, the pawn on c3 is beside the stack and b2 is empty: the chain must go on, over c3 and b2 to a1.
+    const list = jumps({ g7: 'pp', f6: 'P', c3: 'P' }, 'g7');
+    expect(hasJump(list, 2, [2])).toBe(false);
+    expect(hasJump(list, 2, [2, 2])).toBe(true);
+  });
+
+  it('Q21: once forced, the chain may go on in any direction the top piece allows at that distance', () => {
+    // e3 forces the chain on from d4; the jump over b2 to a1 is not of that shape but is still a legal way on.
+    const list = jumps({ g7: 'pp', f6: 'P', b2: 'P', e3: 'P' }, 'g7');
+    expect(hasJump(list, 2, [2, 3])).toBe(true);
     expect(hasJump(list, 2, [2, 2])).toBe(true);
     expect(hasJump(list, 2, [2])).toBe(false);
   });
 
-  it('Q21: once forced, the chain may go on in any direction the top piece allows at that distance', () => {
-    // b2 forces the chain on from d4; the jump over e3 to g1 is not of that shape but is still a legal way on.
-    const list = jumps({ g7: 'pp', f6: 'P', b2: 'P', e3: 'P' }, 'g7');
-    expect(hasJump(list, 2, [2, 3])).toBe(true);
-    expect(hasJump(list, 2, [2])).toBe(false);
-  });
-
-  it('clarification G (2026-12-15): an enemy one square further from the landing does not force the chain', () => {
-    // From d4 at distance 2, c3 is adjacent but the landing a1 holds a rook: the way on is a suicide, not forced.
+  it('clarification G (corrected 2026-12-19): the forced jump at the locked distance may be a suicide', () => {
+    // From d4, c3 is beside the stack and b2 is empty, but the distance-2 landing a1 holds a rook.
     const pieces = { g7: 'pp', f6: 'P', c3: 'P', a1: 'R' };
     const list = jumps(pieces, 'g7');
-    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 2, [2])).toBe(false);
     expect(hasJump(list, 2, [2, 2])).toBe(true);
     const t = traceJump(state(pieces).board, jump('g7', 2, [2, 2]));
     expect(t.end).toBe('suicide');
     expect(names(t.captured)).toEqual(['c3', 'f6']);
   });
 
-  it('clarification G (2026-12-15): a capture of that shape needs the squares before the enemy empty', () => {
-    // From d4 at distance 2, c3 and b2 are both enemies: a legal double capture, but not a normal checkers one.
+  it('clarification G (corrected 2026-12-19): a friendly piece on the locked-distance landing lets the chain end', () => {
+    // From d4, c3 is beside the stack and b2 is empty, but a1 holds a checker: there is no jump to be forced into.
+    const list = jumps({ g7: 'pp', f6: 'P', c3: 'P', a1: 'p' }, 'g7');
+    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 2, [2, 2])).toBe(false);
+  });
+
+  it('clarification G (corrected 2026-12-19): the square behind the enemy must be empty', () => {
+    // From d4, c3 and b2 are both enemies: a legal double capture, but not a normal checkers one.
     const list = jumps({ g7: 'pp', f6: 'P', c3: 'P', b2: 'P' }, 'g7');
+    expect(hasJump(list, 2, [2])).toBe(true);
+    expect(hasJump(list, 2, [2, 2])).toBe(true);
+  });
+
+  it('clarification G (corrected 2026-12-19): the square behind the enemy must be on the board', () => {
+    // e7 jumps d6 and lands b4. From b4, a3 is beside the stack but z2 behind it is the ring: not forced.
+    const list = jumps({ e7: 'pp', d6: 'P', a3: 'P' }, 'e7');
     expect(hasJump(list, 2, [2])).toBe(true);
     expect(hasJump(list, 2, [2, 2])).toBe(true);
   });

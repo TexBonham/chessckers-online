@@ -24,3 +24,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-15 | Hard bot pondering: design + plan, 5 build tasks, two 20-game arena matches | inline | ~250K | `hard-pondering` branch; ~110 calls; arena ~45 min wall-clock |
 | 2026-12-17 | Computer couldn't move after a deploy: explain a worker that cannot load (stale page) | inline | ~40K | ~25 calls; reproduced on the live site |
 | 2026-12-17 | Chain past the ring goes on from its landing point, not the return square (Q14 revised again) | inline | ~70K | ~40 calls; engine version 3, fixtures regenerated |
+| 2026-12-19 | Off-board rules explained in diagrams; chain forcing corrected to an enemy beside the stack (clarification G) | inline | ~110K | ~30 calls; engine version 4, fixtures regenerated |

@@ -63,42 +63,34 @@ function promoteAll(stack: CheckerPiece[]): CheckerPiece[] {
 }
 
 /**
- * Does the top piece have a capture of normal checkers' shape from (f, r) at distance `dist`: empty squares, then an
- * enemy on the last square passed, then an empty on-board square to land on? At distance 1 this is the standard
- * capture that forces a turn (Q8); at a chain's locked distance it forces the chain on (clarification G, 2026-12-15).
+ * The directions in which the top piece at (f, r) has a capture of normal checkers' shape: an enemy right beside the
+ * stack and an empty on-board square behind it, never reversing the chain's last jump. This is the standard capture
+ * that forces a turn (Q8) and, at any locked distance, a chain (clarification G as corrected 2026-12-19).
  */
-function normalCaptureAt(
-  board: Cell[], f: number, r: number, stack: CheckerPiece[], dist: number, lastDir: DiagDir | null,
-): boolean {
+function standardCaptureDirs(
+  board: Cell[], f: number, r: number, stack: CheckerPiece[], lastDir: DiagDir | null,
+): DiagDir[] {
+  const out: DiagDir[] = [];
   for (const d of captainDiagDirs(stack)) {
     if (lastDir !== null && isReverse(lastDir, d)) {
       continue;
     }
     const [df, dr] = DIAG[d];
-    if (!onBoard(f + dist * df, r + dist * dr) || !onBoard(f + (dist + 1) * df, r + (dist + 1) * dr)) {
+    if (!onBoard(f + df, r + dr) || !onBoard(f + 2 * df, r + 2 * dr)) {
       continue;
     }
-    let clear = true;
-    for (let i = 1; i < dist; i++) {
-      if (at(board, f + i * df, r + i * dr) !== null) {
-        clear = false;
-        break;
-      }
-    }
-    const enemy = at(board, f + dist * df, r + dist * dr);
-    const landing = at(board, f + (dist + 1) * df, r + (dist + 1) * dr);
-    if (clear && enemy?.side === 'chess' && landing === null) {
-      return true;
+    if (at(board, f + df, r + dr)?.side === 'chess' && at(board, f + 2 * df, r + 2 * dr) === null) {
+      out.push(d);
     }
   }
-  return false;
+  return out;
 }
 
 /** The turn-level forcing test: does any checkers top piece have a standard capture? (Q8) */
 export function hasStandardCapture(board: Cell[]): boolean {
   for (let s = 0; s < 100; s++) {
     const stack = stackOf(board, s);
-    if (stack && normalCaptureAt(board, fileOf(s), rankOf(s), stack, 1, null)) {
+    if (stack && standardCaptureDirs(board, fileOf(s), rankOf(s), stack, null).length > 0) {
       return true;
     }
   }
@@ -212,9 +204,11 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
       return;
     }
     // Ending here: always allowed off the board, on a transient square (Q13) or past the ring (Q14); on the board
-    // only when no capture of normal checkers' shape at the locked distance forces the chain on (clarification G).
-    // A forced chain may then go on in any direction at that distance (Q21), and such a capture is one of them.
-    const forced = !offBoard && normalCaptureAt(board, pos.f, pos.r, stack, dist, last);
+    // only when no capture of normal checkers' shape forces the chain on (clarification G as corrected 2026-12-19).
+    // Such a capture forces the chain only when the jump at the locked distance in its direction is legal (a suicide
+    // counts); a forced chain may then go on in any direction at that distance (Q21).
+    const forced = !offBoard
+      && standardCaptureDirs(board, pos.f, pos.r, stack, last).some((d) => jumpOnce(board, pos, d, dist) !== null);
     if (!forced) {
       visit.onComplete?.([...dirs]);
     }

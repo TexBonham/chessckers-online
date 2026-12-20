@@ -255,10 +255,12 @@ landing square may be the chess king, which survives (Q17).
 **Stacks.** A multi-square jump needs at least one enemy and no friendly pieces on the squares passed; empty squares
 allowed (Q18). A non-capturing stack move needs an empty path and may stop on a friendly stack (Q19). k pieces lifted
 off the top move as a k-stack captained by their own top piece (Q20). A chain's locked distance is squares passed
-over. A chain must go on only when its top piece has a capture of normal checkers' shape at that distance: the squares
-before the enemy empty, the enemy on the last square passed, an empty on-board square to land on — at distance 1,
-the standard capture; with the enemy one square further from the landing it is not forced (Clarification G, as
-ruled 2026-12-15). A forced chain may go on in any direction the top piece allows at that distance (Q21).
+over. A chain must go on only when its top piece has a capture of normal checkers' shape: an enemy right beside it and an
+empty on-board square behind that enemy, at any locked distance; with the enemy one square further away it is not
+forced. The chain then jumps its locked distance, so this forces it only when that jump is legal (a suicide counts);
+when a friendly piece blocks it, the chain may end (Clarification G, as corrected 2026-12-19; the 2026-12-15 reading
+put the enemy right before the landing instead). A forced chain may go on in any direction the top piece allows at
+that distance (Q21).
 The back-rank two-square move is for single pawns only, may end on a friendly piece (stacking), cannot pass over any
 piece (Q22).
 
