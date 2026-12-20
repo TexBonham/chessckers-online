@@ -3,7 +3,7 @@ import { decodePosition } from '../engine/position-code';
 import { applyMove } from '../engine/rules';
 import type { GameOptions, GameState, Move, Result, Side } from '../engine/types';
 
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 export const ABANDONED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface Seat { uid: string; name: string }
