@@ -116,6 +116,13 @@ The rest of this revision is written for **A**.
     candidate match is gone: after training, the candidate plays the rung gate, and becomes the best model if it passes
     the rung or scores strictly higher against `search:<rung>` than the best model did at its own latest gate on that
     rung (`bestSearchScore`). `m2` was put back as the best model for generation 2's training.
+    **Rules update (2026-12-20, Tex's go-ahead):** after generation 16, main's chain-capture fixes were merged in
+    (engine version 4). Under them a checkers chain can go on past the ring, so it threatens more squares and some chess
+    moves became illegal; 53% of the old games reach such a position. The old records were carried over
+    (`npm run carry-over`): 14,100 of 30,000 games had every ply unchanged and were kept as engine version 4; the
+    originals stay in `*-engine1` folders, and the depth-3 teacher games moved to `runs\ladder\teacher-d3`. `gen-010`
+    (best, 56.5% under the old rules) was restamped and re-gated under the new rules as generation 17, a gate-only
+    round, so the bar it sets is measured by the same rules as the candidates after it.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 

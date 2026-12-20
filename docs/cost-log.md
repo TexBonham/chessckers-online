@@ -35,3 +35,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-17 | Computer couldn't move after a deploy: explain a worker that cannot load (stale page) | inline | ~40K | ~25 calls; reproduced on the live site |
 | 2026-12-17 | Chain past the ring goes on from its landing point, not the return square (Q14 revised again) | inline | ~70K | ~40 calls; engine version 3, fixtures regenerated |
 | 2026-12-19 | Off-board rules explained in diagrams; chain forcing corrected to an enemy beside the stack (clarification G) | inline | ~110K | ~30 calls; engine version 4, fixtures regenerated |
+| 2026-12-20 | M2: main's rules merged into the climb (engine version 4); records carried over (`carryOver`), gen-010 re-gated | inline | ~120K | `src/train/carry-over.ts`; ~70 calls; 47% of old games kept |
