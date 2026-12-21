@@ -136,6 +136,10 @@ The rest of this revision is written for **A**.
     and ponders during the player's turn. The Hard rung's gates now give it 3 s of pondering before each of the trained
     bot's moves (`hardGatePonderMs: 3000`), so passing means beating Hard roughly as players meet it. Hard Monte Carlo
     does not ponder in the game, so it does not ponder in the gate either.
+    **Training data in main memory (2026-12-21, Tex's go-ahead):** the trainer used to hold every packed position
+    on the graphics card (16 GB). Past about 14 GB of data the card filled up: gen 23 trained at 1,308 s per epoch,
+    against 41 s for gen 22, and gen 25 was just as slow. `PackedDataset` now keeps the data in main memory and sends
+    each batch to the card. Batches are the same, so training is the same; gathering costs about 1 ms per batch.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 

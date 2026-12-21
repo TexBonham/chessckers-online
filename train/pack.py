@@ -192,7 +192,8 @@ def pack(src, out, val_fraction: float = 0.05, seed: int = 0, chunk_size: int = 
 
 
 class PackedDataset:
-    """Every chunk of one side, held on `device` (the GPU, for training: batches are gathered there)."""
+    """Every chunk of one side, held in main memory: `batch` gathers there and sends the batch to `device` (the GPU,
+    for training). Held on a 16 GB card, about 14 GB of data filled it and training ran 30 times slower."""
 
     def __init__(self, folder, device: str = 'cpu'):
         parts = [np.load(p) for p in sorted(Path(folder).glob('chunk-*.npz'))]
@@ -208,7 +209,7 @@ class PackedDataset:
         offset = np.concatenate(offsets + [[base]])
 
         def cat(name):
-            return torch.from_numpy(np.concatenate([p[name] for p in parts])).to(self.device)
+            return torch.from_numpy(np.concatenate([p[name] for p in parts]))
 
         self.planes = cat('planes')
         self.move_from = cat('move_from')
@@ -218,7 +219,7 @@ class PackedDataset:
         self.move_scalars = cat('move_scalars')
         self.policy = cat('policy')
         self.value = cat('value')
-        self.offset = torch.from_numpy(offset).to(self.device)
+        self.offset = torch.from_numpy(offset)
         self.game = np.concatenate([p['game'] for p in parts])
         self.size = len(self.game)
 
@@ -227,25 +228,29 @@ class PackedDataset:
 
     def batch(self, indices) -> dict:
         """Positions `indices` as model inputs (train.export.INPUTS order) with their policy and value targets."""
-        idx = torch.as_tensor(np.asarray(indices), dtype=torch.int64, device=self.device)
+        idx = torch.as_tensor(np.asarray(indices), dtype=torch.int64)
         start = self.offset[idx]
         count = self.offset[idx + 1] - start
-        position = torch.repeat_interleave(torch.arange(len(idx), device=self.device), count)
+        position = torch.repeat_interleave(torch.arange(len(idx)), count)
         first = torch.repeat_interleave(start - torch.cumsum(count, 0) + count, count)
-        moves = first + torch.arange(len(position), device=self.device)
+        moves = first + torch.arange(len(position))
+
+        def send(t):
+            return t.to(self.device)
+
         inputs = (
-            self.planes[idx].float(),
-            self.move_from[moves].long(),
-            self.move_to[moves].long(),
-            self.move_captured[moves].float(),
-            self.move_kind[moves].float(),
-            self.move_scalars[moves],
-            position,
+            send(self.planes[idx]).float(),
+            send(self.move_from[moves]).long(),
+            send(self.move_to[moves]).long(),
+            send(self.move_captured[moves]).float(),
+            send(self.move_kind[moves]).float(),
+            send(self.move_scalars[moves]),
+            send(position),
         )
         return {
             'inputs': inputs,
-            'policy': self.policy[moves],
-            'value': self.value[idx],
+            'policy': send(self.policy[moves]),
+            'value': send(self.value[idx]),
             'game': torch.from_numpy(self.game[np.asarray(indices)]),
         }
 

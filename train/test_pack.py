@@ -81,6 +81,33 @@ def test_a_batch_of_chosen_positions_keeps_each_position_s_own_moves(contract, s
     assert batch['game'].tolist() == [data.game[i] for i in pick]
 
 
+STORED = ['planes', 'move_from', 'move_to', 'move_captured', 'move_kind', 'move_scalars', 'policy', 'value', 'offset']
+needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason='needs a CUDA device')
+
+
+@needs_cuda
+def test_a_dataset_for_the_gpu_keeps_its_data_in_main_memory(src, tmp_path):
+    out = tmp_path / 'packed'
+    pack(src, out, val_fraction=0.0, seed=0, chunk_size=7)
+    data = PackedDataset(out / 'train', 'cuda')
+    assert {name: getattr(data, name).device.type for name in STORED} == {name: 'cpu' for name in STORED}
+
+
+@needs_cuda
+def test_a_batch_for_the_gpu_arrives_there_with_the_same_values_and_types(src, tmp_path):
+    out = tmp_path / 'packed'
+    pack(src, out, val_fraction=0.0, seed=0, chunk_size=7)
+    pick = np.array([5, 0, 17, 3])
+    on_cpu = PackedDataset(out / 'train').batch(pick)
+    on_gpu = PackedDataset(out / 'train', 'cuda').batch(pick)
+    pairs = list(zip(on_cpu['inputs'], on_gpu['inputs'])) + [(on_cpu[k], on_gpu[k]) for k in ('policy', 'value')]
+    for expected, got in pairs:
+        assert got.device.type == 'cuda'
+        assert got.dtype == expected.dtype
+        assert torch.equal(got.cpu(), expected)
+    assert on_gpu['game'].tolist() == on_cpu['game'].tolist()
+
+
 def test_no_game_lands_in_both_train_and_validation(src, tmp_path):
     out = tmp_path / 'packed'
     pack(src, out, val_fraction=0.5, seed=3)
