@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeAtomic } from './atomic-file';
-import type { BotTally, GameRecord, MatchReport, Tally } from '../bot/registry';
+import { LEVEL_TIME_MS, type BotTally, type GameRecord, type MatchReport, type Tally } from '../bot/registry';
 
 /**
  * The climb (M2 plan, Tasks 9–10): gate the best model against each difficulty level in turn, training between
@@ -374,5 +374,33 @@ export function trainArgs(o: TrainSettings): string[] {
   }
   args.push('--epochs', String(epochs), '--lr', String(o.lr), '--width', String(o.best.width), '--blocks', String(o.best.blocks),
     '--name', o.name);
+  return args;
+}
+
+export interface GateSettings {
+  rung: Rung;
+  bot: string;
+  onnx: string;
+  sims: number;
+  games: number;
+  workers: number;
+  /** Replaces the level's thinking time when not empty (smoke runs). */
+  gateTime: string;
+  maxPlies: number;
+  /** Hard rung only: before each of the trained bot's moves, a Hard bot that ponders in the game ponders this long. */
+  hardPonderMs: number;
+}
+
+/** The shard-run arguments for one gate. Every gate uses seed 1, so all models meet the same game sequence. */
+export function gateArgs(o: GateSettings): string[] {
+  let time = String(LEVEL_TIME_MS[o.rung]);
+  if (o.gateTime !== '') {
+    time = o.gateTime;
+  }
+  const args = ['--kind', 'arena', '--games', String(o.games), '--workers', String(o.workers), '--a', `trained:${o.onnx}:${o.sims}`,
+    '--b', o.bot, '--time', time, '--max', String(o.maxPlies), '--seed', '1'];
+  if (o.rung === 'hard' && o.hardPonderMs > 0) {
+    args.push('--ponder-ms', String(o.hardPonderMs));
+  }
   return args;
 }

@@ -12,9 +12,10 @@ import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFil
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LEVEL_TIME_MS, type MatchReport } from '../src/bot/registry';
+import type { MatchReport } from '../src/bot/registry';
 import {
-  gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, trainArgs, writeState,
+  gateArgs, gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, trainArgs,
+  writeState,
   type LadderState, type ModelRef, type Outcome, type Rung,
 } from '../src/train/ladder';
 
@@ -46,6 +47,7 @@ const defaults = {
   gateWorkers: Number(arg('gate-workers', '8')),
   maxPlies: Number(arg('max-plies', '300')),
   gateTime: arg('gate-time', ''),
+  hardGatePonderMs: 0,
   teacherDir: resolve(arg('teacher-dir', join(runs, 'm2', 'teacher'))),
   python: resolve(arg('python', join(repo, '..', 'venv', 'Scripts', 'python.exe'))),
 };
@@ -143,13 +145,10 @@ async function gate(s: LadderState): Promise<Outcome> {
   const results = [];
   for (const bot of rungBots(s.rung)) {
     const dir = join(genDir(s.generation), `gate-${s.rung}-${bot.replace(':', '_')}`);
-    let time = String(LEVEL_TIME_MS[s.rung as Rung]);
-    if (config.gateTime !== '') {
-      time = config.gateTime;
-    }
-    await shardRun(s, `gen ${s.generation} ${s.rung} gate vs ${bot}`, dir, ['--kind', 'arena', '--games', String(config.gateGames),
-      '--workers', String(config.gateWorkers), '--a', `trained:${model.onnx}:${config.gateSims}`, '--b', bot,
-      '--time', time, '--max', String(config.maxPlies), '--seed', '1']);
+    await shardRun(s, `gen ${s.generation} ${s.rung} gate vs ${bot}`, dir, gateArgs({
+      rung: s.rung, bot, onnx: model.onnx, sims: config.gateSims, games: config.gateGames, workers: config.gateWorkers,
+      gateTime: config.gateTime, maxPlies: config.maxPlies, hardPonderMs: config.hardGatePonderMs,
+    }));
     const v = gateVerdict(bot, readReport(dir).a);
     let verdict = 'not passed';
     if (v.passed) {

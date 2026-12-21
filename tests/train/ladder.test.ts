@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../../src/bot/registry';
 import {
-  gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested,
-  trainArgs, writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
+  gateArgs, gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown,
+  stopRequested, trainArgs, writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
 } from '../../src/train/ladder';
 
 const easyModel: ModelRef = { name: 'm2', onnx: 'm2/model.onnx', pt: 'm2/best.pt' };
@@ -362,5 +362,38 @@ describe('trainArgs', () => {
 
   it('refuses to train for a gate-only round', () => {
     expect(() => trainArgs({ ...base, round: 'gate-only', warmStart: true })).toThrow(/gate-only/);
+  });
+});
+
+describe('gateArgs', () => {
+  const base = { onnx: 'g20/model.onnx', sims: 200, games: 100, workers: 8, gateTime: '', maxPlies: 300, hardPonderMs: 3000 };
+
+  function expected(bot: string, time: string): string[] {
+    return ['--kind', 'arena', '--games', '100', '--workers', '8', '--a', 'trained:g20/model.onnx:200', '--b', bot, '--time', time,
+      '--max', '300', '--seed', '1'];
+  }
+
+  it('gates the easy rung at the easy time with no think time', () => {
+    expect(gateArgs({ ...base, rung: 'easy', bot: 'search:easy' })).toEqual(expected('search:easy', '300'));
+  });
+
+  it('gates the medium rung at the medium time with no think time', () => {
+    expect(gateArgs({ ...base, rung: 'medium', bot: 'search:medium' })).toEqual(expected('search:medium', '1000'));
+  });
+
+  it('gives a hard gate against search the think time', () => {
+    expect(gateArgs({ ...base, rung: 'hard', bot: 'search:hard' })).toEqual([...expected('search:hard', '3000'), '--ponder-ms', '3000']);
+  });
+
+  it('gives a hard gate against Monte Carlo the think time too (a bot that does not ponder in the game ignores it)', () => {
+    expect(gateArgs({ ...base, rung: 'hard', bot: 'mcts:hard' })).toEqual([...expected('mcts:hard', '3000'), '--ponder-ms', '3000']);
+  });
+
+  it('leaves the think time out of a hard gate when it is 0', () => {
+    expect(gateArgs({ ...base, rung: 'hard', bot: 'search:hard', hardPonderMs: 0 })).toEqual(expected('search:hard', '3000'));
+  });
+
+  it('uses the configured gate time in place of the level time', () => {
+    expect(gateArgs({ ...base, rung: 'medium', bot: 'search:medium', gateTime: '50' })).toEqual(expected('search:medium', '50'));
   });
 });

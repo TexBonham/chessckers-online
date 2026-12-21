@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shardPlan, summarise, type ShardProgress } from '../../src/train/run-status';
+import { arenaArgs, shardPlan, summarise, type ShardProgress } from '../../src/train/run-status';
 
 function seedsOf(plan: ReturnType<typeof shardPlan>): number[] {
   return plan.flatMap((s) => Array.from({ length: s.games }, (_, i) => s.seed + i));
@@ -78,5 +78,25 @@ describe('summarise', () => {
 
   it('gives no rate when no time has passed', () => {
     expect(summarise([shard(3, 1, 1)], 5, 5).gamesPerHour).toBeNull();
+  });
+});
+
+describe('arenaArgs', () => {
+  const settings = { a: 'trained:m.onnx:200', b: 'search:hard', seed: 1, time: 3000, max: 300 };
+  const plain = [
+    'arena.ts', '--a', 'trained:m.onnx:200', '--b', 'search:hard', '--games', '13', '--first', '26', '--seed', '1',
+    '--time', '3000', '--max', '300', '--report', 'shard-02.json',
+  ];
+
+  it('gives a shard its games, its first game index and the match settings', () => {
+    expect(arenaArgs('arena.ts', settings, 13, 26, 'shard-02.json')).toEqual(plain);
+  });
+
+  it('passes the think time on when there is one', () => {
+    expect(arenaArgs('arena.ts', { ...settings, ponderMs: 3000 }, 13, 26, 'shard-02.json')).toEqual([...plain, '--ponder-ms', '3000']);
+  });
+
+  it('leaves the think time out when it is 0', () => {
+    expect(arenaArgs('arena.ts', { ...settings, ponderMs: 0 }, 13, 26, 'shard-02.json')).toEqual(plain);
   });
 });

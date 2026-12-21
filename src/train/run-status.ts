@@ -75,3 +75,22 @@ export function summarise(shards: ShardProgress[], startedAt: number, now: numbe
   }
   return { games, done, shards: shards.length, shardsFinished, gamesPerHour, secondsLeft, finished };
 }
+
+export interface ArenaSettings {
+  a: string;
+  b: string;
+  seed: number;
+  time: number;
+  max: number;
+  ponderMs?: number;
+}
+
+/** The arena.ts arguments for one shard of `games` games starting at game index `first`. */
+export function arenaArgs(script: string, o: ArenaSettings, games: number, first: number, report: string): string[] {
+  const args = [script, '--a', o.a, '--b', o.b, '--games', String(games), '--first', String(first), '--seed', String(o.seed),
+    '--time', String(o.time), '--max', String(o.max), '--report', report];
+  if (o.ponderMs !== undefined && o.ponderMs > 0) {
+    args.push('--ponder-ms', String(o.ponderMs));
+  }
+  return args;
+}

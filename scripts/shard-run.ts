@@ -3,6 +3,7 @@
 //   selfplay: --kind selfplay --dir D --games N --model M [--workers 14] [--seed 1] [--sims 400] [--max-plies 300]
 //             [--sample-until 30] [--noise-alpha 0.3] [--noise-weight 0.25]
 //   arena:    --kind arena    --dir D --games N --a A --b B [--workers 8] [--seed 1] [--time 0] [--max 300]
+//             [--ponder-ms 0]
 // Writes D/plan.json (a folder planned with other settings is refused), one shard per worker with its .log,
 // D/progress.json every 30 s, for arena the merged D/report.json, and D/DONE at the end. Re-running resumes:
 // teacher and self-play shards continue from their last whole game, an unfinished arena shard is replayed.
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import type { MatchReport } from '../src/bot/registry';
 import { writeAtomic } from '../src/train/atomic-file';
 import { mergeReports } from '../src/train/ladder';
-import { shardPlan, summarise, type Shard, type ShardProgress } from '../src/train/run-status';
+import { arenaArgs, shardPlan, summarise, type ArenaSettings, type Shard, type ShardProgress } from '../src/train/run-status';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -70,19 +71,23 @@ function makeJob(): Job {
     };
   }
   if (kind === 'arena') {
-    const settings = {
+    const base = {
       kind, games, workers: Number(arg('workers', '8')), seed: Number(arg('seed', '1')), a: arg('a', ''), b: arg('b', ''),
       time: Number(arg('time', '0')), max: Number(arg('max', '300')),
     };
-    if (settings.a === '' || settings.b === '') {
+    if (base.a === '' || base.b === '') {
       throw new Error('--a and --b are required for an arena run');
+    }
+    const match: ArenaSettings = { ...base, ponderMs: Number(arg('ponder-ms', '0')) };
+    // Only a think time above 0 goes in the plan, so folders planned before --ponder-ms existed still resume.
+    let settings: Record<string, string | number> = base;
+    if (match.ponderMs !== undefined && match.ponderMs > 0) {
+      settings = { ...base, ponderMs: match.ponderMs };
     }
     return {
       settings, extension: '.json',
       // An arena shard's "seed" in the plan is its first game index; the match seed is the same for every shard.
-      command: (s, file) => [join(here, 'arena.ts'), '--a', settings.a, '--b', settings.b, '--games', String(s.games),
-        '--first', String(s.seed), '--seed', String(settings.seed), '--time', String(settings.time),
-        '--max', String(settings.max), '--report', file],
+      command: (s, file) => arenaArgs(join(here, 'arena.ts'), match, s.games, s.seed, file),
     };
   }
   throw new Error(`Unknown --kind ${kind}: use teacher, selfplay or arena`);

@@ -131,6 +131,11 @@ The rest of this revision is written for **A**.
     learning rate of 0.002. Generation 19, still warm-started, then scored 63%, so the evidence is close; each
     candidate still has to beat the best model's gate score to be adopted. Gate scores rise sharply on a busy machine (gen-010: 53.5% idle, 73% loaded), because
     `search:medium` stops deepening when its time runs out; gates are only compared when run under the same load.
+
+    **Hard gate with think time (2026-12-20, Tex's go-ahead):** in the game, Hard Search keeps its search between moves
+    and ponders during the player's turn. The Hard rung's gates now give it 3 s of pondering before each of the trained
+    bot's moves (`hardGatePonderMs: 3000`), so passing means beating Hard roughly as players meet it. Hard Monte Carlo
+    does not ponder in the game, so it does not ponder in the gate either.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 

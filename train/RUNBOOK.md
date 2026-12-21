@@ -70,7 +70,8 @@ Its settings are saved in `runs\ladder\config.json` on the first run, so a resum
 `npm run ladder -- --runs ..\runs`. To change a setting, stop the climb, edit that file, and resume; a setting
 missing from the file takes its default. `window` is how many generations of self-play games each round trains on.
 `warmStart` (default `true`) starts each candidate from the best model's weights; `false` trains it from scratch at
-the same size.
+the same size. `hardGatePonderMs` (default `0`) is simulated think time on the Hard rung: before each of the trained
+bot's moves, Hard Search ponders this long, as it does during a player's turn in the game.
 
 Single pieces, for experiments:
 
