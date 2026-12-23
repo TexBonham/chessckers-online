@@ -5,6 +5,7 @@ import { ensureSignedIn, isConfigured } from './net/firebase';
 import * as games from './net/games';
 import { mountGame } from './ui/game-screen';
 import { computerSource } from './ui/computer-source';
+import { optionsWith } from './engine/variants';
 import { practiceSource, viewFromDoc, type GameSource } from './ui/game-source';
 import { header, renderLobby } from './ui/lobby-screen';
 import { getName, promptName } from './ui/name-prompt';
@@ -74,7 +75,7 @@ async function show(): Promise<void> {
     return;
   }
   if (route.name === 'computer') {
-    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side, start: startFrom(route.start) }));
+    cleanup = mountGame(host, computerSource({ bot: route.bot, level: route.level, human: route.side, start: startFrom(route.start), variants: route.variants }));
     return;
   }
   // A lobby opened with a position (Continue online, the editor) offers it in its forms.
@@ -109,7 +110,7 @@ async function show(): Promise<void> {
       uid,
       name,
       subscribeLobby: games.subscribeLobby,
-      createGame: (a) => games.createGame({ name, seat: a.seat, options: { chessColour: a.chessColour }, clock: a.clock, start: a.startCode }),
+      createGame: (a) => games.createGame({ name, seat: a.seat, options: optionsWith(a.chessColour, a.variants), clock: a.clock, start: a.startCode }),
       joinGame: (id, seat) => games.joinGame(id, seat, name),
       cancelGame: games.cancelGame,
       renameMe: () => {

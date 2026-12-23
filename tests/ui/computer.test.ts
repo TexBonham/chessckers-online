@@ -9,6 +9,7 @@ import type { GameView } from '../../src/ui/game-source';
 import { renderLobby, type LobbyNet } from '../../src/ui/lobby-screen';
 import { computerLink, parseRoute } from '../../src/ui/router';
 import { decodePosition, encodePosition } from '../../src/engine/position-code';
+import { newGame as newGameForTest } from '../../src/engine/board';
 import { position } from '../engine/helpers';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -77,6 +78,23 @@ describe('route', () => {
 });
 
 describe('computerSource', () => {
+  it('starts from the variants it is given: one opening move for chess, then the computer replies (2026-12-22)', async () => {
+    const think = vi.fn(instantThink);
+    const source = computerSource({ bot: 'search', level: 'easy', human: 'chess', think, minThinkMs: 0, variants: { oneMoveOpening: true, pawnMiddleKings: true } });
+    const { latest } = watch(source);
+    expect(latest().state.options.variants).toEqual({ oneMoveOpening: true, pawnMiddleKings: true });
+    await source.submit(legalMoves(latest().state)[0], 0);
+    await flush();
+    expect(think).toHaveBeenCalledTimes(1);
+    expect(latest().moves.map((m) => m.side)).toEqual(['chess', 'checkers']);
+  });
+
+  it('plays a start position under the variants it is given (2026-12-22)', () => {
+    const start = decodePosition(encodePosition(newGameForTest({ chessColour: 'white' })));
+    const source = computerSource({ bot: 'search', level: 'easy', human: 'chess', think: instantThink, minThinkMs: 0, start, variants: { singlePromotion: true } });
+    expect(watch(source).latest().state.options).toEqual({ chessColour: 'white', variants: { singlePromotion: true } });
+  });
+
   it('replies after the human finishes the turn — chess moves twice first', async () => {
     const think = vi.fn(instantThink);
     const source = computerSource({ bot: 'search', level: 'easy', human: 'chess', think, minThinkMs: 0 });

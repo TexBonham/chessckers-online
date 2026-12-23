@@ -1,6 +1,6 @@
 import { cloneState, fileOf, rankOf, sq } from './board';
 import { A1, C1, E1, G1, H1 } from './chess';
-import { traceJump, traceOrtho } from './checkers';
+import { crown, traceJump, traceOrtho } from './checkers';
 import type { Cell, CheckerPiece, ChessMove, CheckersMove, GameState, Move, Sq } from './types';
 import { IllegalMoveError } from './types';
 
@@ -104,7 +104,10 @@ function applyCheckers(s: GameState, m: CheckersMove): boolean {
   s.diPassaggio = null;
   if (m.kind === 'step' || m.kind === 'double') {
     const group = lift(s, m.from, m.kind === 'step' ? m.count : 1);
-    const promoted = rankOf(m.to) === 1 ? group.map((p) => ({ ...p, king: true })) : group;
+    let promoted = group;
+    if (rankOf(m.to) === 1) {
+      promoted = crown(group, s.options.variants?.singlePromotion === true);
+    }
     const landsOnEmpty = s.board[m.to] === null;
     place(s, m.to, promoted);
     if (m.kind === 'double' && landsOnEmpty) {
@@ -114,7 +117,7 @@ function applyCheckers(s: GameState, m: CheckersMove): boolean {
     return false;
   }
   if (m.kind === 'jump') {
-    const trace = traceJump(s.board, m);
+    const trace = traceJump(s.board, m, s.options.variants?.singlePromotion === true);
     s.board[m.from] = null;
     for (const c of trace.captured) {
       s.board[c] = null;

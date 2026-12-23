@@ -1,5 +1,6 @@
 import { newGame } from '../engine/board';
 import { decodePosition } from '../engine/position-code';
+import { optionsWith, withVariants } from '../engine/variants';
 import { applyMove } from '../engine/rules';
 import type { GameOptions, GameState, Move, Result, Side } from '../engine/types';
 
@@ -46,7 +47,7 @@ export class TimeExpiredError extends Error {
 const other = (s: Side): Side => (s === 'chess' ? 'checkers' : 'chess');
 
 /** The engine's options only — the doc's options also carry the clock. */
-export const engineOptions = (doc: GameDoc): GameOptions => ({ chessColour: doc.options.chessColour });
+export const engineOptions = (doc: GameDoc): GameOptions => optionsWith(doc.options.chessColour, doc.options.variants);
 
 export function newGameDoc(args: {
   uid: string;
@@ -55,14 +56,14 @@ export function newGameDoc(args: {
   options: GameOptions;
   clock: ClockSpec | null;
   nowMs: number;
-  /** A position code to start from; its chess colour wins over `options`. */
+  /** A position code to start from; its chess colour wins over `options`, and it plays under `options.variants`. */
   start?: string;
 }): Omit<GameDoc, 'id'> {
   const me: Seat = { uid: args.uid, name: args.name };
   const both = args.seat === 'both';
-  let state = newGame(args.options);
+  let state = newGame(optionsWith(args.options.chessColour, args.options.variants));
   if (args.start !== undefined) {
-    state = decodePosition(args.start);
+    state = withVariants(decodePosition(args.start), args.options.variants);
   }
   const doc: Omit<GameDoc, 'id'> = {
     status: both ? 'active' : 'waiting',
@@ -73,7 +74,7 @@ export function newGameDoc(args: {
       chess: both || args.seat === 'chess' ? me : null,
       checkers: both || args.seat === 'checkers' ? me : null,
     },
-    options: { ...args.options, chessColour: state.options.chessColour, clock: args.clock },
+    options: { ...state.options, clock: args.clock },
     engineVersion: ENGINE_VERSION,
     moveCount: 0,
     sideToMove: state.sideToMove,
@@ -94,7 +95,7 @@ export function newGameDoc(args: {
 /** The position a game started from: its start code, or the opening. */
 export function startState(doc: GameDoc): GameState {
   if (doc.startCode !== undefined) {
-    return decodePosition(doc.startCode);
+    return withVariants(decodePosition(doc.startCode), doc.options.variants);
   }
   return newGame(engineOptions(doc));
 }

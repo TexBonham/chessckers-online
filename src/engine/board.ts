@@ -81,14 +81,21 @@ export function newGame(options: GameOptions): GameState {
   for (let r = 6; r <= 8; r++) {
     for (let f = 1; f <= 8; f++) {
       const s = sq(f, r);
-      const king = r === 7 && f >= 2 && f <= 7;
+      let king = r === 7 && f >= 2 && f <= 7;
+      if (options.variants?.pawnMiddleKings === true && (f === 4 || f === 5)) {
+        king = false;
+      }
       board[s] = { side: 'checkers', stack: [{ king, colour: isBlackSquare(s) ? 'black' : 'red' }] };
     }
+  }
+  let chessMovesLeft: 1 | 2 = 2;
+  if (options.variants?.oneMoveOpening === true) {
+    chessMovesLeft = 1;
   }
   return {
     board,
     sideToMove: 'chess',
-    chessMovesLeft: 2,
+    chessMovesLeft,
     castling: { kingSide: true, queenSide: true },
     diPassaggio: null,
     corners: { a1: false, h1: false, a8: false, h8: false },

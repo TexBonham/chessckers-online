@@ -232,3 +232,43 @@ describe('online games from a position', () => {
     expect(startState({ id: 'g', ...d })).toEqual(newGame({ chessColour: 'white' }));
   });
 });
+
+describe('rule variants in online games (2026-12-22)', () => {
+  const variants = { singlePromotion: true, pawnMiddleKings: true, oneMoveOpening: true };
+  const make = (options: Parameters<typeof newGameDoc>[0]['options'], start?: string) =>
+    ({ id: 'g', ...newGameDoc({ uid: 'u1', name: 'Ana', seat: 'both', options, clock: null, nowMs: 1, start }) });
+
+  it('a standard game stores exactly the options it always did, with no variants field', () => {
+    const d = make({ chessColour: 'white', variants: { singlePromotion: false } });
+    expect(d.options).toEqual({ chessColour: 'white', clock: null });
+    expect(Object.keys(d.options)).toEqual(['chessColour', 'clock']);
+  });
+
+  it('a variant game stores the variants that are on and starts from their opening', () => {
+    const d = make({ chessColour: 'white', variants: { ...variants, oneMoveOpening: false } });
+    expect(d.options).toEqual({ chessColour: 'white', variants: { singlePromotion: true, pawnMiddleKings: true }, clock: null });
+    const s = JSON.parse(d.stateJson);
+    expect(s.options.variants).toEqual({ singlePromotion: true, pawnMiddleKings: true });
+    expect(s.board[parseSquare('d7')].stack[0].king).toBe(false);
+    expect(startState(d)).toEqual(s);
+  });
+
+  it('replays the move log under the variants', () => {
+    const d = make({ chessColour: 'white', variants });
+    const s = startState(d);
+    expect(s.chessMovesLeft).toBe(1);
+    const m = legalMoves(s)[0];
+    const after = { ...d, ...afterMove(d, m, 2) };
+    expect(after.sideToMove).toBe('checkers');
+    expect(verifyReplay(after, [m])).toBe(true);
+  });
+
+  it('a game from a position code plays under the variants chosen with it', () => {
+    const code = encodePosition(newGame({ chessColour: 'white' }));
+    const d = make({ chessColour: 'white', variants: { singlePromotion: true } }, code);
+    expect(d.options.variants).toEqual({ singlePromotion: true });
+    expect(JSON.parse(d.stateJson).options.variants).toEqual({ singlePromotion: true });
+    expect(startState(d).options.variants).toEqual({ singlePromotion: true });
+    expect(startState(make({ chessColour: 'white' }, code)).options).toEqual({ chessColour: 'white' });
+  });
+});

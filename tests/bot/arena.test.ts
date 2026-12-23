@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_TIME_MS, SEARCH_DEPTH_CAP, makeBot, playMatch } from '../../src/bot/registry';
+import { LEVEL_TIME_MS, SEARCH_DEPTH_CAP, makeBot, playGame, playMatch } from '../../src/bot/registry';
 import { searchMove } from '../../src/bot/search';
 import { applyMove } from '../../src/engine/rules';
 import { newGame } from '../../src/engine/board';
@@ -124,5 +124,23 @@ describe('Hard bots keep state and ponder (2026-12-15)', () => {
     playMatch(a.bot, b.bot, { games: 2, timeMs: 1, seed: 1, maxMoves: 6 });
     expect(a.r.pondered).toHaveLength(0);
     expect(b.r.pondered).toHaveLength(0);
+  });
+});
+
+describe('playGame with rule variants (2026-12-22)', () => {
+  const first: Bot = { chooseMove: (s: GameState) => legalMoves(s)[0] };
+  const base = { games: 1, timeMs: 1, seed: 1, maxMoves: 3 };
+
+  it('starts every game from the variants it is given', () => {
+    const variants = { oneMoveOpening: true, pawnMiddleKings: true };
+    const { moves } = playGame(first, first, { ...base, variants }, 0);
+    expect(moves.map((m) => m.side)).toEqual(['chess', 'checkers', 'chess']);
+    const s = replay({ chessColour: 'white', variants }, moves);
+    expect(s.options.variants).toEqual(variants);
+  });
+
+  it('plays the standard rules without variants', () => {
+    const { moves } = playGame(first, first, base, 0);
+    expect(moves.map((m) => m.side)).toEqual(['chess', 'chess', 'checkers']);
   });
 });

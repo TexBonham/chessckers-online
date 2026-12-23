@@ -2,6 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeBot, playMatch } from '../src/bot/registry';
 import type { BotTally, GameRecord, NamedBot, Tally } from '../src/bot/registry';
+import type { RuleVariants } from '../src/engine/types';
+import { activeVariants, describeVariants } from '../src/engine/variants';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -24,6 +26,12 @@ const ponderMs = Number(arg('ponder-ms', '0'));
 const plain = arg('plain', '');
 /** `a` or `b`: that bot keeps its state and ponders even where the game does not (Hard Monte Carlo). */
 const keep = arg('keep', '');
+/** Rule variants: `--single-promotion 1`, `--pawn-middle-kings 1`, `--one-move-opening 1` (default: the standard rules). */
+const variants: RuleVariants | undefined = activeVariants({
+  singlePromotion: arg('single-promotion', '0') === '1',
+  pawnMiddleKings: arg('pawn-middle-kings', '0') === '1',
+  oneMoveOpening: arg('one-move-opening', '0') === '1',
+});
 
 function build(spec: string, which: string): NamedBot {
   if (plain === which) {
@@ -42,6 +50,7 @@ if (plain === 'a' || plain === 'b') {
   plainNote = plain;
 }
 console.log(`${a.name} vs ${b.name}: ${games} games, ${timeMs} ms per move, ponder ${ponderMs} ms, plain ${plainNote}, seed ${seed}, cap ${maxMoves} moves`);
+console.log(`rules: ${describeVariants(variants).join(', ') || 'standard'}`);
 
 function describe(g: GameRecord): string {
   let ending = `stopped at ${maxMoves} moves (draw)`;
@@ -55,7 +64,7 @@ function describe(g: GameRecord): string {
   return `game ${String(g.index + 1).padStart(2)}  chess ${chessName.padEnd(17)} ${ending.padEnd(32)} ${String(g.moves.length).padStart(3)} moves  ${(g.ms / 1000).toFixed(0)} s`;
 }
 
-const report = playMatch(a, b, { games, timeMs, seed, maxMoves, ponderMs }, (g) => console.log(describe(g)));
+const report = playMatch(a, b, { games, timeMs, seed, maxMoves, ponderMs, variants }, (g) => console.log(describe(g)));
 
 function line(t: Tally): string {
   return `${t.wins}W ${t.draws}D ${t.losses}L`;
