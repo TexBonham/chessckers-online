@@ -63,6 +63,23 @@ function promoteAll(stack: CheckerPiece[]): CheckerPiece[] {
 }
 
 /**
+ * Crowns a stack reaching chess's back rank: every piece, or under the single-promotion variant only its topmost pawn.
+ */
+export function crown(stack: CheckerPiece[], singlePromotion: boolean): CheckerPiece[] {
+  if (!singlePromotion) {
+    return promoteAll(stack);
+  }
+  const out = stack.map((p) => ({ ...p }));
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (!out[i].king) {
+      out[i].king = true;
+      break;
+    }
+  }
+  return out;
+}
+
+/**
  * The directions in which the top piece at (f, r) has a capture of normal checkers' shape: an enemy right beside the
  * stack and an empty on-board square behind it, never reversing the chain's last jump. This is the standard capture
  * that forces a turn (Q8) and, at any locked distance, a chain (clarification G as corrected 2026-12-19).
@@ -185,6 +202,7 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
         board[s] = null;
       }
       visit.onJump?.(step.captured);
+      // Only the captain steers the rest of the chain, and every rule variant crowns it.
       const nextStack = touchesPromotionRank(step) ? promoteAll(stack) : stack;
       if (step.outcome === 'suicide') {
         visit.onComplete?.([...dirs]);
@@ -233,7 +251,7 @@ function jumpMoves(board: Cell[], from: Sq): JumpMove[] {
 }
 
 /** Replays a jump chain and reports what it does. Throws IllegalMoveError if a jump is impossible. */
-export function traceJump(boardIn: Cell[], m: JumpMove): JumpTrace {
+export function traceJump(boardIn: Cell[], m: JumpMove, singlePromotion = false): JumpTrace {
   const board = boardIn.slice();
   let stack = stackOf(board, m.from);
   if (!stack || m.dirs.length === 0 || m.dist < 1 || m.dist > stack.length) {
@@ -264,8 +282,8 @@ export function traceJump(boardIn: Cell[], m: JumpMove): JumpTrace {
       board[s] = null;
       captured.push(s);
     }
-    if (touchesPromotionRank(step) && stack.some((p) => !p.king)) {
-      stack = promoteAll(stack);
+    if (touchesPromotionRank(step) && stack.some((p) => !p.king) && !(singlePromotion && promoted)) {
+      stack = crown(stack, singlePromotion);
       promoted = true;
     }
     landings.push(step.landing);

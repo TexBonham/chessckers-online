@@ -57,6 +57,76 @@ describe('lobby', () => {
   });
 });
 
+describe('rule variants in the lobby and the game screen (2026-12-22)', () => {
+  const tick = (root: Element, form: string, key: string) =>
+    (root.querySelector(`${form} input[name="rule"][value="${key}"]`) as HTMLInputElement).click();
+
+  function lobbyWith(games: GameDoc[]) {
+    const net: LobbyNet = {
+      uid: 'me', name: 'Me', subscribeLobby: (cb) => { cb(games); return () => {}; },
+      createGame: vi.fn(async () => 'new1'), joinGame: vi.fn(async () => {}), cancelGame: vi.fn(async () => {}), renameMe: vi.fn(),
+    };
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: true, net });
+    return { root, net };
+  }
+
+  it('both forms offer the three rules, all off', () => {
+    const { root } = lobbyWith([]);
+    for (const form of ['.new-game', '.vs-computer']) {
+      const boxes = [...root.querySelectorAll<HTMLInputElement>(`${form} input[name="rule"]`)];
+      expect(boxes.map((b) => b.value)).toEqual(['singlePromotion', 'pawnMiddleKings', 'oneMoveOpening']);
+      expect(boxes.every((b) => !b.checked)).toBe(true);
+      expect(root.querySelector(form)!.textContent).toContain('One crown per arrival');
+    }
+  });
+
+  it('creates an online game with the ticked rules, and without any when none is ticked', async () => {
+    const { root, net } = lobbyWith([]);
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenLastCalledWith(expect.objectContaining({ variants: undefined }));
+    tick(root, '.new-game', 'pawnMiddleKings');
+    tick(root, '.new-game', 'singlePromotion');
+    root.querySelector('[data-action="create"]')!.removeAttribute('disabled');
+    click(root.querySelector('[data-action="create"]'));
+    await flush();
+    expect(net.createGame).toHaveBeenLastCalledWith(expect.objectContaining({ variants: { singlePromotion: true, pawnMiddleKings: true } }));
+  });
+
+  it('starts a computer game with the ticked rules in its link', () => {
+    const { root } = lobbyWith([]);
+    tick(root, '.vs-computer', 'oneMoveOpening');
+    tick(root, '.vs-computer', 'singlePromotion');
+    click(root.querySelector('[data-action="play-computer"]'));
+    expect(location.hash).toBe('#/computer?bot=search&level=medium&side=chess&rules=one-crown,one-move');
+  });
+
+  it('marks a listed game that plays under variants', () => {
+    const variant: GameDoc = { id: 'v1', ...newGameDoc({ uid: 'ana', name: 'Ana', seat: 'chess', options: { chessColour: 'white', variants: { singlePromotion: true, oneMoveOpening: true } }, clock: null, nowMs: Date.now() }) };
+    const standard: GameDoc = { id: 's1', ...newGameDoc({ uid: 'bo', name: 'Bo', seat: 'chess', options: { chessColour: 'white' }, clock: null, nowMs: Date.now() }) };
+    const { root } = lobbyWith([variant, standard]);
+    const rows = [...root.querySelectorAll('.game-row')];
+    const text = (who: string) => rows.find((r) => r.textContent!.includes(who))!.querySelector('.meta')!.textContent;
+    expect(text('Ana')).toContain('Variants: One crown per arrival, Chess opens with one move');
+    expect(text('Bo')).not.toContain('Variants');
+  });
+
+  it('the game screen names the variants in play, and shows nothing for the standard rules', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, practiceSource(newGame({ chessColour: 'white', variants: { pawnMiddleKings: true } })));
+    const line = root.querySelector('.rules') as HTMLElement;
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toBe('Variant rules: d7 and e7 start as pawns.');
+    const plain = document.createElement('div');
+    document.body.appendChild(plain);
+    mountGame(plain, practiceSource());
+    expect((plain.querySelector('.rules') as HTMLElement).hidden).toBe(true);
+  });
+});
+
 describe('game screen (practice board)', () => {
   it('plays chess\'s two opening moves and a checkers reply by clicking squares', async () => {
     const root = document.createElement('div');

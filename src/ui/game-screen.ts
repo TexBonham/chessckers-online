@@ -2,6 +2,7 @@ import { inGrid, sq } from '../engine/board';
 import { chessPseudoMoves } from '../engine/chess';
 import { checkersCaptureTargets } from '../engine/checkers';
 import { encodePosition } from '../engine/position-code';
+import { describeVariants } from '../engine/variants';
 import { status as engineStatus } from '../engine/rules';
 import type { GameState, PromotionChoice, Side, Sq, Move } from '../engine/types';
 import { StaleMoveError, TimeExpiredError } from '../net/game-logic';
@@ -88,6 +89,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
       </div>
       <aside class="panel side">
         <p class="status" aria-live="polite"></p>
+        <p class="rules" hidden></p>
         <div class="banner"></div>
         <div class="corners"></div>
         <h3>Moves</h3>
@@ -395,6 +397,13 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
     q('.player.top').innerHTML = playerLine(other(o));
     q('.player.bottom').innerHTML = playerLine(o);
     q('.status').textContent = statusText();
+    const rules = describeVariants(v.state.options.variants);
+    const rulesLine = q('.rules');
+    rulesLine.hidden = rules.length === 0;
+    rulesLine.textContent = '';
+    if (rules.length > 0) {
+      rulesLine.textContent = `Variant rules: ${rules.join(', ')}.`;
+    }
     const c = v.state.corners;
     q('.corners').innerHTML = `<span>Corners visited by the chess king:</span>${(['a1', 'h1', 'a8', 'h8'] as const).map((k) =>
       `<span class="corner${c[k] ? ' on' : ''}" title="${k}">${k}</span>`).join('')}`;

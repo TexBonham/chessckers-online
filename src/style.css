@@ -98,6 +98,8 @@ a { color: inherit; }
 .vs-computer select { width: 100%; }
 .new-game fieldset { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .new-game legend { font-weight: 600; margin-bottom: 0.25rem; }
+fieldset.rules { flex-direction: column; gap: 0.35rem; }
+fieldset.rules .hint { margin: 0; font-size: 0.9rem; }
 .field { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; margin-bottom: 1.1rem; }
 select, input:not([type='radio']) {
   font: inherit;
@@ -185,6 +187,7 @@ svg.board {
   font-weight: 600;
 }
 .side .status { font-size: 1.1rem; font-weight: 800; margin: 0 0 0.5rem; line-height: 1.3; }
+.side .rules { margin: 0 0 0.75rem; font-weight: 700; line-height: 1.3; }
 .banner:empty { display: none; }
 .banner { margin-bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 .banner p { margin: 0; }

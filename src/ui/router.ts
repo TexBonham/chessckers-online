@@ -1,4 +1,5 @@
-import type { Side } from '../engine/types';
+import type { RuleVariants, Side } from '../engine/types';
+import { variantsFromQuery, variantsToQuery } from '../engine/variants';
 
 export type BotKind = 'search' | 'mcts';
 export type BotLevel = 'easy' | 'medium' | 'hard';
@@ -9,7 +10,7 @@ export type Route =
   | { name: 'game'; id: string }
   | { name: 'practice'; start?: string }
   | { name: 'setup'; start?: string }
-  | { name: 'computer'; bot: BotKind; level: BotLevel; side: Side; start?: string };
+  | { name: 'computer'; bot: BotKind; level: BotLevel; side: Side; start?: string; variants?: RuleVariants };
 
 function pick<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   const found = allowed.find((a) => a === value);
@@ -39,12 +40,17 @@ export function parseRoute(hash: string): Route {
     return withStart({ name: 'setup' as const }, q);
   }
   if (path === 'computer') {
-    return withStart({
+    const route: Extract<Route, { name: 'computer' }> = withStart({
       name: 'computer' as const,
       bot: pick(q.get('bot'), ['search', 'mcts'] as const, 'search'),
       level: pick(q.get('level'), ['easy', 'medium', 'hard'] as const, 'medium'),
       side: pick(q.get('side'), ['chess', 'checkers'] as const, 'chess'),
     }, q);
+    const variants = variantsFromQuery(q.get('rules'));
+    if (variants !== undefined) {
+      route.variants = variants;
+    }
+    return route;
   }
   const m = /^game\/([A-Za-z0-9_-]+)$/.exec(h);
   if (m) {
@@ -62,8 +68,14 @@ function startQuery(start: string | undefined, joiner: '?' | '&'): string {
   return `${joiner}start=${encodeURIComponent(start)}`;
 }
 
-export const computerLink = (bot: BotKind, level: BotLevel, side: Side, start?: string) =>
-  `#/computer?bot=${bot}&level=${level}&side=${side}${startQuery(start, '&')}`;
+export function computerLink(bot: BotKind, level: BotLevel, side: Side, start?: string, variants?: RuleVariants): string {
+  let link = `#/computer?bot=${bot}&level=${level}&side=${side}${startQuery(start, '&')}`;
+  const rules = variantsToQuery(variants);
+  if (rules !== '') {
+    link += `&rules=${rules}`;
+  }
+  return link;
+}
 
 export const practiceLink = (start?: string) => `#/practice${startQuery(start, '?')}`;
 

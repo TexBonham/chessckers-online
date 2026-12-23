@@ -3,7 +3,8 @@ import type { PonderRequest, StopRequest, ThinkReply, ThinkRequest } from '../bo
 import { newGame } from '../engine/board';
 import { notate } from '../engine/notation';
 import { applyMove } from '../engine/rules';
-import type { GameState, Move, Result, Side } from '../engine/types';
+import type { GameState, Move, Result, RuleVariants, Side } from '../engine/types';
+import { optionsWith, withVariants } from '../engine/variants';
 import type { GameSource, GameView } from './game-source';
 import type { BotKind, BotLevel } from './router';
 
@@ -17,6 +18,8 @@ export interface ComputerOptions {
   minThinkMs?: number;
   /** A position to play from instead of the opening; the computer moves first when it is its turn. */
   start?: GameState;
+  /** Rule variants the game plays under (default: the standard rules); a start position takes them too. */
+  variants?: RuleVariants;
   /** Thinks on the player's time; used only at level hard. Defaults to the game's worker. */
   ponder?: Ponderer;
 }
@@ -121,7 +124,11 @@ function workerThinker(spec: string, timeMs: number): { think: (s: GameState) =>
 /** A local game against a bot: you play `human`, the computer plays the other side. Works without Firebase. */
 export function computerSource(o: ComputerOptions): GameSource {
   const computer = other(o.human);
-  const states: GameState[] = [o.start ?? newGame({ chessColour: 'white' })];
+  let first = newGame(optionsWith('white', o.variants));
+  if (o.start !== undefined) {
+    first = withVariants(o.start, o.variants);
+  }
+  const states: GameState[] = [first];
   const moves: Move[] = [];
   const notation: string[] = [];
   let listener: ((v: GameView) => void) | null = null;

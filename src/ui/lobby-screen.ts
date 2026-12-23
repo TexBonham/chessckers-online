@@ -1,4 +1,5 @@
-import type { Side } from '../engine/types';
+import type { RuleVariants, Side } from '../engine/types';
+import { activeVariants, describeVariants, variantChoices } from '../engine/variants';
 import type { ClockSpec, GameDoc } from '../net/game-logic';
 import { lobbySections, seatsOf } from '../net/game-logic';
 import type { BotKind, BotLevel } from './router';
@@ -10,7 +11,7 @@ export interface LobbyNet {
   uid: string;
   name: string;
   subscribeLobby(cb: (games: GameDoc[]) => void, onError: (e: Error) => void): () => void;
-  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null; startCode: string | undefined }): Promise<string>;
+  createGame(args: { seat: Side | 'both'; chessColour: 'white' | 'black'; clock: ClockSpec | null; startCode: string | undefined; variants: RuleVariants | undefined }): Promise<string>;
   joinGame(id: string, seat: Side): Promise<void>;
   cancelGame(id: string): Promise<void>;
   renameMe(): void;
@@ -92,6 +93,10 @@ function row(g: GameDoc, uid: string, section: string): string {
   if (g.startCode !== undefined) {
     meta = `Custom start · ${meta}`;
   }
+  const variants = describeVariants(g.options.variants);
+  if (variants.length > 0) {
+    meta = `Variants: ${variants.join(', ')} · ${meta}`;
+  }
   if (section === 'active' || section === 'abandoned') {
     meta = `Move ${g.moveCount} · ${meta}`;
   }
@@ -99,6 +104,22 @@ function row(g: GameDoc, uid: string, section: string): string {
     meta = resultText(g.result);
   }
   return `<li class="game-row"><div><div class="who">${name('chess')} v. ${name('checkers')}</div><div class="meta">${meta}</div></div><div class="row-actions">${buttons.join('')}</div></li>`;
+}
+
+/** The rule variants under test, all off: off is the standard rules. */
+function rulesFieldset(): string {
+  const boxes = variantChoices().map(({ key, label }) => `<label><input type="checkbox" name="rule" value="${key}"> ${label}</label>`).join('');
+  return `<fieldset class="rules"><legend>Rules</legend>${boxes}
+    <p class="hint">Variants being tested. Leave them all off for the standard rules.</p></fieldset>`;
+}
+
+/** The variants ticked in a form, or undefined for the standard rules. */
+function readVariants(form: Element): RuleVariants | undefined {
+  const v: RuleVariants = {};
+  for (const box of form.querySelectorAll<HTMLInputElement>('input[name="rule"]:checked')) {
+    v[box.value as keyof RuleVariants] = true;
+  }
+  return activeVariants(v);
 }
 
 function computerPanel(): string {
@@ -118,6 +139,7 @@ function computerPanel(): string {
       <label><input type="radio" name="vs-side" value="chess" checked> Chess</label>
       <label><input type="radio" name="vs-side" value="checkers"> Checkers</label>
     </fieldset>
+    ${rulesFieldset()}
     <p class="start-from"></p>
     <button class="btn primary big" data-action="play-computer">Start game</button>
   </section>`;
@@ -162,7 +184,7 @@ function wireComputerPanel(root: HTMLElement, startCode: string | undefined): vo
     const bot = (panel.querySelector('select[name="bot"]') as HTMLSelectElement).value as BotKind;
     const level = (panel.querySelector('input[name="level"]:checked') as HTMLInputElement).value as BotLevel;
     const side = (panel.querySelector('input[name="vs-side"]:checked') as HTMLInputElement).value as Side;
-    location.hash = computerLink(bot, level, side, chosen());
+    location.hash = computerLink(bot, level, side, chosen(), readVariants(panel));
   });
 }
 
@@ -202,6 +224,7 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
           <label><input type="radio" name="colour" value="black"> Black</label>
         </fieldset>
         <label class="field">Clock <select name="clock">${Object.keys(CLOCKS).map((k) => `<option value="${k}">${CLOCK_LABEL[k]}</option>`).join('')}</select></label>
+        ${rulesFieldset()}
         <details class="start-option"${startOpen}><summary>Start from a position</summary>
           <p class="start-from"></p>
           <p class="hint">Games normally start from the opening. A game from a position is marked "custom start" in the list, and its chess colour comes from the position.</p>
@@ -245,7 +268,8 @@ export function renderLobby(root: HTMLElement, deps: LobbyDeps): () => void {
         const chessColour = (root.querySelector('input[name="colour"]:checked') as HTMLInputElement).value as 'white' | 'black';
         const clock = CLOCKS[(root.querySelector('select[name="clock"]') as HTMLSelectElement).value] ?? null;
         btn.setAttribute('disabled', '');
-        const id = await net.createGame({ seat, chessColour, clock, startCode: onlineStart() });
+        const variants = readVariants(root.querySelector('.new-game') as HTMLElement);
+        const id = await net.createGame({ seat, chessColour, clock, startCode: onlineStart(), variants });
         location.hash = `#/game/${id}`;
       }
     } catch (err) {
