@@ -85,6 +85,8 @@ A bot that learns the game, AlphaZero-style (spec `docs/superpowers/specs/2026-1
 The TypeScript engine plays the games and turns positions into tensors (`src/train/`). PyTorch trains on them
 (`train/`, Python, GPU), and models come back as ONNX (`train/CONTRACT.md`). The arena plays a trained model with
 `trained:<model.onnx>[:<simulations>]`. How to run, check, resume and stop training is in `train/RUNBOOK.md`.
+As of M2 (2026-12-24), a trained model beats Hard Search in the arena (76.5% at matched thinking time); it is not in
+the app yet. The results are in `train/RUNBOOK.md`, under M2 results.
 
 ### Manual security-rules checklist (if you can't run the emulator)
 

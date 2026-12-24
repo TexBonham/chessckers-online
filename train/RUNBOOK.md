@@ -113,4 +113,29 @@ read the end of `runs\ladder\ladder.log`: a failed stage is logged with the chil
 
 ## M2 results
 
-To be filled from the run (see the M2 plan, Task 7).
+The M2 goal, a trained bot that beats Hard Search (at least 70% over 100 games and at least 50% as each side), was met
+on 2026-12-24 by `gen-031` (`runs\ladder\gen-031\train\model.onnx`, a 64x6 network).
+
+| Rung | Passed with | Date | vs Search | vs Monte Carlo | Generations |
+| --- | --- | --- | --- | --- | --- |
+| Easy | `m2` (teacher games only) | 2026-12-15 | 100% (100 wins) | 100% | none |
+| Medium | `gen-023` | 2026-12-21 | 70.5% (chess 63%, checkers 78%) | 99% | 23 (gen 1 the depth-4 teacher round) |
+| Hard | `gen-031` | 2026-12-24 | 76.5% (chess 65%, checkers 88%) | 99% | 8 (gens 24 to 31) |
+
+- **Easy:** 10,000 depth-3 Search games (655,546 training positions), 12 epochs in 4 minutes on the RTX 5070 Ti, 46%
+  top-1 agreement with the teacher. Gated at 200 simulations. For reference, the network alone (0 simulations) scored
+  70% against Easy Search (66 W, 8 D, 26 L), and the trained bot at 200 simulations scored 43.5% against Medium Search
+  (39 W, 8 D, 53 L).
+- **Medium and Hard (the ladder):** 1,000 self-play games per generation at 200 simulations, each candidate trained
+  on every generation's games so far; from generation 20 on, from scratch (`warmStart: false`, `window: 99`,
+  12 epochs, `lr: 0.002`). The climb started on 2026-12-16; Medium took 5.2 days and Hard 3.0 days. The chain-capture
+  rule fixes (engine version 4) arrived during Medium, on 2026-12-19; the earlier records were carried over.
+- **Hard gate at matched thinking time:** the trained bot plays at 2,000 simulations, and Hard Search thinks 3 s and
+  ponders 3 s before each of the trained bot's moves (`gateSims: 2000`, `hardGatePonderMs: 3000`). At 200
+  simulations the best Hard score had been 24% (`gen-026`). The M2 plan, item 14, has the history.
+- **Time per move:** 0.09 s at 200 simulations and 0.84 s at 2,000, one game alone on this desktop (Node, CPU). The
+  browser figure is for M4.
+- **After the goal:** the climb runs on with `keepClimbing: true`. Gen 32 also passed (76.0%: chess 57%,
+  checkers 95%), but `gen-031` was kept, being higher.
+- **Balance reports:** `docs/reports/2026-12-15-balance-m2-teacher.md`, `2026-12-15-balance-m2-gates.md` (Easy),
+  `2026-12-21-balance-medium-gate.md` and `2026-12-24-balance-hard-gate.md`.

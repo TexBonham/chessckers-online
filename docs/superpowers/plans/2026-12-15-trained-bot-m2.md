@@ -376,32 +376,33 @@ The rest of this revision is written for **A**.
     interval), draws, capped games, a game-length median and spread, the share of games using each mechanic, and its
     average uses per game.
   - CLI: `npm run balance -- --in <.jsonl files or arena .json> --title "..." --out docs/reports/<date>-<name>.md`.
-- [ ] **Step 1: Write the failing tests:** hand-built games that contain exactly one of each mechanic are each
+- [x] **Step 1: Write the failing tests:** hand-built games that contain exactly one of each mechanic are each
   counted once and on the right side; a capped game counts as capped, not as a draw by rule; the win-rate interval is
   right for 0 of 10, 5 of 10 and 10 of 10; both input formats (teacher record and arena report) are read.
-- [ ] **Step 2:** `npx vitest run tests/train/balance.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(train): balance report from recorded games`.
+- [x] **Step 2:** `npx vitest run tests/train/balance.test.ts`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Same command. Expected: PASS.
+- [x] **Step 5:** Commit `feat(train): balance report from recorded games`.
 
 ### Task 7: The M2 run and the gate
 
 Tex pauses Windows Update first. Each stage is launched detached (`train/RUNBOOK.md`), and the session checks
 `progress.json` / `progress.jsonl` and reports at the end, or sooner only for a blocker.
 
-- [ ] **Step 1: Generate.** `teacher:run --dir ..\runs\m2\teacher --games 10000 --workers 14 --depth 3 --seed 1`.
+- [x] **Step 1: Generate.** `teacher:run --dir ..\runs\m2\teacher --games 10000 --workers 14 --depth 3 --seed 1`.
   Expected: ~1.5–2 hours, ~800k positions. Spot-check that games per hour match the measured speed.
-- [ ] **Step 2: Pack.** `python -m train.pack --src ..\runs\m2\teacher --out ..\runs\m2\packed`.
-- [ ] **Step 3: Train.** `python -m train.train --data ..\runs\m2\packed --run ..\runs\m2\train`. Expected: val top-1
+- [x] **Step 2: Pack.** `python -m train.pack --src ..\runs\m2\teacher --out ..\runs\m2\packed`.
+- [x] **Step 3: Train.** `python -m train.train --data ..\runs\m2\packed --run ..\runs\m2\train`. Expected: val top-1
   agreement with the teacher rising well above the uniform-random baseline, and val loss levelling off. If val loss
   rises while train loss falls (overfitting), stop at the best epoch, which the export already uses.
-- [ ] **Step 4: Gate.** Arena, 100 games each, seed 1, cap 300:
+- [x] **Step 4: Gate.** Arena, 100 games each, seed 1, cap 300:
   `trained:<model>:200` vs `search:easy`, and vs `mcts:easy`. Pass: ≥ 70% score and ≥ 50% as each side, in both
   matches. Also recorded, not gated: `trained:<model>:0` vs `search:easy`, and `trained:<model>:200` vs
   `search:medium`.
-- [ ] **Step 5: If the gate fails**, stop and report with the numbers and a proposal. The likely next steps are 2–3×
-  more games, a depth-4 top-up of ~2,000 games, or a bigger model. None is started without your go-ahead.
-- [ ] **Step 6: Balance report** from the 10,000 teacher games and the gate games, in
+- [x] **Step 5: If the gate fails**, stop and report with the numbers and a proposal. The likely next steps are 2–3×
+  more games, a depth-4 top-up of ~2,000 games, or a bigger model. None is started without your go-ahead. (Not needed:
+  it passed 100 to 0 against both.)
+- [x] **Step 6: Balance report** from the 10,000 teacher games and the gate games, in
   `docs/reports/2026-12-xx-balance-m2.md`.
 
 ### Task 8: Docs and wrap-up
@@ -412,7 +413,7 @@ Tex pauses Windows Update first. Each stage is launched detached (`train/RUNBOOK
 - Modify: `train/CONTRACT.md` (teacher records, packed chunk format), `README.md` (one paragraph and a link to the
   runbook), `docs/cost-log.md` (one row per task).
 
-- [ ] **Step 1:** Write the docs.
+- [x] **Step 1:** Write the docs.
 - [ ] **Step 2:** `npm test` and `venv\Scripts\python -m pytest train -q`, once each.
 - [ ] **Step 3:** Commit `docs(train): M2 runbook, contract and results`. Then stop for Tex's review before pushing
   and opening the PR (`gh issue list --state all` and `gh pr list --state all` first).
@@ -486,5 +487,5 @@ for Tasks 0–8 can go up for review there, while the climb (Tasks 9–10) conti
 - [x] **Step 3:** Implement.
 - [x] **Step 4:** Same command, then the full pytest suite once. Expected: PASS.
 - [x] **Step 5:** Commit `feat(train): warm starts and mixed self-play and teacher data`.
-- [ ] **Step 6: Start the climb** with `npm run ladder` once the Easy gate has passed. Report to Tex at each rung
+- [x] **Step 6: Start the climb** with `npm run ladder` once the Easy gate has passed. Report to Tex at each rung
   passed, and when the climb finishes or is stopped. Write a balance report from each rung's games.
