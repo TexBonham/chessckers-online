@@ -42,3 +42,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-22 | Disk check: old MultiplayerStrategyGame run data (a subagent read that repo's CLAUDE.md; Tex's own session did the deleting) | general-purpose | ~190K | 65 calls; deleted nothing itself |
 | 2026-12-23 | M2: think-time test (gen-026 at 2,000 simulations vs Hard), Medium check, 96x8 test on gen 29's data | inline | ~60K | ~45 calls; 67.5% / 67% / 24.5%; the test script died once and was finished by hand |
 | 2026-12-23 | M2: Hard gate at matched thinking time (`gateSims: 2000`, gen-026's test entered as its gate, `skipGate` for `mcts:hard`) | inline | ~70K | ~50 calls; plan `2026-12-23-hard-gate-matched-time.md` |
+| 2026-12-23 | M2: keep climbing after the goal (`keepClimbing`; after a pass a candidate must pass and score higher) | inline | ~40K | ~25 calls; climb stopped and restarted between gen 31's self-play and pack |

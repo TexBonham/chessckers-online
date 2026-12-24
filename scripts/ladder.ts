@@ -1,6 +1,8 @@
 // The climb (M2 plan, Tasks 9-10): gate the best model against each level, training between gates, until it beats
-// search:hard or a STOP file appears in <runs>/ladder. Launch detached (train/RUNBOOK.md); re-run the same command to
-// resume after a reboot or a failure: every stage resumes from its own DONE markers.
+// search:hard or a STOP file appears in <runs>/ladder. With "keepClimbing": true in config.json it trains on at Hard
+// after a pass (a later candidate must pass and score higher to replace the best) until the STOP file. Launch detached
+// (train/RUNBOOK.md); re-run the same command to resume after a reboot or a failure: every stage resumes from its own
+// DONE markers.
 //
 // First run:  npm run ladder -- --runs ..\runs --rung medium --best-onnx ..\runs\m2\train\model.onnx
 //               --best-pt ..\runs\m2\train\best.pt --best-name m2
@@ -48,6 +50,7 @@ const defaults = {
   maxPlies: Number(arg('max-plies', '300')),
   gateTime: arg('gate-time', ''),
   hardGatePonderMs: 0,
+  keepClimbing: false,
   teacherDir: resolve(arg('teacher-dir', join(runs, 'm2', 'teacher'))),
   python: resolve(arg('python', join(repo, '..', 'venv', 'Scripts', 'python.exe'))),
 };
@@ -243,7 +246,7 @@ async function main(): Promise<void> {
     }
     const before = s.rung;
     const outcome = await stage(s);
-    s = nextStage(s, outcome);
+    s = nextStage(s, outcome, { keepClimbing: config.keepClimbing });
     writeState(stateFile, s);
     const last = s.history.at(-1);
     if (outcome.gate !== undefined && last !== undefined && last.kind === 'gate' && last.adopted !== undefined) {
@@ -259,7 +262,8 @@ async function main(): Promise<void> {
     }
     activity = [];
     writeStatus(s);
-    if (s.rung !== before || s.stage === 'finished') {
+    // A pass moves up a rung or finishes; at Hard with keepClimbing it is logged when it makes a new best model.
+    if (outcome.gate !== undefined && last !== undefined && last.kind === 'gate' && last.passed && last.adopted !== false) {
       const passedRung = before;
       appendFileSync(join(ladder, 'EVENTS.md'), `- ${new Date().toISOString()}: passed the ${passedRung} gate with ${s.best.name}\n`);
       log(`PASSED the ${passedRung} gate with ${s.best.name}`);

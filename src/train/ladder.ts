@@ -58,6 +58,11 @@ export interface Outcome {
   candidate?: ModelRef;
 }
 
+export interface LadderOptions {
+  /** After a pass against search:hard, keep training at Hard (until a STOP file) instead of finishing. */
+  keepClimbing: boolean;
+}
+
 export const GATE_SCORE = 0.7;
 export const GATE_SIDE_SCORE = 0.5;
 const EPSILON = 1e-9;
@@ -97,27 +102,39 @@ function nextRound(s: LadderState): LadderState {
   return { ...s, generation: s.generation + 1, round: 'selfplay', stage: 'selfplay', candidate: null };
 }
 
-/** The best model's score against search:<rung> at its latest gate on this rung, or null if it has none. */
-export function bestSearchScore(s: LadderState): number | null {
+/** The best model's latest gate on this rung with a result against search:<rung>, or null if it has none. */
+function bestGate(s: LadderState): { passed: boolean; score: number } | null {
   const bot = `search:${s.rung}`;
   for (let i = s.history.length - 1; i >= 0; i--) {
     const h = s.history[i];
     if (h.kind === 'gate' && h.rung === s.rung && h.model === s.best.name) {
       const r = h.results.find((x) => x.bot === bot);
       if (r !== undefined) {
-        return r.score;
+        return { passed: h.passed, score: r.score };
       }
     }
   }
   return null;
 }
 
-function afterGate(s: LadderState, history: HistoryEntry[], passed: boolean, best: ModelRef): LadderState {
+/** The best model's score against search:<rung> at its latest gate on this rung, or null if it has none. */
+export function bestSearchScore(s: LadderState): number | null {
+  const g = bestGate(s);
+  if (g === null) {
+    return null;
+  }
+  return g.score;
+}
+
+function afterGate(s: LadderState, history: HistoryEntry[], passed: boolean, best: ModelRef, options: LadderOptions): LadderState {
   const next = { ...s, history, best, candidate: null };
   if (!passed) {
     return nextRound(next);
   }
   if (s.rung === 'hard') {
+    if (options.keepClimbing) {
+      return nextRound(next);
+    }
     return { ...next, stage: 'finished' };
   }
   return { ...next, rung: RUNGS[RUNGS.indexOf(s.rung) + 1], round: 'gate-only', stage: 'gate' };
@@ -126,25 +143,35 @@ function afterGate(s: LadderState, history: HistoryEntry[], passed: boolean, bes
 /**
  * Gates the best model, or the candidate if there is one. A candidate becomes the best model when it passes the rung,
  * or when it scores strictly higher against search:<rung> than the best model did at its own latest gate on this rung.
+ * Once the best model has passed (Hard with keepClimbing), a candidate must both pass and score strictly higher.
  */
-function gateStage(s: LadderState, o: Outcome): LadderState {
+function gateStage(s: LadderState, o: Outcome, options: LadderOptions): LadderState {
   if (o.gate === undefined) {
     throw new Error('A gate stage needs the gate results');
   }
   const passed = rungPassed(s.rung, o.gate);
   if (s.candidate === null) {
     const entry: HistoryEntry = { kind: 'gate', generation: s.generation, rung: s.rung, model: s.best.name, passed, results: o.gate };
-    return afterGate(s, [...s.history, entry], passed, s.best);
+    return afterGate(s, [...s.history, entry], passed, s.best, options);
   }
   const bot = `search:${s.rung}`;
   const mine = o.gate.find((r) => r.bot === bot);
   if (mine === undefined) {
     throw new Error(`A candidate gate needs a result against ${bot}`);
   }
-  const bestScore = bestSearchScore(s);
-  let adopted = passed || bestScore === null;
-  if (bestScore !== null && mine.score > bestScore + EPSILON) {
+  const g = bestGate(s);
+  let bestScore: number | null = null;
+  let adopted = passed;
+  if (g === null) {
     adopted = true;
+  } else {
+    bestScore = g.score;
+    const higher = mine.score > g.score + EPSILON;
+    if (g.passed) {
+      adopted = passed && higher;
+    } else if (higher) {
+      adopted = true;
+    }
   }
   const entry: HistoryEntry = {
     kind: 'gate', generation: s.generation, rung: s.rung, model: s.candidate.name, passed, results: o.gate,
@@ -154,15 +181,15 @@ function gateStage(s: LadderState, o: Outcome): LadderState {
   if (adopted) {
     best = s.candidate;
   }
-  return afterGate(s, [...s.history, entry], passed, best);
+  return afterGate(s, [...s.history, entry], passed, best, options);
 }
 
-export function nextStage(s: LadderState, o: Outcome): LadderState {
+export function nextStage(s: LadderState, o: Outcome, options: LadderOptions = { keepClimbing: false }): LadderState {
   if (s.stage === 'finished') {
     return s;
   }
   if (s.stage === 'gate') {
-    return gateStage(s, o);
+    return gateStage(s, o, options);
   }
   if (s.stage === 'teacher') {
     return { ...s, stage: 'pack', teacherDone: true };

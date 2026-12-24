@@ -37,6 +37,22 @@ function candidateGate(rung: LadderState['rung'], bestScore: number): LadderStat
   return at(rung, { stage: 'gate', round: 'selfplay', generation: 3, candidate, teacherDone: true, history: [gateEntry(rung, 'm2', bestScore)] });
 }
 
+const climb = { keepClimbing: true };
+
+/** A gate passing search:hard with `searchScore`. */
+function passing(searchScore: number): { gate: GateResult[] } {
+  return { gate: [result('search:hard', searchScore, true), result('mcts:hard', 0.99, true)] };
+}
+
+function passedEntry(model: string, searchScore: number): Extract<HistoryEntry, { kind: 'gate' }> {
+  return { kind: 'gate', generation: 0, rung: 'hard', model, passed: true, results: passing(searchScore).gate };
+}
+
+/** Generation 3 of the Hard rung, waiting to gate `candidate`, with `history` behind it. */
+function hardAfterPass(history: HistoryEntry[]): LadderState {
+  return at('hard', { stage: 'gate', round: 'selfplay', generation: 3, candidate, teacherDone: true, history });
+}
+
 describe('nextStage', () => {
   it('starts each rung with a gate of the current best model, before any training', () => {
     const s = initialState('medium', easyModel);
@@ -146,6 +162,48 @@ describe('nextStage', () => {
   it('finishes with the candidate as the best model when a Hard candidate beats search:hard', () => {
     const s = nextStage(candidateGate('hard', 0.6), gate([['search:hard', true], ['mcts:hard', false]]));
     expect(s).toMatchObject({ stage: 'finished', best: candidate, candidate: null });
+  });
+
+  it('climbs on with self-play after a pass against search:hard when keepClimbing is set', () => {
+    const s = nextStage(at('hard'), gate([['search:hard', true], ['mcts:hard', true]]), climb);
+    expect(s).toMatchObject({ rung: 'hard', stage: 'selfplay', round: 'selfplay', generation: 1, best: easyModel });
+    expect(s.history.at(-1)).toMatchObject({ kind: 'gate', rung: 'hard', passed: true, model: 'm2' });
+  });
+
+  it('adopts a Hard candidate that beats search:hard and climbs on when keepClimbing is set', () => {
+    const s = nextStage(candidateGate('hard', 0.6), passing(0.72), climb);
+    expect(s).toMatchObject({ rung: 'hard', stage: 'selfplay', best: candidate, candidate: null, generation: 4 });
+    expect(s.history.at(-1)).toMatchObject({ model: 'gen-001', passed: true, adopted: true, bestScore: 0.6 });
+  });
+
+  it('finishes on a pass against search:hard when keepClimbing is off', () => {
+    expect(nextStage(at('hard'), gate([['search:hard', true], ['mcts:hard', true]]), { keepClimbing: false }).stage).toBe('finished');
+  });
+
+  it('moves up a rung on a pass below Hard whether or not keepClimbing is set', () => {
+    const s = nextStage(at('medium'), gate([['search:medium', true], ['mcts:medium', true]]), climb);
+    expect(s).toMatchObject({ rung: 'hard', stage: 'gate', round: 'gate-only' });
+  });
+
+  it('once the best model has passed search:hard, adopts a candidate only if it also passes and scores higher', () => {
+    const after = hardAfterPass([passedEntry('m2', 0.72)]);
+    const higher = nextStage(after, passing(0.75), climb);
+    expect(higher).toMatchObject({ stage: 'selfplay', best: candidate, generation: 4 });
+    expect(higher.history.at(-1)).toMatchObject({ passed: true, adopted: true, bestScore: 0.72 });
+    const lower = nextStage(after, passing(0.71), climb);
+    expect(lower).toMatchObject({ stage: 'selfplay', best: easyModel, generation: 4 });
+    expect(lower.history.at(-1)).toMatchObject({ passed: true, adopted: false, bestScore: 0.72 });
+    expect(nextStage(after, passing(0.72), climb).best).toEqual(easyModel);
+    const higherButFailed = nextStage(after, { gate: [result('search:hard', 0.76, false)] }, climb);
+    expect(higherButFailed).toMatchObject({ stage: 'selfplay', best: easyModel, generation: 4 });
+    expect(higherButFailed.history.at(-1)).toMatchObject({ passed: false, adopted: false });
+  });
+
+  it('decides whether the best model has passed from its latest gate on this rung', () => {
+    const passedThenFailed = hardAfterPass([passedEntry('m2', 0.72), gateEntry('hard', 'm2', 0.68)]);
+    expect(nextStage(passedThenFailed, { gate: [result('search:hard', 0.7, false)] }, climb).best).toEqual(candidate);
+    const otherModelPassed = hardAfterPass([gateEntry('hard', 'm2', 0.68), passedEntry('gen-000', 0.72)]);
+    expect(nextStage(otherModelPassed, { gate: [result('search:hard', 0.7, false)] }, climb).best).toEqual(candidate);
   });
 
   it('records every gate in the history', () => {

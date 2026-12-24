@@ -71,7 +71,10 @@ Its settings are saved in `runs\ladder\config.json` on the first run, so a resum
 missing from the file takes its default. `window` is how many generations of self-play games each round trains on.
 `warmStart` (default `true`) starts each candidate from the best model's weights; `false` trains it from scratch at
 the same size. `hardGatePonderMs` (default `0`) is simulated think time on the Hard rung: before each of the trained
-bot's moves, Hard Search ponders this long, as it does during a player's turn in the game.
+bot's moves, Hard Search ponders this long, as it does during a player's turn in the game. `keepClimbing` (default
+`false`) keeps training at Hard after a pass against `search:hard` instead of finishing, until a STOP file; from then
+on a candidate replaces the best model only if it also passes and scores higher. Each new best is logged as `PASSED the
+hard gate with gen-NNN` in `ladder.log` and `EVENTS.md`.
 
 Single pieces, for experiments:
 

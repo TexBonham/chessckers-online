@@ -149,6 +149,10 @@ The rest of this revision is written for **A**.
     against 67.5%. `mcts:hard` now plays only after a `search:hard` pass (`skipGate`), saving about an hour per failing
     generation. A 96x8 network trained on gen 29's data scored 24.5% at 200 simulations, against 16.5% for 64x6 on the
     same data; the network stays 64x6 for now.
+    **Climbing on after the goal (2026-12-23, Tex: "keep it running even after 70%, until i stop"):** with
+    `keepClimbing: true` in `config.json` the climb trains on at Hard after a pass instead of finishing. Once the best
+    model has passed, a candidate replaces it only if it also passes and scores strictly higher against `search:hard`,
+    so the best model always meets the goal. Each new best is logged as `PASSED the hard gate with gen-NNN`.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 
