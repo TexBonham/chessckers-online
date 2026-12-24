@@ -14,9 +14,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MatchReport } from '../src/bot/registry';
 import {
-  gateArgs, gateVerdict, initialState, nextStage, packSources, readState, rungBots, statusMarkdown, stopRequested, trainArgs,
+  gateArgs, gateVerdict, initialState, nextStage, packSources, readState, rungBots, skipGate, statusMarkdown, stopRequested, trainArgs,
   writeState,
-  type LadderState, type ModelRef, type Outcome, type Rung,
+  type GateResult, type LadderState, type ModelRef, type Outcome, type Rung,
 } from '../src/train/ladder';
 
 function arg(name: string, fallback: string): string {
@@ -142,8 +142,12 @@ async function gate(s: LadderState): Promise<Outcome> {
   if (s.candidate !== null) {
     model = s.candidate;
   }
-  const results = [];
+  const results: GateResult[] = [];
   for (const bot of rungBots(s.rung)) {
+    if (skipGate(s.rung, bot, results)) {
+      log(`gate ${model.name} vs ${bot}: skipped (search:${s.rung} not passed)`);
+      continue;
+    }
     const dir = join(genDir(s.generation), `gate-${s.rung}-${bot.replace(':', '_')}`);
     await shardRun(s, `gen ${s.generation} ${s.rung} gate vs ${bot}`, dir, gateArgs({
       rung: s.rung, bot, onnx: model.onnx, sims: config.gateSims, games: config.gateGames, workers: config.gateWorkers,

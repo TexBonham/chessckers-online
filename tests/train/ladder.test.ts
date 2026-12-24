@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../../src/bot/registry';
 import {
-  gateArgs, gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, statusMarkdown,
+  gateArgs, gateVerdict, initialState, mergeReports, nextStage, packSources, readState, rungBots, skipGate, statusMarkdown,
   stopRequested, trainArgs, writeState, type GateResult, type HistoryEntry, type LadderState, type ModelRef,
 } from '../../src/train/ladder';
 
@@ -178,6 +178,33 @@ describe('rungBots', () => {
   it('names the search and Monte Carlo bots of each level', () => {
     expect(rungBots('easy')).toEqual(['search:easy', 'mcts:easy']);
     expect(rungBots('hard')).toEqual(['search:hard', 'mcts:hard']);
+  });
+});
+
+describe('skipGate', () => {
+  it('skips the Hard Monte Carlo gate when the model did not pass Hard Search', () => {
+    expect(skipGate('hard', 'mcts:hard', [result('search:hard', 0.6, false)])).toBe(true);
+  });
+
+  it('plays the Hard Monte Carlo gate when the model passed Hard Search', () => {
+    expect(skipGate('hard', 'mcts:hard', [result('search:hard', 0.75, true)])).toBe(false);
+  });
+
+  it('plays the Hard Monte Carlo gate when there is no Hard Search result yet', () => {
+    expect(skipGate('hard', 'mcts:hard', [])).toBe(false);
+  });
+
+  it('never skips the Hard Search gate', () => {
+    expect(skipGate('hard', 'search:hard', [])).toBe(false);
+    expect(skipGate('hard', 'search:hard', [result('search:hard', 0.6, false)])).toBe(false);
+    expect(skipGate('hard', 'search:hard', [result('mcts:hard', 0.98, true)])).toBe(false);
+  });
+
+  it('gates both bots on Easy and Medium, whatever the search result', () => {
+    expect(skipGate('easy', 'mcts:easy', [result('search:easy', 0.6, false)])).toBe(false);
+    expect(skipGate('medium', 'mcts:medium', [result('search:medium', 0.6, false)])).toBe(false);
+    expect(skipGate('easy', 'search:easy', [])).toBe(false);
+    expect(skipGate('medium', 'search:medium', [])).toBe(false);
   });
 });
 

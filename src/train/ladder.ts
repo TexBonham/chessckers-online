@@ -67,6 +67,18 @@ export function rungBots(rung: Rung): string[] {
   return [`search:${rung}`, `mcts:${rung}`];
 }
 
+/**
+ * On the Hard rung only search:hard decides, so mcts:hard (95–99.5% at every Hard gate so far) is played only once the
+ * model has passed search:hard: the finishing generation still reports it, and a failing one saves an hour.
+ */
+export function skipGate(rung: Rung, bot: string, results: GateResult[]): boolean {
+  if (rung !== 'hard' || bot !== 'mcts:hard') {
+    return false;
+  }
+  const search = results.find((r) => r.bot === 'search:hard');
+  return search !== undefined && !search.passed;
+}
+
 export function initialState(rung: Rung, best: ModelRef): LadderState {
   return { version: 1, rung, generation: 0, round: 'gate-only', stage: 'gate', best, candidate: null, teacherDone: false, history: [] };
 }
