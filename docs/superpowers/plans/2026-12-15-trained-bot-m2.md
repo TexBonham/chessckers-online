@@ -414,7 +414,7 @@ Tex pauses Windows Update first. Each stage is launched detached (`train/RUNBOOK
   runbook), `docs/cost-log.md` (one row per task).
 
 - [x] **Step 1:** Write the docs.
-- [x] **Step 2:** `npm test` and `venv\Scripts\python -m pytest train -q`, once each.
+- [ ] **Step 2:** `npm test` and `venv\Scripts\python -m pytest train -q`, once each.
 - [x] **Step 3:** Commit `docs(train): M2 runbook, contract and results`. Then stop for Tex's review before pushing
   and opening the PR (`gh issue list --state all` and `gh pr list --state all` first).
 
