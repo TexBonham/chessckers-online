@@ -140,6 +140,15 @@ The rest of this revision is written for **A**.
     on the graphics card (16 GB). Past about 14 GB of data the card filled up: gen 23 trained at 1,308 s per epoch,
     against 41 s for gen 22, and gen 25 was just as slow. `PackedDataset` now keeps the data in main memory and sends
     each batch to the card. Batches are the same, so training is the same; gathering costs about 1 ms per batch.
+    **Hard gate at matched thinking time (2026-12-23, Tex's go-ahead; plan `2026-12-23-hard-gate-matched-time.md`):**
+    on an idle machine, gen-026 scored 24% against `search:hard` at 200 simulations and 67.5% at 2,000 (chess 62%,
+    checkers 73%). With 8 games at once the trained bot takes about 0.6 s per move at 200 simulations and about 6 s at
+    2,000, roughly Hard Search's 3 s of thinking plus 3 s of pondering. Alone on the idle machine it takes 0.09 s and
+    0.84 s. The Hard gate now plays the trained bot at 2,000 simulations (`gateSims: 2000`; self-play stays at 200).
+    gen-026's test used the gate's own arguments, so it was entered as gen-026's Hard gate, and candidates are measured
+    against 67.5%. `mcts:hard` now plays only after a `search:hard` pass (`skipGate`), saving about an hour per failing
+    generation. A 96x8 network trained on gen 29's data scored 24.5% at 200 simulations, against 16.5% for 64x6 on the
+    same data; the network stays 64x6 for now.
 15. Reports go out when a rung passes, when the climb stops, or on a blocker. Between those, the status file
     `runs\ladder\STATUS.md` always shows the current state.
 
