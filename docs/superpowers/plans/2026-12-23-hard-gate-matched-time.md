@@ -73,7 +73,7 @@ simulations is roughly equal time.
   still be `selfplay`, `generation` 31, `best.name` `gen-026`.
 - [x] **Step 5: Restart the climb** with the usual `Start-Process npm.cmd run -s ladder -- --runs ..\runs`. Operator
   line: "Hard gate now at 2,000 simulations; gen-026's idle think-time result entered as its Hard gate (67.5%)".
-- [ ] **Step 6: Verify.** The log shows `resuming: rung hard, generation 31, stage selfplay`; gen 31's
+- [x] **Step 6: Verify.** The log shows `resuming: rung hard, generation 31, stage selfplay`; gen 31's
   `progress.json` `done` is not lower than before the stop; `STATUS.md` lists the gen-026 entry at 67.5%. At gen 31's
   gate, the logged command carries `trained:...gen-031...:2000`.
 
@@ -112,7 +112,7 @@ finishing generation still reports it.
   test result is its Hard gate entry. If Task 2 is built, say `mcts:hard` runs only on a `search:hard` pass.
 - [x] **Step 2:** Cost-log rows: the MSG disk subagent (190K tokens, 65 calls), the think-time and bigger-network
   tests, and this change.
-- [ ] **Step 3:** Commit `Plan and notes: Hard gate at matched thinking time` to `trained-bot-m2`, push.
+- [x] **Step 3:** Commit `Plan and notes: Hard gate at matched thinking time` to `trained-bot-m2`, push.
 
 ## Assumptions
 
