@@ -24,8 +24,19 @@ export interface CheckersCell {
 
 export type Cell = ChessCell | CheckersCell | null;
 
+/** Optional rule variants under test (2026-12-22); absent or false means the standard rules. */
+export interface RuleVariants {
+  /** When a stack reaches chess's back rank, only its topmost pawn is crowned, once per move. */
+  singlePromotion?: boolean;
+  /** Checkers' two middle starting kings, on d7 and e7, start as pawns. */
+  pawnMiddleKings?: boolean;
+  /** Chess makes one move on its opening turn instead of two. */
+  oneMoveOpening?: boolean;
+}
+
 export interface GameOptions {
   chessColour: 'white' | 'black';
+  variants?: RuleVariants;
 }
 
 export type ResultReason =

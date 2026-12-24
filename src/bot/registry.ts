@@ -1,7 +1,7 @@
 import { newGame } from '../engine/board';
 import { fastLegalMoves } from '../engine/fast';
 import { applyMove } from '../engine/rules';
-import type { Move, Result, Side } from '../engine/types';
+import type { Move, Result, RuleVariants, Side } from '../engine/types';
 import type { AsyncBot, Bot } from './bot';
 import { greedyMove } from './bot';
 import { createMctsSession, mctsMove } from './mcts';
@@ -110,6 +110,8 @@ export interface MatchOptions {
   first?: number;
   /** Simulated think time: before each move, the waiting bot ponders the position this long (default 0). */
   ponderMs?: number;
+  /** Rule variants every game is played under (default: the standard rules). */
+  variants?: RuleVariants;
 }
 
 export interface GameRecord {
@@ -159,7 +161,7 @@ function botName(bot: Bot | AsyncBot, fallback: string): string {
 
 /** Plays one game; seeds differ per game and per move so a match never repeats the same game by accident. */
 export async function playGame(chessBot: Bot | AsyncBot, checkersBot: Bot | AsyncBot, o: MatchOptions, index: number): Promise<{ result: Result | null; moves: Move[] }> {
-  let s = newGame({ chessColour: 'white' });
+  let s = newGame({ chessColour: 'white', variants: o.variants });
   const moves: Move[] = [];
   while (s.result === null && moves.length < o.maxMoves) {
     let bot = chessBot;

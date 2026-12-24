@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import type { AsyncBot } from '../src/bot/bot';
 import { makeBot, playMatch } from '../src/bot/registry';
 import type { BotTally, GameRecord, NamedBot, Tally } from '../src/bot/registry';
+import type { RuleVariants } from '../src/engine/types';
+import { activeVariants, describeVariants } from '../src/engine/variants';
 import { writeAtomic } from '../src/train/atomic-file';
 import { makeAnyBot } from '../src/train/trained-bot';
 
@@ -31,6 +33,12 @@ const ponderMs = Number(arg('ponder-ms', '0'));
 const plain = arg('plain', '');
 /** `a` or `b`: that bot keeps its state and ponders even where the game does not (Hard Monte Carlo). */
 const keep = arg('keep', '');
+/** Rule variants: `--single-promotion 1`, `--pawn-middle-kings 1`, `--one-move-opening 1` (default: the standard rules). */
+const variants: RuleVariants | undefined = activeVariants({
+  singlePromotion: arg('single-promotion', '0') === '1',
+  pawnMiddleKings: arg('pawn-middle-kings', '0') === '1',
+  oneMoveOpening: arg('one-move-opening', '0') === '1',
+});
 
 async function build(spec: string, which: string): Promise<NamedBot | AsyncBot> {
   if (plain === which) {
@@ -51,6 +59,7 @@ if (plain === 'a' || plain === 'b') {
   plainNote = plain;
 }
 console.log(`${aName} vs ${bName}: ${games} games, ${timeMs} ms per move, ponder ${ponderMs} ms, plain ${plainNote}, seed ${seed}, cap ${maxMoves} moves`);
+console.log(`rules: ${describeVariants(variants).join(', ') || 'standard'}`);
 
 function describe(g: GameRecord): string {
   let ending = `stopped at ${maxMoves} moves (draw)`;
@@ -75,7 +84,7 @@ if (reportFile !== '') {
   mkdirSync(dirname(reportFile), { recursive: true });
 }
 progress();
-const report = await playMatch(a, b, { games, timeMs, seed, maxMoves, first, ponderMs }, (g) => {
+const report = await playMatch(a, b, { games, timeMs, seed, maxMoves, first, ponderMs, variants }, (g) => {
   console.log(describe(g));
   played++;
   progress();

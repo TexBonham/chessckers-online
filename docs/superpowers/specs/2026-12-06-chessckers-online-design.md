@@ -203,6 +203,19 @@ turn on the clock. When a side's time runs out, either client may record a loss 
 ### 6.6 Devices
 Desktop-first, but the lobby and board must be usable on a phone browser (board scales to width, tap = click).
 
+### 6.7 Rule variants (added 2026-12-22, for testing balance)
+Three optional variants, each off by default; off is the standard rules above. A player ticks any of them under
+Rules when creating an online game or starting a computer game:
+- **One crown per arrival:** when a stack reaches chess's back rank, only its topmost pawn is crowned, once per move.
+- **d7 and e7 start as pawns:** checkers starts with four kings (b7, c7, f7, g7) instead of six.
+- **Chess opens with one move:** chess's opening turn is one move instead of two.
+
+The rules travel with the game (`GameOptions.variants`, saved in the online game document and in the computer
+game's link as `rules=one-crown,pawn-kings,one-move`). A standard game stores no variants field. Position codes
+carry no rules: a game started from a position plays under the variants ticked with it. The lobby list and the game
+screen name the variants in play. Balance runs with the Hard Search bot (1,600 games, 2026-12-20) put checkers' share
+of decisive games at 82% under the standard rules and 56% with the first two variants together.
+
 ## 7. Testing
 
 - **Engine:** every rule and every ruling in §9 gets tests, including edge cases (Tex's convention). The positions
