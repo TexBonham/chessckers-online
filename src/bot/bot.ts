@@ -16,6 +16,17 @@ export interface Bot {
   reset?(): void;
 }
 
+/** A bot that needs to wait for its answer, such as one running a network (Node only, for the arena). */
+export interface AsyncBot {
+  name: string;
+  timeMs: number;
+  chooseMove(s: GameState, o: BotOptions): Promise<Move>;
+  /** As Bot.ponder. */
+  ponder?(s: GameState, ms: number): void;
+  /** As Bot.reset. */
+  reset?(): void;
+}
+
 /** Score of `m` for the side making it, one move deep. */
 export function scoreMove(s: GameState, m: Move): number {
   const next = fastApply(s, m);

@@ -34,3 +34,16 @@ def export_onnx(model: torch.nn.Module, path: Path, sample: tuple, meta: dict) -
         entry.value = json.dumps(value)
     onnx.save(proto, str(path))
     path.with_suffix('.meta.json').write_text(json.dumps(meta, indent=2) + '\n')
+
+
+def meta_from_manifest(manifest: dict, width: int, blocks: int, name: str) -> dict:
+    """A model's metadata (train/CONTRACT.md) from the manifest of the packed data it was trained on."""
+    return {
+        'engine_version': manifest['engine_version'],
+        'planes': manifest['planes'],
+        'move_kinds': manifest['move_kinds'],
+        'move_scalars': manifest['move_scalars'],
+        'width': width,
+        'blocks': blocks,
+        'name': name,
+    }
