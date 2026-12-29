@@ -41,6 +41,12 @@ describe('computer games with rule variants (2026-12-22)', () => {
     });
   });
 
+  it('carries the no back-rank double variant in the link (2026-12-28)', () => {
+    const link = computerLink('search', 'easy', 'checkers', undefined, { noBackRankDouble: true });
+    expect(link).toBe('#/computer?bot=search&level=easy&side=checkers&rules=no-double');
+    expect(parseRoute(link)).toEqual({ name: 'computer', bot: 'search', level: 'easy', side: 'checkers', variants: { noBackRankDouble: true } });
+  });
+
   it('leaves the link and the route as before for the standard rules', () => {
     expect(computerLink('search', 'easy', 'chess', undefined, { singlePromotion: false })).toBe('#/computer?bot=search&level=easy&side=chess');
     expect(parseRoute('#/computer?bot=search&level=easy&side=chess&rules=')).toEqual({ name: 'computer', bot: 'search', level: 'easy', side: 'chess' });

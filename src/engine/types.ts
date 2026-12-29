@@ -32,6 +32,8 @@ export interface RuleVariants {
   pawnMiddleKings?: boolean;
   /** Chess makes one move on its opening turn instead of two. */
   oneMoveOpening?: boolean;
+  /** Checkers pawns on their back rank have no two-square move (added 2026-12-28). */
+  noBackRankDouble?: boolean;
 }
 
 export interface GameOptions {
