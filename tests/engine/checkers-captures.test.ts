@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkersMoves, checkersCaptureTargets, hasStandardCapture, traceJump, traceOrtho } from '../../src/engine/checkers';
+import { decodePosition } from '../../src/engine/position-code';
+import { applyMove, legalMoves } from '../../src/engine/rules';
 import type { DiagDir, JumpMove, OrthoDir, OrthoMove } from '../../src/engine/types';
+import { IllegalMoveError } from '../../src/engine/types';
 import { at, names, position } from './helpers';
 
 const state = (pieces: Record<string, string>) => position(pieces, { sideToMove: 'checkers', chessMovesLeft: 1 });
@@ -130,32 +133,63 @@ describe('off-board captures and transient squares', () => {
     expect(names([t.finalSq!])).toEqual(['a2']);
   });
 
-  it('Q14 (revised 2026-12-17): the chain goes on from the landing point past the ring, as if the board went on', () => {
-    // b6 jumps a5 at distance 2 and lands past the ring at (-1, 3). From there, down and right, it passes the ring
-    // square z2 and the rook on a1 and lands on the ring at b0; the piece comes back to a1 when the move ends.
+  it('Q14 (corrected 2026-12-28): a landing past the ring ends the chain, back on the last board square passed', () => {
+    // b6 jumps a5 at distance 2 and lands past the ring at (-1, 3). The rook on a1 would be in reach from there, but a
+    // chain never goes on from past the ring: the stack comes back to a5.
     const pieces = { b6: 'pp', a5: 'B', a1: 'R' };
     const list = jumps(pieces, 'b6');
-    expect(hasJump(list, 2, [2, 3])).toBe(true);
     expect(hasJump(list, 2, [2])).toBe(true);
-    const t = traceJump(state(pieces).board, jump('b6', 2, [2, 3]));
+    expect(hasJump(list, 2, [2, 3])).toBe(false);
+    const t = traceJump(state(pieces).board, jump('b6', 2, [2]));
     expect(t.end).toBe('returned');
-    expect(names([t.finalSq!])).toEqual(['a1']);
-    expect(names(t.captured)).toEqual(['a1', 'a5']);
-    expect(t.landings).toEqual([{ f: -1, r: 3 }, { f: 2, r: 0 }]);
+    expect(names([t.finalSq!])).toEqual(['a5']);
+    expect(names(t.captured)).toEqual(['a5']);
+    expect(() => traceJump(state(pieces).board, jump('b6', 2, [2, 3]))).toThrow(IllegalMoveError);
   });
 
-  it('Q14 (revised 2026-12-17): the chain no longer goes on from the return square', () => {
-    // Back on a5 the rook on c3 would be in reach, but the next jump starts past the ring, where it is not.
+  it('Q14 (corrected 2026-12-28): nor does the chain go on from the return square', () => {
+    // Back on a5 the rook on c3 would be in reach, but the move has ended.
     const list = jumps({ b6: 'pp', a5: 'B', c3: 'R' }, 'b6');
     expect(hasJump(list, 2, [2, 3])).toBe(false);
     expect(hasJump(list, 2, [2])).toBe(true);
   });
 
-  it('Q14 (revised 2026-12-17): going on from past the ring is optional, even with a capture of normal shape', () => {
+  it('Q14 (corrected 2026-12-28): no chain goes on from past the ring, even to a capture of normal shape', () => {
     // b7 jumps a6 and lands at (-1, 4); from there z3 is empty and the pawn on a2 sits right before the empty b1.
     const list = jumps({ b7: 'pp', a6: 'B', a2: 'P' }, 'b7');
     expect(hasJump(list, 2, [2])).toBe(true);
-    expect(hasJump(list, 2, [2, 3])).toBe(true);
+    expect(hasJump(list, 2, [2, 3])).toBe(false);
+  });
+
+  it('Q13: a chain still goes on from a ring square, and may then land past the ring', () => {
+    // e6 jumps g4 at distance 3 to the ring square i2, then over the rook on h1 past the ring, back to h1.
+    const pieces = { e6: 'ppk', g4: 'P', h1: 'R' };
+    const list = jumps(pieces, 'e6');
+    expect(hasJump(list, 3, [3])).toBe(true);
+    expect(hasJump(list, 3, [3, 2])).toBe(true);
+    const t = traceJump(state(pieces).board, jump('e6', 3, [3, 2]));
+    expect(t.end).toBe('returned');
+    expect(names([t.finalSq!])).toEqual(['h1']);
+  });
+
+  it('the position reported on 2026-12-28: after h4-h5 the 3-stack on g6 cannot go on from past the ring', () => {
+    const code = 'ck1/10.1(rp)(bp)(rp)(bp)(rp)(bp)1(bp)1.1(bp)(rk)(bk)(rp)(bp)(rk)(bk)2.1(rp)(bp)(rp)(bp)(rp)(bp)(rprprp)(bp)1.10.8P1.4PB4.1PPP1PPP2.1RN1QKBNR1.10/c/1/KQ/-/1/4/-/w/0';
+    const start = decodePosition(code);
+    const push = legalMoves(start).find((m) => m.side === 'chess' && m.from === at('h4') && m.to === at('h5'))!;
+    const s = applyMove(start, push);
+    const fromG6 = legalMoves(s).filter((m): m is JumpMove => m.side === 'checkers' && m.kind === 'jump' && m.from === at('g6'));
+    expect(fromG6.some((m) => m.dist === 2 && m.dirs.join() === '3')).toBe(true);
+    expect(fromG6.some((m) => m.dist === 2 && m.dirs.join() === '3,2,1')).toBe(false);
+    expect(fromG6.some((m) => m.dist === 2 && m.dirs.join() === '3,2')).toBe(false);
+    for (const m of legalMoves(s)) {
+      if (m.side === 'checkers' && m.kind === 'jump') {
+        const t = traceJump(s.board, m);
+        const pastRing = t.landings.slice(0, -1).some((l) => l.f < 0 || l.f > 9 || l.r < 0 || l.r > 9);
+        expect(pastRing).toBe(false);
+      }
+    }
+    const back = traceJump(s.board, fromG6.find((m) => m.dist === 2 && m.dirs.join() === '3')!);
+    expect(names([back.finalSq!])).toEqual(['h5']);
   });
 
   it('the position reported on 2026-12-17: the 3-stack takes only the pawn on a4', () => {
@@ -172,7 +206,7 @@ describe('off-board captures and transient squares', () => {
     expect(list.some((m) => traceJump(s.board, m).finalSq === at('h3'))).toBe(false);
   });
 
-  it('the position reported on 2026-12-15: past the ring, the rook on d2 is out of reach (Q14 as revised 2026-12-17)', () => {
+  it('the position reported on 2026-12-15: past the ring, the rook on d2 is out of reach (Q14 as corrected 2026-12-28)', () => {
     const pieces = {
       a8: 'p', b7: 'kp', d7: 'k', a6: 'p', e6: 'p', d5: 'p', b6: 'pppkp', h8: 'p', g7: 'k', h6: 'p',
       a5: 'B', c7: 'R', d2: 'R', a2: 'P', b3: 'P', f2: 'P', g2: 'P', h2: 'P', g4: 'Q', h1: 'K',
@@ -278,9 +312,10 @@ describe('long jumps and chains', () => {
     expect(hasJump(list, 2, [2, 2])).toBe(true);
   });
 
-  it('Q29: a chain that reaches the king only from past the ring still gives check', () => {
-    expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', a1: 'K' }).board))).toContain('a1');
+  it('Q29 (corrected 2026-12-28): no chain reaches the king from past the ring, but one may from a ring square', () => {
+    expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', a1: 'K' }).board))).not.toContain('a1');
     expect(names(checkersCaptureTargets(state({ b6: 'pp', a5: 'B', c3: 'K' }).board))).not.toContain('c3');
+    expect(names(checkersCaptureTargets(state({ e6: 'ppk', g4: 'P', h1: 'K' }).board))).toContain('h1');
   });
 
   it('Q21: continuations keep the first jump distance', () => {

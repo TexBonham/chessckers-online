@@ -125,14 +125,11 @@ describe('input controller', () => {
     expect(click('h1')).toMatchObject({ kind: 'jump', dist: 3, dirs: [3, 2] });
   });
 
-  it('continues a chain from the landing point of a jump off the board (Q14 as revised 2026-12-17)', () => {
+  it('ends the move when a jump lands past the ring (Q14 as corrected 2026-12-28)', () => {
     const { ctl, click } = setup(position({ b6: 'pp', a5: 'B', a1: 'R', h8: 'K' }, checkersTurn));
     click('b6');
     expect(names(ctl.targets().offBoard.map((o) => o.returnTo))).toEqual(['a5']);
-    expect(click('a5')).toBeNull();
-    expect(names(ctl.targets().captureTo)).toEqual(['b0']);
-    expect(ctl.targets().canEndChain).toBe(true);
-    expect(click('b0')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2, 3] });
+    expect(click('a5')).toMatchObject({ kind: 'jump', dist: 2, dirs: [2] });
   });
 
   it('lands on a square a longer jump would return to, and offers that return as ending the chain there', () => {

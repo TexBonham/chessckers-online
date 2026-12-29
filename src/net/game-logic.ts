@@ -4,7 +4,7 @@ import { optionsWith, withVariants } from '../engine/variants';
 import { applyMove } from '../engine/rules';
 import type { GameOptions, GameState, Move, Result, Side } from '../engine/types';
 
-export const ENGINE_VERSION = 4;
+export const ENGINE_VERSION = 5;
 export const ABANDONED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface Seat { uid: string; name: string }

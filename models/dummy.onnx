@@ -1,6 +1,6 @@
 
-pytorch2.15.0+cu132:π®
-º
+pytorch2.15.0+cu132:≈ß
+π
 planes
 stem.0.weight
 stem.0.biasgetitemnode_Conv_69"Conv*
@@ -14,26 +14,26 @@
 !pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJ»
 pkg.torch.onnx.class_hierarchy•['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']J†
 pkg.torch.onnx.fx_nodeÖ%_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d, %p_stem_1_weight, %p_stem_1_bias, %b_stem_1_running_mean, %b_stem_1_running_var, 0.1, 1e-05), kwargs = {})J\
-pkg.torch.onnx.name_scopes>['', 'stem', 'stem.1', '_native_batch_norm_legit_no_training']Jú
-pkg.torch.onnx.stack_trace˝File "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopes>['', 'stem', 'stem.1', '_native_batch_norm_legit_no_training']Jô
+pkg.torch.onnx.stack_trace˙File "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
     return F.batch_norm(
-ÿ
+’
 getitemrelu	node_relu"ReluJñ
 	namespaceà: train.model.ChessckersNet/stem: torch.nn.modules.container.Sequential/stem.2: torch.nn.modules.activation.ReLU/relu: aten.relu.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']JÑ
 pkg.torch.onnx.fx_nodej%relu : [num_users=2] = call_function[target=torch.ops.aten.relu.default](args = (%getitem,), kwargs = {})J<
-pkg.torch.onnx.name_scopes['', 'stem', 'stem.2', 'relu']J≥
-pkg.torch.onnx.stack_traceîFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopes['', 'stem', 'stem.2', 'relu']J∞
+pkg.torch.onnx.stack_traceëFile "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
     return F.relu(input, inplace=self.inplace)
-∏
+≤
 relu
 trunk.0.conv1.weight
 trunk.0.conv1.bias	getitem_3node_Conv_70"Conv*
@@ -47,28 +47,28 @@
 !pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJ‡
 pkg.torch.onnx.class_hierarchyΩ['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']J¿
 pkg.torch.onnx.fx_node•%_native_batch_norm_legit_no_training_1 : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d_1, %p_trunk_0_norm1_weight, %p_trunk_0_norm1_bias, %b_trunk_0_norm1_running_mean, %b_trunk_0_norm1_running_var, 0.1, 1e-05), kwargs = {})Jq
-pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm1', '_native_batch_norm_legit_no_training_1']Jï
-pkg.torch.onnx.stack_traceˆFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm1', '_native_batch_norm_legit_no_training_1']Jè
+pkg.torch.onnx.stack_traceFile "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
-  File "/home/claude/chesskers-online/train/model.py", line 17, in forward
+  File "/home/claude/chesskers-fix/train/model.py", line 17, in forward
     y = torch.relu(self.norm1(self.conv1(x)))
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
     return F.batch_norm(
-∂
+∞
 	getitem_3relu_1node_relu_1"ReluJé
 	namespaceÄ: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/relu_1: aten.relu.defaultJï
 pkg.torch.onnx.class_hierarchys['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.relu.default']Jà
 pkg.torch.onnx.fx_noden%relu_1 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%getitem_3,), kwargs = {})J@
-pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_1']Jó
-pkg.torch.onnx.stack_trace¯File "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_1']Jë
+pkg.torch.onnx.stack_traceÚFile "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
-  File "/home/claude/chesskers-online/train/model.py", line 17, in forward
+  File "/home/claude/chesskers-fix/train/model.py", line 17, in forward
     y = torch.relu(self.norm1(self.conv1(x)))
-Æ
+®
 relu_1
 trunk.0.conv2.weight
 trunk.0.conv2.bias	getitem_6node_Conv_71"Conv*
@@ -82,41 +82,41 @@
 !pkg.onnxscript.rewriter.rule_nameFuseBatchNormIntoConvJ‡
 pkg.torch.onnx.class_hierarchyΩ['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'torch.nn.modules.batchnorm.BatchNorm2d', 'aten._native_batch_norm_legit_no_training.default']J¿
 pkg.torch.onnx.fx_node•%_native_batch_norm_legit_no_training_2 : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%conv2d_2, %p_trunk_0_norm2_weight, %p_trunk_0_norm2_bias, %b_trunk_0_norm2_running_mean, %b_trunk_0_norm2_running_var, 0.1, 1e-05), kwargs = {})Jq
-pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm2', '_native_batch_norm_legit_no_training_2']Jâ
-pkg.torch.onnx.stack_traceÍFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopesS['', 'trunk', 'trunk.0', 'trunk.0.norm2', '_native_batch_norm_legit_no_training_2']JÉ
+pkg.torch.onnx.stack_trace‰File "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
-  File "/home/claude/chesskers-online/train/model.py", line 18, in forward
+  File "/home/claude/chesskers-fix/train/model.py", line 18, in forward
     y = self.norm2(self.conv2(y))
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
     return F.batch_norm(
-ö
+î
 relu
 	getitem_6addnode_add"AddJà
 	namespace{: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/add: aten.add.TensorJì
 pkg.torch.onnx.class_hierarchyq['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.add.Tensor']Jâ
 pkg.torch.onnx.fx_nodeo%add : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%relu, %getitem_6), kwargs = {})J=
-pkg.torch.onnx.name_scopes['', 'trunk', 'trunk.0', 'add']JÜ
-pkg.torch.onnx.stack_traceÁFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopes['', 'trunk', 'trunk.0', 'add']JÄ
+pkg.torch.onnx.stack_trace·File "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
-  File "/home/claude/chesskers-online/train/model.py", line 19, in forward
+  File "/home/claude/chesskers-fix/train/model.py", line 19, in forward
     return torch.relu(x + y)
-ô
+ì
 addrelu_2node_relu_2"ReluJé
 	namespaceÄ: train.model.ChessckersNet/trunk: torch.nn.modules.container.Sequential/trunk.0: train.model.ResBlock/relu_2: aten.relu.defaultJï
 pkg.torch.onnx.class_hierarchys['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'train.model.ResBlock', 'aten.relu.default']JÇ
 pkg.torch.onnx.fx_nodeh%relu_2 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%add,), kwargs = {})J@
-pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_2']JÜ
-pkg.torch.onnx.stack_traceÁFile "/home/claude/chesskers-online/train/model.py", line 32, in forward
+pkg.torch.onnx.name_scopes"['', 'trunk', 'trunk.0', 'relu_2']JÄ
+pkg.torch.onnx.stack_trace·File "/home/claude/chesskers-fix/train/model.py", line 32, in forward
     x = self.trunk(self.stem(planes))  # [B, W, 10, 10]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
-  File "/home/claude/chesskers-online/train/model.py", line 19, in forward
+  File "/home/claude/chesskers-fix/train/model.py", line 19, in forward
     return torch.relu(x + y)
-ä
+Ü
 relu_2
 val_63viewnode_Reshape_74"Reshape*
 	allowzero†J@
@@ -124,19 +124,19 @@
 !pkg.onnxscript.rewriter.rule_nameMaterializeReshapeShapeJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.view.default']Jü
 pkg.torch.onnx.fx_nodeÑ%view : [num_users=1] = call_function[target=torch.ops.aten.view.default](args = (%relu_2, [%sym_size_int_7, 16, 100]), kwargs = {})J*
-pkg.torch.onnx.name_scopes['', 'view']J°
-pkg.torch.onnx.stack_traceÇFile "/home/claude/chesskers-online/train/model.py", line 33, in forward
+pkg.torch.onnx.name_scopes['', 'view']Jù
+pkg.torch.onnx.stack_traceFile "/home/claude/chesskers-fix/train/model.py", line 33, in forward
     squares = x.flatten(2).transpose(1, 2)  # [B, 100, W]
-¿
+º
 view	transposenode_transpose"	Transpose*
 perm@ @@†JF
 	namespace9: train.model.ChessckersNet/transpose: aten.transpose.intJU
 pkg.torch.onnx.class_hierarchy3['train.model.ChessckersNet', 'aten.transpose.int']Jå
 pkg.torch.onnx.fx_noder%transpose : [num_users=3] = call_function[target=torch.ops.aten.transpose.int](args = (%view, 1, 2), kwargs = {})J/
-pkg.torch.onnx.name_scopes['', 'transpose']J°
-pkg.torch.onnx.stack_traceÇFile "/home/claude/chesskers-online/train/model.py", line 33, in forward
+pkg.torch.onnx.name_scopes['', 'transpose']Jù
+pkg.torch.onnx.stack_traceFile "/home/claude/chesskers-fix/train/model.py", line 33, in forward
     squares = x.flatten(2).transpose(1, 2)  # [B, 100, W]
-∏
+µ
 	transpose
 val_64_unsafe_viewnode_Reshape_76"Reshape*
 	allowzero†JP
@@ -144,38 +144,38 @@
 !pkg.onnxscript.rewriter.rule_nameMaterializeReshapeShapeJ\
 pkg.torch.onnx.class_hierarchy:['train.model.ChessckersNet', 'aten._unsafe_view.default']J°
 pkg.torch.onnx.fx_nodeÜ%_unsafe_view : [num_users=2] = call_function[target=torch.ops.aten._unsafe_view.default](args = (%clone, [%mul_14, 16]), kwargs = {})J2
-pkg.torch.onnx.name_scopes['', '_unsafe_view']J¢
-pkg.torch.onnx.stack_traceÉFile "/home/claude/chesskers-online/train/model.py", line 34, in forward
+pkg.torch.onnx.name_scopes['', '_unsafe_view']Jü
+pkg.torch.onnx.stack_traceÄFile "/home/claude/chesskers-fix/train/model.py", line 34, in forward
     flat = squares.reshape(-1, self.width)  # [B * 100, W]
-é
+ã
 move_position
 val_32mul_26node_mul_26"MulJ@
 	namespace3: train.model.ChessckersNet/mul_26: aten.mul.TensorJR
 pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.mul.Tensor']Jé
 pkg.torch.onnx.fx_nodet%mul_26 : [num_users=2] = call_function[target=torch.ops.aten.mul.Tensor](args = (%move_position, 100), kwargs = {})J,
-pkg.torch.onnx.name_scopes['', 'mul_26']JÖ
-pkg.torch.onnx.stack_tracegFile "/home/claude/chesskers-online/train/model.py", line 35, in forward
+pkg.torch.onnx.name_scopes['', 'mul_26']JÇ
+pkg.torch.onnx.stack_tracedFile "/home/claude/chesskers-fix/train/model.py", line 35, in forward
     base = move_position * 100
-î
+ë
 mul_26
 	move_fromadd_1
 node_add_1"AddJ?
 	namespace2: train.model.ChessckersNet/add_1: aten.add.TensorJR
 pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.add.Tensor']Jç
 pkg.torch.onnx.fx_nodes%add_1 : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%mul_26, %move_from), kwargs = {})J+
-pkg.torch.onnx.name_scopes['', 'add_1']Jî
-pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+pkg.torch.onnx.name_scopes['', 'add_1']Jë
+pkg.torch.onnx.stack_tracesFile "/home/claude/chesskers-fix/train/model.py", line 36, in forward
     f_from = flat[base + move_from]  # [M, W]
-®
+•
 add_1
 val_42val_43node_Unsqueeze_43"	UnsqueezeJA
 	namespace4: train.model.ChessckersNet/index: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jì
 pkg.torch.onnx.fx_nodey%index : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_1]), kwargs = {})J+
-pkg.torch.onnx.name_scopes['', 'index']Jî
-pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+pkg.torch.onnx.name_scopes['', 'index']Jë
+pkg.torch.onnx.stack_tracesFile "/home/claude/chesskers-fix/train/model.py", line 36, in forward
     f_from = flat[base + move_from]  # [M, W]
-¿
+Ω
 _unsafe_view
 val_43val_45node_GatherND_45"GatherND*
 
@@ -183,29 +183,29 @@ batch_dims †JA
 	namespace4: train.model.ChessckersNet/index: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jì
 pkg.torch.onnx.fx_nodey%index : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_1]), kwargs = {})J+
-pkg.torch.onnx.name_scopes['', 'index']Jî
-pkg.torch.onnx.stack_tracevFile "/home/claude/chesskers-online/train/model.py", line 36, in forward
+pkg.torch.onnx.name_scopes['', 'index']Jë
+pkg.torch.onnx.stack_tracesFile "/home/claude/chesskers-fix/train/model.py", line 36, in forward
     f_from = flat[base + move_from]  # [M, W]
-Ç
+ˇ
 mul_26
 move_toadd_2
 node_add_2"AddJ?
 	namespace2: train.model.ChessckersNet/add_2: aten.add.TensorJR
 pkg.torch.onnx.class_hierarchy0['train.model.ChessckersNet', 'aten.add.Tensor']Jã
 pkg.torch.onnx.fx_nodeq%add_2 : [num_users=1] = call_function[target=torch.ops.aten.add.Tensor](args = (%mul_26, %move_to), kwargs = {})J+
-pkg.torch.onnx.name_scopes['', 'add_2']JÜ
-pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+pkg.torch.onnx.name_scopes['', 'add_2']JÉ
+pkg.torch.onnx.stack_traceeFile "/home/claude/chesskers-fix/train/model.py", line 37, in forward
     f_to = flat[base + move_to]
-†
+ù
 add_2
 val_42val_50node_Unsqueeze_50"	UnsqueezeJC
 	namespace6: train.model.ChessckersNet/index_1: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jï
 pkg.torch.onnx.fx_node{%index_1 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_2]), kwargs = {})J-
-pkg.torch.onnx.name_scopes['', 'index_1']JÜ
-pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+pkg.torch.onnx.name_scopes['', 'index_1']JÉ
+pkg.torch.onnx.stack_traceeFile "/home/claude/chesskers-fix/train/model.py", line 37, in forward
     f_to = flat[base + move_to]
-∏
+µ
 _unsafe_view
 val_50val_52node_GatherND_52"GatherND*
 
@@ -213,28 +213,28 @@ batch_dims †JC
 	namespace6: train.model.ChessckersNet/index_1: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jï
 pkg.torch.onnx.fx_node{%index_1 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%_unsafe_view, [%add_2]), kwargs = {})J-
-pkg.torch.onnx.name_scopes['', 'index_1']JÜ
-pkg.torch.onnx.stack_tracehFile "/home/claude/chesskers-online/train/model.py", line 37, in forward
+pkg.torch.onnx.name_scopes['', 'index_1']JÉ
+pkg.torch.onnx.stack_traceeFile "/home/claude/chesskers-fix/train/model.py", line 37, in forward
     f_to = flat[base + move_to]
-¸
+˘
 move_captured
 val_62	unsqueezenode_unsqueeze"	UnsqueezeJJ
 	namespace=: train.model.ChessckersNet/unsqueeze: aten.unsqueeze.defaultJY
 pkg.torch.onnx.class_hierarchy7['train.model.ChessckersNet', 'aten.unsqueeze.default']Jñ
 pkg.torch.onnx.fx_node|%unsqueeze : [num_users=1] = call_function[target=torch.ops.aten.unsqueeze.default](args = (%move_captured, 1), kwargs = {})J/
-pkg.torch.onnx.name_scopes['', 'unsqueeze']JÀ
-pkg.torch.onnx.stack_trace¨File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+pkg.torch.onnx.name_scopes['', 'unsqueeze']J»
+pkg.torch.onnx.stack_trace©File "/home/claude/chesskers-fix/train/model.py", line 38, in forward
     f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
-Û
+
 move_position
 val_42val_58node_Unsqueeze_58"	UnsqueezeJC
 	namespace6: train.model.ChessckersNet/index_2: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jõ
 pkg.torch.onnx.fx_nodeÄ%index_2 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%transpose, [%move_position]), kwargs = {})J-
-pkg.torch.onnx.name_scopes['', 'index_2']JÀ
-pkg.torch.onnx.stack_trace¨File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+pkg.torch.onnx.name_scopes['', 'index_2']J»
+pkg.torch.onnx.stack_trace©File "/home/claude/chesskers-fix/train/model.py", line 38, in forward
     f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
-Ä
+˝
 	transpose
 val_58val_60node_GatherND_60"GatherND*
 
@@ -242,28 +242,28 @@ batch_dims †JC
 	namespace6: train.model.ChessckersNet/index_2: aten.index.TensorJT
 pkg.torch.onnx.class_hierarchy2['train.model.ChessckersNet', 'aten.index.Tensor']Jõ
 pkg.torch.onnx.fx_nodeÄ%index_2 : [num_users=1] = call_function[target=torch.ops.aten.index.Tensor](args = (%transpose, [%move_position]), kwargs = {})J-
-pkg.torch.onnx.name_scopes['', 'index_2']JÀ
-pkg.torch.onnx.stack_trace¨File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+pkg.torch.onnx.name_scopes['', 'index_2']J»
+pkg.torch.onnx.stack_trace©File "/home/claude/chesskers-fix/train/model.py", line 38, in forward
     f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
-»
+≈
 	unsqueeze
 val_60bmmnode_bmm"MatMulJ>
 	namespace1: train.model.ChessckersNet/bmm: aten.bmm.defaultJS
 pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.bmm.default']Jç
 pkg.torch.onnx.fx_nodes%bmm : [num_users=1] = call_function[target=torch.ops.aten.bmm.default](args = (%unsqueeze, %index_2), kwargs = {})J)
-pkg.torch.onnx.name_scopes['', 'bmm']JÀ
-pkg.torch.onnx.stack_trace¨File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+pkg.torch.onnx.name_scopes['', 'bmm']J»
+pkg.torch.onnx.stack_trace©File "/home/claude/chesskers-fix/train/model.py", line 38, in forward
     f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
- 
+«
 bmm
 val_62squeezenode_squeeze"SqueezeJB
 	namespace5: train.model.ChessckersNet/squeeze: aten.squeeze.dimJS
 pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']JÑ
 pkg.torch.onnx.fx_nodej%squeeze : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%bmm, 1), kwargs = {})J-
-pkg.torch.onnx.name_scopes['', 'squeeze']JÀ
-pkg.torch.onnx.stack_trace¨File "/home/claude/chesskers-online/train/model.py", line 38, in forward
+pkg.torch.onnx.name_scopes['', 'squeeze']J»
+pkg.torch.onnx.stack_trace©File "/home/claude/chesskers-fix/train/model.py", line 38, in forward
     f_captured = torch.bmm(move_captured.unsqueeze(1), squares[move_position]).squeeze(1)  # [M, W]
-å
+â
 val_45
 val_52
 squeeze
@@ -273,10 +273,10 @@ batch_dims †JC
 	namespace1: train.model.ChessckersNet/cat: aten.cat.defaultJS
 pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.cat.default']J¥
 pkg.torch.onnx.fx_nodeô%cat : [num_users=1] = call_function[target=torch.ops.aten.cat.default](args = ([%index, %index_1, %squeeze, %move_kind, %move_scalars], 1), kwargs = {})J)
-pkg.torch.onnx.name_scopes['', 'cat']Jº
-pkg.torch.onnx.stack_traceùFile "/home/claude/chesskers-online/train/model.py", line 39, in forward
+pkg.torch.onnx.name_scopes['', 'cat']Jπ
+pkg.torch.onnx.stack_traceöFile "/home/claude/chesskers-fix/train/model.py", line 39, in forward
     features = torch.cat([f_from, f_to, f_captured, move_kind, move_scalars], dim=1)
-Ü	
+É	
 cat
 move_head.0.weight
 move_head.0.biaslinearnode_linear"Gemm*
@@ -287,26 +287,26 @@ batch_dims †JC
 	namespaceî: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.0: torch.nn.modules.linear.Linear/linear: aten.linear.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']J∞
 pkg.torch.onnx.fx_nodeï%linear : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%cat, %p_move_head_0_weight, %p_move_head_0_bias), kwargs = {})JH
-pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.0', 'linear']J∏
-pkg.torch.onnx.stack_traceôFile "/home/claude/chesskers-online/train/model.py", line 40, in forward
+pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.0', 'linear']Jµ
+pkg.torch.onnx.stack_traceñFile "/home/claude/chesskers-fix/train/model.py", line 40, in forward
     move_logits = self.move_head(features).squeeze(1)  # [M]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
     return F.linear(input, self.weight, self.bias)
-˘
+ˆ
 linearrelu_3node_relu_3"ReluJ¢
 	namespaceî: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.1: torch.nn.modules.activation.ReLU/relu_3: aten.relu.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']JÖ
 pkg.torch.onnx.fx_nodek%relu_3 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%linear,), kwargs = {})JH
-pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.1', 'relu_3']J∏
-pkg.torch.onnx.stack_traceôFile "/home/claude/chesskers-online/train/model.py", line 40, in forward
+pkg.torch.onnx.name_scopes*['', 'move_head', 'move_head.1', 'relu_3']Jµ
+pkg.torch.onnx.stack_traceñFile "/home/claude/chesskers-fix/train/model.py", line 40, in forward
     move_logits = self.move_head(features).squeeze(1)  # [M]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
     return F.relu(input, inplace=self.inplace)
-ñ	
+ì	
 relu_3
 move_head.2.weight
 move_head.2.biaslinear_1node_linear_1"Gemm*
@@ -317,23 +317,23 @@ batch_dims †JC
 	namespaceñ: train.model.ChessckersNet/move_head: torch.nn.modules.container.Sequential/move_head.2: torch.nn.modules.linear.Linear/linear_1: aten.linear.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']Jµ
 pkg.torch.onnx.fx_nodeö%linear_1 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%relu_3, %p_move_head_2_weight, %p_move_head_2_bias), kwargs = {})JJ
-pkg.torch.onnx.name_scopes,['', 'move_head', 'move_head.2', 'linear_1']J∏
-pkg.torch.onnx.stack_traceôFile "/home/claude/chesskers-online/train/model.py", line 40, in forward
+pkg.torch.onnx.name_scopes,['', 'move_head', 'move_head.2', 'linear_1']Jµ
+pkg.torch.onnx.stack_traceñFile "/home/claude/chesskers-fix/train/model.py", line 40, in forward
     move_logits = self.move_head(features).squeeze(1)  # [M]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
     return F.linear(input, self.weight, self.bias)
-π
+∂
 linear_1
 val_62move_logitsnode_squeeze_1"SqueezeJD
 	namespace7: train.model.ChessckersNet/squeeze_1: aten.squeeze.dimJS
 pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']Jã
 pkg.torch.onnx.fx_nodeq%squeeze_1 : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%linear_1, 1), kwargs = {})J/
-pkg.torch.onnx.name_scopes['', 'squeeze_1']J§
-pkg.torch.onnx.stack_traceÖFile "/home/claude/chesskers-online/train/model.py", line 40, in forward
+pkg.torch.onnx.name_scopes['', 'squeeze_1']J°
+pkg.torch.onnx.stack_traceÇFile "/home/claude/chesskers-fix/train/model.py", line 40, in forward
     move_logits = self.move_head(features).squeeze(1)  # [M]
-–
+Õ
 	transpose
 val_62mean	node_mean"
 ReduceMean*
@@ -342,10 +342,10 @@ ReduceMean*
 	namespace/: train.model.ChessckersNet/mean: aten.mean.dimJP
 pkg.torch.onnx.class_hierarchy.['train.model.ChessckersNet', 'aten.mean.dim']JÜ
 pkg.torch.onnx.fx_nodel%mean : [num_users=1] = call_function[target=torch.ops.aten.mean.dim](args = (%transpose, [1]), kwargs = {})J*
-pkg.torch.onnx.name_scopes['', 'mean']J™
-pkg.torch.onnx.stack_traceãFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes['', 'mean']Jß
+pkg.torch.onnx.stack_traceàFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
-†	
+ù	
 mean
 value_head.0.weight
 value_head.0.biaslinear_2node_linear_2"Gemm*
@@ -356,26 +356,26 @@ ReduceMean*
 	namespaceò: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.0: torch.nn.modules.linear.Linear/linear_2: aten.linear.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']Jµ
 pkg.torch.onnx.fx_nodeö%linear_2 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%mean, %p_value_head_0_weight, %p_value_head_0_bias), kwargs = {})JL
-pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.0', 'linear_2']Jæ
-pkg.torch.onnx.stack_traceüFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.0', 'linear_2']Jª
+pkg.torch.onnx.stack_traceúFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
     return F.linear(input, self.weight, self.bias)
-á
+Ñ
 linear_2relu_4node_relu_4"ReluJ§
 	namespaceñ: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.1: torch.nn.modules.activation.ReLU/relu_4: aten.relu.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.ReLU', 'aten.relu.default']Já
 pkg.torch.onnx.fx_nodem%relu_4 : [num_users=1] = call_function[target=torch.ops.aten.relu.default](args = (%linear_2,), kwargs = {})JJ
-pkg.torch.onnx.name_scopes,['', 'value_head', 'value_head.1', 'relu_4']Jæ
-pkg.torch.onnx.stack_traceüFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes,['', 'value_head', 'value_head.1', 'relu_4']Jª
+pkg.torch.onnx.stack_traceúFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 143, in forward
     return F.relu(input, inplace=self.inplace)
-§	
+°	
 relu_4
 value_head.2.weight
 value_head.2.biaslinear_3node_linear_3"Gemm*
@@ -386,33 +386,33 @@ ReduceMean*
 	namespaceò: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.2: torch.nn.modules.linear.Linear/linear_3: aten.linear.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.linear.Linear', 'aten.linear.default']J∑
 pkg.torch.onnx.fx_nodeú%linear_3 : [num_users=1] = call_function[target=torch.ops.aten.linear.default](args = (%relu_4, %p_value_head_2_weight, %p_value_head_2_bias), kwargs = {})JL
-pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.2', 'linear_3']Jæ
-pkg.torch.onnx.stack_traceüFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes.['', 'value_head', 'value_head.2', 'linear_3']Jª
+pkg.torch.onnx.stack_traceúFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
     return F.linear(input, self.weight, self.bias)
-Î
+Ë
 linear_3tanh	node_tanh"TanhJ¢
 	namespaceî: train.model.ChessckersNet/value_head: torch.nn.modules.container.Sequential/value_head.3: torch.nn.modules.activation.Tanh/tanh: aten.tanh.defaultJ°
 pkg.torch.onnx.class_hierarchy['train.model.ChessckersNet', 'torch.nn.modules.container.Sequential', 'torch.nn.modules.activation.Tanh', 'aten.tanh.default']JÖ
 pkg.torch.onnx.fx_nodek%tanh : [num_users=1] = call_function[target=torch.ops.aten.tanh.default](args = (%linear_3,), kwargs = {})JH
-pkg.torch.onnx.name_scopes*['', 'value_head', 'value_head.3', 'tanh']J¨
-pkg.torch.onnx.stack_traceçFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes*['', 'value_head', 'value_head.3', 'tanh']J©
+pkg.torch.onnx.stack_traceäFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/container.py", line 259, in forward
     input = module(input)
   File "/usr/local/lib/python3.13/site-packages/torch/nn/modules/activation.py", line 433, in forward
     return torch.tanh(input)
-±
+Æ
 tanh
 val_62valuenode_squeeze_2"SqueezeJD
 	namespace7: train.model.ChessckersNet/squeeze_2: aten.squeeze.dimJS
 pkg.torch.onnx.class_hierarchy1['train.model.ChessckersNet', 'aten.squeeze.dim']Já
 pkg.torch.onnx.fx_nodem%squeeze_2 : [num_users=1] = call_function[target=torch.ops.aten.squeeze.dim](args = (%tanh, 1), kwargs = {})J/
-pkg.torch.onnx.name_scopes['', 'squeeze_2']J™
-pkg.torch.onnx.stack_traceãFile "/home/claude/chesskers-online/train/model.py", line 41, in forward
+pkg.torch.onnx.name_scopes['', 'squeeze_2']Jß
+pkg.torch.onnx.stack_traceàFile "/home/claude/chesskers-fix/train/model.py", line 41, in forward
     value = self.value_head(squares.mean(dim=1)).squeeze(1)  # [B]
 main_graph*úZBstem.0.weightJÄZ‚H∫4∆#=ÀE{ΩÒ≠`Ω#,Îº"º£<Çê¡∫Ùr=Óæÿª
 í°<pá∏ºÒ
@@ -903,7 +903,7 @@ squeeze_2: USER_OUTPUT
 Ç^
 2pkg.torch.export.ExportedProgram.range_constraints({s84: VR[1, int_oo], s12: VR[1, int_oo]}B
  r
-engine_version4r¥
+engine_version5r¥
 planes©["chess-K", "chess-Q", "chess-R", "chess-B", "chess-N", "chess-P", "chess-P-reversed", "stack-height", "stack-pawns", "stack-kings", "top-is-king", "ring", "chess-to-move", "chess-two-moves", "castle-king-side", "castle-queen-side", "corners-visited", "quiet-turns", "repetitions", "di-passaggio"]rM
 
 move_kinds?["chess", "chess-promotion", "step", "double", "jump", "ortho"]r8

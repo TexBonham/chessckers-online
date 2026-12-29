@@ -257,11 +257,10 @@ suicide, off-board, long stack jumps and sideways captures (Q9). Pawns and pawn-
 
 **Chains, suicide, transient squares.** Jumped pieces are removed immediately; a chain may cross a square again; no
 180° reversals (Q12). Continuing from a transient square is always optional (Q13). Landing beyond the transient ring
-does not stop the chain: the next jump starts from the landing point, as if the board went on, and continuing from
-there is optional like from a transient square; the piece comes back to its return square only when the move ends
-(Q14, revised 2026-12-17; it first read "chains continue only from transient squares", and on 2026-12-15 the chain
-went on from the return square instead). The return square is the last on-board square passed over on the final
-jump (always empty) (Q15). A stack's suicide capture kills the whole stack
+ends the chain: the piece comes back to its return square and the move is over (Q14 as corrected 2026-12-28, which
+restores the original "chains continue only from transient squares"; on 2026-12-15 the chain went on from the return
+square instead, and from 2026-12-17 to 2026-12-28 from the landing point past the ring). The return square is the
+last on-board square passed over on the final jump (always empty) (Q15). A stack's suicide capture kills the whole stack
 (Q16). Suicide captures only into an enemy piece; a friendly piece on the landing square blocks; the piece on the
 landing square may be the chess king, which survives (Q17).
 
