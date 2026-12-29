@@ -45,3 +45,5 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-23 | M2: Hard gate at matched thinking time (`gateSims: 2000`, gen-026's test entered as its gate, `skipGate` for `mcts:hard`) | inline | ~70K | ~50 calls; plan `2026-12-23-hard-gate-matched-time.md` |
 | 2026-12-23 | M2: keep climbing after the goal (`keepClimbing`; after a pass a candidate must pass and score higher) | inline | ~40K | ~25 calls; climb stopped and restarted between gen 31's self-play and pack |
 | 2026-12-24 | M2 wrap-up: results in the runbook, Medium and Hard balance reports, plan ticks, merge main, PR | inline | ~60K | ~40 calls |
+| 2026-12-26 | M2: network size test (96x8 and 128x10 from scratch on gen 35's data, Hard gates at 2,000 simulations; graphics memory cap) | inline | ~90K | ~60 calls; 85.0% / 81.0% vs gen-035's 76.5%; runs\bignet, no repo change |
+| 2026-12-28 | M2: best model gen-037 added to `models/` with a usage note | inline | ~30K | ~15 calls |
