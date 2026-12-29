@@ -26,3 +26,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-17 | Chain past the ring goes on from its landing point, not the return square (Q14 revised again) | inline | ~70K | ~40 calls; engine version 3, fixtures regenerated |
 | 2026-12-19 | Off-board rules explained in diagrams; chain forcing corrected to an enemy beside the stack (clarification G) | inline | ~110K | ~30 calls; engine version 4, fixtures regenerated |
 | 2026-12-22 | Rule variants selectable in the lobby (one crown, d7/e7 pawns, one-move opening) | inline | ~250K | ~75 calls; balance runs 2026-12-19/20 ~100K |
+| 2026-12-28 | Chains end at a landing past the ring (Q14 corrected); no-double variant run | inline | ~150K | ~45 calls; engine version 5, fixtures regenerated |
