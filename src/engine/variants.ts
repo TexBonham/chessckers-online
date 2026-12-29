@@ -7,6 +7,7 @@ const VARIANTS: { key: VariantKey; query: string; label: string }[] = [
   { key: 'singlePromotion', query: 'one-crown', label: 'One crown per arrival' },
   { key: 'pawnMiddleKings', query: 'pawn-kings', label: 'd7 and e7 start as pawns' },
   { key: 'oneMoveOpening', query: 'one-move', label: 'Chess opens with one move' },
+  { key: 'noBackRankDouble', query: 'no-double', label: 'No two-square move from the back rank' },
 ];
 
 /** The variants that are on, or undefined for the standard rules — so a standard game stores no variants field. */

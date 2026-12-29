@@ -21,6 +21,6 @@ Each model is a `<name>.onnx` file with its metadata beside it as `<name>.meta.j
 
 - **Use:** `makeTrainedBot('trained:models/gen-037.onnx:2000')` (`src/train/trained-bot.ts`). The bot gives back the most-visited move of its search, with no randomness. Fewer simulations make it faster and weaker. 0 plays the network's top move without searching.
 - **Runtime:** `src/train/net.ts` loads the model with `onnxruntime-node`, so it runs in Node, not in a browser. A browser build needs `onnxruntime-web`, with the same model file and the same inputs.
-- **Engine version 4:** `loadNet` refuses a model whose `engine_version` differs from the engine's `ENGINE_VERSION`. After a rules change raises the engine version, there are two options:
-  - Change `engine_version` in `gen-037.meta.json` to match. The bot then plays only legal moves under the new rules, because the engine generates them, but its judgment was learned under the old rules.
+- **Engine version:** `loadNet` refuses a model whose `engine_version` differs from the engine's `ENGINE_VERSION`. gen-037 was trained under engine version 4. Its metadata was changed to version 5 on 2026-12-28, after PR #17 made a landing past the ring end the chain. The bot plays only legal moves under the new rule, because the engine generates them, but its judgment was learned under the old one, which only comes up in rare chain captures. The ONNX file's own metadata still says 4, and nothing reads it. After the next rules change there are the same two options:
+  - Change `engine_version` in `gen-037.meta.json` to match.
   - Train a new model under the new rules.

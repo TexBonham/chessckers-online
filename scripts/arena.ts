@@ -33,11 +33,15 @@ const ponderMs = Number(arg('ponder-ms', '0'));
 const plain = arg('plain', '');
 /** `a` or `b`: that bot keeps its state and ponders even where the game does not (Hard Monte Carlo). */
 const keep = arg('keep', '');
-/** Rule variants: `--single-promotion 1`, `--pawn-middle-kings 1`, `--one-move-opening 1` (default: the standard rules). */
+/**
+ * Rule variants: `--single-promotion 1`, `--pawn-middle-kings 1`, `--one-move-opening 1`, `--no-back-rank-double 1`
+ * (default: the standard rules).
+ */
 const variants: RuleVariants | undefined = activeVariants({
   singlePromotion: arg('single-promotion', '0') === '1',
   pawnMiddleKings: arg('pawn-middle-kings', '0') === '1',
   oneMoveOpening: arg('one-move-opening', '0') === '1',
+  noBackRankDouble: arg('no-back-rank-double', '0') === '1',
 });
 
 async function build(spec: string, which: string): Promise<NamedBot | AsyncBot> {

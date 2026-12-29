@@ -32,9 +32,10 @@ describe('Q3 notation', () => {
     expect(n(position({ c4: 'ppp', b3: 'P' }, checkersTurn), jump('c4', 3, [2]))).toBe('3:c4x→off ↩a2');
   });
 
-  it('writes a chain that goes on from past the ring, returning only at the end', () => {
+  it('writes a chain that goes on from a ring square and ends past the ring', () => {
     const jump = (from: string, dist: number, dirs: DiagDir[]): Move => ({ side: 'checkers', kind: 'jump', from: at(from), dist, dirs });
-    expect(n(position({ b6: 'pp', a5: 'B', a1: 'R' }, checkersTurn), jump('b6', 2, [2, 3]))).toBe('2:b6x→offxb0 ↩a1');
+    expect(n(position({ e6: 'ppk', g4: 'P', h1: 'R' }, checkersTurn), jump('e6', 3, [3, 2]))).toBe('3:e6xi2x→off ↩h1');
+    expect(n(position({ b6: 'pp', a5: 'B', a1: 'R' }, checkersTurn), jump('b6', 2, [2]))).toBe('2:b6x→off ↩a5');
   });
 
   it('writes sideways moves with the kings flipped', () => {

@@ -47,3 +47,5 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-24 | M2 wrap-up: results in the runbook, Medium and Hard balance reports, plan ticks, merge main, PR | inline | ~60K | ~40 calls |
 | 2026-12-26 | M2: network size test (96x8 and 128x10 from scratch on gen 35's data, Hard gates at 2,000 simulations; graphics memory cap) | inline | ~90K | ~60 calls; 85.0% / 81.0% vs gen-035's 76.5%; runs\bignet, no repo change |
 | 2026-12-28 | M2: best model gen-037 added to `models/` with a usage note | inline | ~30K | ~15 calls |
+| 2026-12-28 | Chains end at a landing past the ring (Q14 corrected); no-double variant run | inline | ~150K | ~45 calls; engine version 5, fixtures regenerated |
+| 2026-12-28 | M2: merge main (engine version 5) into trained-bot-m2; issue #19 for bringing the trained bot into the app | inline | ~60K | ~25 calls; gen-037 restamped to engine version 5, teacher fixture regenerated |

@@ -204,14 +204,16 @@ turn on the clock. When a side's time runs out, either client may record a loss 
 Desktop-first, but the lobby and board must be usable on a phone browser (board scales to width, tap = click).
 
 ### 6.7 Rule variants (added 2026-12-22, for testing balance)
-Three optional variants, each off by default; off is the standard rules above. A player ticks any of them under
+Four optional variants, each off by default; off is the standard rules above. A player ticks any of them under
 Rules when creating an online game or starting a computer game:
 - **One crown per arrival:** when a stack reaches chess's back rank, only its topmost pawn is crowned, once per move.
 - **d7 and e7 start as pawns:** checkers starts with four kings (b7, c7, f7, g7) instead of six.
 - **Chess opens with one move:** chess's opening turn is one move instead of two.
+- **No two-square move from the back rank (added 2026-12-28):** checkers pawns on their back rank have no two-square
+  move, so *di passaggio* never arises.
 
 The rules travel with the game (`GameOptions.variants`, saved in the online game document and in the computer
-game's link as `rules=one-crown,pawn-kings,one-move`). A standard game stores no variants field. Position codes
+game's link as `rules=one-crown,pawn-kings,one-move,no-double`). A standard game stores no variants field. Position codes
 carry no rules: a game started from a position plays under the variants ticked with it. The lobby list and the game
 screen name the variants in play. Balance runs with the Hard Search bot (1,600 games, 2026-12-20) put checkers' share
 of decisive games at 82% under the standard rules and 56% with the first two variants together.
@@ -257,11 +259,10 @@ suicide, off-board, long stack jumps and sideways captures (Q9). Pawns and pawn-
 
 **Chains, suicide, transient squares.** Jumped pieces are removed immediately; a chain may cross a square again; no
 180° reversals (Q12). Continuing from a transient square is always optional (Q13). Landing beyond the transient ring
-does not stop the chain: the next jump starts from the landing point, as if the board went on, and continuing from
-there is optional like from a transient square; the piece comes back to its return square only when the move ends
-(Q14, revised 2026-12-17; it first read "chains continue only from transient squares", and on 2026-12-15 the chain
-went on from the return square instead). The return square is the last on-board square passed over on the final
-jump (always empty) (Q15). A stack's suicide capture kills the whole stack
+ends the chain: the piece comes back to its return square and the move is over (Q14 as corrected 2026-12-28, which
+restores the original "chains continue only from transient squares"; on 2026-12-15 the chain went on from the return
+square instead, and from 2026-12-17 to 2026-12-28 from the landing point past the ring). The return square is the
+last on-board square passed over on the final jump (always empty) (Q15). A stack's suicide capture kills the whole stack
 (Q16). Suicide captures only into an enemy piece; a friendly piece on the landing square blocks; the piece on the
 landing square may be the chess king, which survives (Q17).
 

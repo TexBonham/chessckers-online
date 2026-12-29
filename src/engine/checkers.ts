@@ -186,7 +186,7 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
   board[from] = null;
   const dirs: DiagDir[] = [];
 
-  const recurse = (pos: Pos, stack: CheckerPiece[], offBoard: boolean) => {
+  const recurse = (pos: Pos, stack: CheckerPiece[], onTransient: boolean) => {
     const last = dirs.length > 0 ? dirs[dirs.length - 1] : null;
     for (const d of captainDiagDirs(stack)) {
       if (last !== null && isReverse(last, d)) {
@@ -207,9 +207,8 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
       if (step.outcome === 'suicide') {
         visit.onComplete?.([...dirs]);
       } else if (step.outcome === 'beyond') {
-        // Q14 as revised 2026-12-17: the chain goes on from the landing point, as if the board went on; the piece
-        // comes back to its return square only when the move ends.
-        recurse(step.landing, nextStack, true);
+        // Q14 as corrected 2026-12-28: a landing past the ring ends the chain; the stack comes back to its return square.
+        visit.onComplete?.([...dirs]);
       } else {
         recurse(step.landing, nextStack, step.outcome === 'transient');
       }
@@ -221,11 +220,11 @@ function exploreChains(board: Cell[], from: Sq, dist: number, visit: ChainVisito
     if (dirs.length === 0) {
       return;
     }
-    // Ending here: always allowed off the board, on a transient square (Q13) or past the ring (Q14); on the board
-    // only when no capture of normal checkers' shape forces the chain on (clarification G as corrected 2026-12-19).
-    // Such a capture forces the chain only when the jump at the locked distance in its direction is legal (a suicide
-    // counts); a forced chain may then go on in any direction at that distance (Q21).
-    const forced = !offBoard
+    // Ending here: always allowed on a transient square (Q13); on the board only when no capture of normal checkers'
+    // shape forces the chain on (clarification G as corrected 2026-12-19). Such a capture forces the chain only when
+    // the jump at the locked distance in its direction is legal (a suicide counts); a forced chain may then go on in
+    // any direction at that distance (Q21).
+    const forced = !onTransient
       && standardCaptureDirs(board, pos.f, pos.r, stack, last).some((d) => jumpOnce(board, pos, d, dist) !== null);
     if (!forced) {
       visit.onComplete?.([...dirs]);
@@ -275,7 +274,7 @@ export function traceJump(boardIn: Cell[], m: JumpMove, singlePromotion = false)
     if (step === null) {
       throw new IllegalMoveError('Impossible jump');
     }
-    if (i < m.dirs.length - 1 && step.outcome === 'suicide') {
+    if (i < m.dirs.length - 1 && (step.outcome === 'suicide' || step.outcome === 'beyond')) {
       throw new IllegalMoveError('The chain ended before this jump');
     }
     for (const s of step.captured) {
@@ -379,7 +378,7 @@ export function traceOrtho(board: Cell[], m: OrthoMove): OrthoTrace {
   return { path, captured, end: 'returned', finalSq: sq(last.f, last.r) };
 }
 
-function stepMoves(board: Cell[], from: Sq, out: CheckersMove[]): void {
+function stepMoves(board: Cell[], from: Sq, out: CheckersMove[], allowDouble: boolean): void {
   const stack = stackOf(board, from);
   if (!stack) {
     return;
@@ -407,7 +406,7 @@ function stepMoves(board: Cell[], from: Sq, out: CheckersMove[]): void {
       }
     }
   }
-  if (r0 === CHECKERS_BACK_RANK && !stack[stack.length - 1].king) {
+  if (allowDouble && r0 === CHECKERS_BACK_RANK && !stack[stack.length - 1].king) {
     for (const d of CHECKERS_FORWARD_DIAG) {
       const [df, dr] = DIAG[d];
       if (!onBoard(f0 + 2 * df, r0 + 2 * dr) || board[sq(f0 + df, r0 + dr)] !== null) {
@@ -434,11 +433,12 @@ function isCapture(board: Cell[], m: CheckersMove): boolean {
 export function checkersMoves(s: GameState): CheckersMove[] {
   const board = s.board.slice();
   const all: CheckersMove[] = [];
+  const allowDouble = s.options.variants?.noBackRankDouble !== true;
   for (let from = 0; from < 100; from++) {
     if (!stackOf(board, from) || isTransient(fileOf(from), rankOf(from))) {
       continue;
     }
-    stepMoves(board, from, all);
+    stepMoves(board, from, all, allowDouble);
     all.push(...jumpMoves(board, from));
     all.push(...orthoMoves(board, from));
   }
