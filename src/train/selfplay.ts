@@ -51,7 +51,7 @@ export interface SelfPlayOptions {
 /** A material lead (in `evaluate` units) that decides a capped game; anything closer is a draw. */
 const ADJUDICATE_MARGIN = 1.5;
 
-function blob(arrays: ArrayBufferView[]): string {
+export function blob(arrays: ArrayBufferView[]): string {
   const bytes = Buffer.concat(arrays.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
   return deflateSync(bytes).toString('base64');
 }
@@ -89,7 +89,7 @@ export function decodeMoveBlob(text: string, count: number): MoveBatch {
   };
 }
 
-function adjudicate(s: GameState): Side | 'draw' {
+export function adjudicate(s: GameState): Side | 'draw' {
   const score = evaluate(s);
   if (score > ADJUDICATE_MARGIN) {
     return 'chess';

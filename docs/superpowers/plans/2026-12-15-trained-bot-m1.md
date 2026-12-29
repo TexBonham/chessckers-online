@@ -237,12 +237,12 @@ it into training samples (Task 6), per spec §4.
 
 | Milestone | Plan covers | Needs first |
 | --- | --- | --- |
-| M2 Supervised start | Machine survey (confirm the RTX 5080 Ti with `nvidia-smi`, memory, disk, Python and CUDA versions; OneDrive inactive) and a training folder outside OneDrive; convert arena games (search bot's choices, results) into samples; first real training run; arena gate vs Easy; first balance report | M1 |
+| M2 Supervised start | Machine survey (confirm the RTX 5070 Ti with `nvidia-smi`, memory, disk, Python and CUDA versions; OneDrive inactive) and a training folder outside OneDrive; convert arena games (search bot's choices, results) into samples; first real training run; arena gate vs Easy; first balance report | M1 |
 | M3 Self-play loop | Parallel self-play workers, batched leaf evaluation, generation gating in the arena; each generation writes a checkpoint and a completion marker, so a reboot resumes from the last finished one; runs until Tex stops it; a status file the supervising session reads | M2 model |
 | M4 Browser | onnxruntime-web in the bot worker, lazy model download, "Trained" in Play vs computer, phone timing | a model worth shipping |
 | M5 Balance reports | Per-generation stats: win rate by side, game length, use of stacks, suicide, off-board and sideways moves | M3 running |
 
 ## Settled (spec §5, 2026-12-15)
-Training runs on Tex's Windows machine (RTX 5080 Ti, kept free during runs, nothing stored in OneDrive), supervised by
+Training runs on Tex's Windows machine (RTX 5070 Ti, kept free during runs, nothing stored in OneDrive), supervised by
 a Claude session; balance reports at every milestone; training continues until stopped; a slower, stronger
 "Hard (Trained)" is fine on phones.
