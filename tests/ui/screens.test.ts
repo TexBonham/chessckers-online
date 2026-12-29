@@ -72,11 +72,11 @@ describe('rule variants in the lobby and the game screen (2026-12-22)', () => {
     return { root, net };
   }
 
-  it('both forms offer the three rules, all off', () => {
+  it('both forms offer the four rules, all off', () => {
     const { root } = lobbyWith([]);
     for (const form of ['.new-game', '.vs-computer']) {
       const boxes = [...root.querySelectorAll<HTMLInputElement>(`${form} input[name="rule"]`)];
-      expect(boxes.map((b) => b.value)).toEqual(['singlePromotion', 'pawnMiddleKings', 'oneMoveOpening']);
+      expect(boxes.map((b) => b.value)).toEqual(['singlePromotion', 'pawnMiddleKings', 'oneMoveOpening', 'noBackRankDouble']);
       expect(boxes.every((b) => !b.checked)).toBe(true);
       expect(root.querySelector(form)!.textContent).toContain('One crown per arrival');
     }

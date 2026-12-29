@@ -379,7 +379,7 @@ export function traceOrtho(board: Cell[], m: OrthoMove): OrthoTrace {
   return { path, captured, end: 'returned', finalSq: sq(last.f, last.r) };
 }
 
-function stepMoves(board: Cell[], from: Sq, out: CheckersMove[]): void {
+function stepMoves(board: Cell[], from: Sq, out: CheckersMove[], allowDouble: boolean): void {
   const stack = stackOf(board, from);
   if (!stack) {
     return;
@@ -407,7 +407,7 @@ function stepMoves(board: Cell[], from: Sq, out: CheckersMove[]): void {
       }
     }
   }
-  if (r0 === CHECKERS_BACK_RANK && !stack[stack.length - 1].king) {
+  if (allowDouble && r0 === CHECKERS_BACK_RANK && !stack[stack.length - 1].king) {
     for (const d of CHECKERS_FORWARD_DIAG) {
       const [df, dr] = DIAG[d];
       if (!onBoard(f0 + 2 * df, r0 + 2 * dr) || board[sq(f0 + df, r0 + dr)] !== null) {
@@ -434,11 +434,12 @@ function isCapture(board: Cell[], m: CheckersMove): boolean {
 export function checkersMoves(s: GameState): CheckersMove[] {
   const board = s.board.slice();
   const all: CheckersMove[] = [];
+  const allowDouble = s.options.variants?.noBackRankDouble !== true;
   for (let from = 0; from < 100; from++) {
     if (!stackOf(board, from) || isTransient(fileOf(from), rankOf(from))) {
       continue;
     }
-    stepMoves(board, from, all);
+    stepMoves(board, from, all, allowDouble);
     all.push(...jumpMoves(board, from));
     all.push(...orthoMoves(board, from));
   }

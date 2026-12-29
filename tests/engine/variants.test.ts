@@ -82,6 +82,16 @@ describe('rule variants (2026-12-22): absent or off means the standard rules', (
     expect(stackAt(replayed, 'd7')).toBe('p');
   });
 
+  it('no back-rank double: a back-rank pawn keeps its one-square steps but loses the two-square move (2026-12-28)', () => {
+    const pieces = { c8: 'p', h1: 'K' };
+    const fromC8 = (variants: RuleVariants, kind: string) => legalMoves(position(pieces, { ...withRules(variants), sideToMove: 'checkers' }))
+      .filter((m) => m.side === 'checkers' && m.from === at('c8') && m.kind === kind);
+    expect(fromC8({}, 'double')).toHaveLength(2);
+    expect(fromC8({ noBackRankDouble: true }, 'double')).toHaveLength(0);
+    expect(fromC8({ noBackRankDouble: true }, 'step')).toEqual(fromC8({}, 'step'));
+    expect(fromC8({}, 'step')).toHaveLength(2);
+  });
+
   it('the three variants combine', () => {
     const s = newGame({ chessColour: 'white', variants: { singlePromotion: true, pawnMiddleKings: true, oneMoveOpening: true } });
     expect(s.chessMovesLeft).toBe(1);
@@ -94,7 +104,8 @@ describe('rule variant helpers', () => {
   it('activeVariants keeps only the variants that are on, and is undefined for the standard rules', () => {
     expect(activeVariants(undefined)).toBeUndefined();
     expect(activeVariants({})).toBeUndefined();
-    expect(activeVariants({ singlePromotion: false, pawnMiddleKings: false, oneMoveOpening: false })).toBeUndefined();
+    expect(activeVariants({ singlePromotion: false, pawnMiddleKings: false, oneMoveOpening: false, noBackRankDouble: false })).toBeUndefined();
+    expect(activeVariants({ noBackRankDouble: true })).toEqual({ noBackRankDouble: true });
     expect(activeVariants({ singlePromotion: true, pawnMiddleKings: false })).toEqual({ singlePromotion: true });
     expect(activeVariants({ singlePromotion: true, pawnMiddleKings: true, oneMoveOpening: true }))
       .toEqual({ singlePromotion: true, pawnMiddleKings: true, oneMoveOpening: true });
@@ -114,8 +125,9 @@ describe('rule variant helpers', () => {
     expect(variantsToQuery(undefined)).toBe('');
     expect(variantsToQuery({ singlePromotion: false })).toBe('');
     expect(variantsToQuery({ singlePromotion: true, pawnMiddleKings: true, oneMoveOpening: true })).toBe('one-crown,pawn-kings,one-move');
-    for (let bits = 0; bits < 8; bits++) {
-      const v = { singlePromotion: (bits & 1) > 0, pawnMiddleKings: (bits & 2) > 0, oneMoveOpening: (bits & 4) > 0 };
+    expect(variantsToQuery({ noBackRankDouble: true, pawnMiddleKings: true })).toBe('pawn-kings,no-double');
+    for (let bits = 0; bits < 16; bits++) {
+      const v = { singlePromotion: (bits & 1) > 0, pawnMiddleKings: (bits & 2) > 0, oneMoveOpening: (bits & 4) > 0, noBackRankDouble: (bits & 8) > 0 };
       expect(variantsFromQuery(variantsToQuery(v))).toEqual(activeVariants(v));
     }
     expect(variantsFromQuery(null)).toBeUndefined();
@@ -129,5 +141,7 @@ describe('rule variant helpers', () => {
     expect(describeVariants({ oneMoveOpening: true, singlePromotion: true }))
       .toEqual(['One crown per arrival', 'Chess opens with one move']);
     expect(describeVariants({ pawnMiddleKings: true })).toEqual(['d7 and e7 start as pawns']);
+    expect(describeVariants({ noBackRankDouble: true, singlePromotion: true }))
+      .toEqual(['One crown per arrival', 'No two-square move from the back rank']);
   });
 });
