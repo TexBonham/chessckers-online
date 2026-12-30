@@ -54,6 +54,12 @@ Browser: onnxruntime-web + the same MCTS → "Trained" bot
 | M4 Browser | onnxruntime-web, lazy model download, "Trained" option in Play vs computer | plays a move within 1 s on a laptop |
 | M5 Balance reports | per-generation stats for the designers | report produced from ≥ 1,000 self-play games |
 
+**M4 delivered (2026-12-29, issue #19):** gen-037 plays in the browser as "Trained bot" in Play vs computer.
+`onnxruntime-web` and the 2 MB model load only when it is picked, on one thread (GitHub Pages cannot enable WASM
+threads). Easy, Medium and Hard think 0.3 s, 1 s and 3 s per move like the other bots, up to 2,000 simulations; the
+trained bot does not ponder. Measured in headless Chrome on a two-core cloud machine: about 165 simulations a second,
+four times slower than `onnxruntime-node` on the same machine (so Hard reaches about 480 simulations there).
+
 ## 5. Settled questions (Tex, 2026-12-15)
 1. **The machine** is Tex's Windows box DESKTOP-M6EF151: NVIDIA RTX 5070 Ti 16 GB, Ryzen 7 9800X3D (8 cores / 16
    threads), 62 GB memory (confirmed with `nvidia-smi` and a survey on 2026-12-15). It is off most of the time and

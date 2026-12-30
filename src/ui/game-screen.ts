@@ -172,7 +172,7 @@ export function mountGame(root: HTMLElement, source: GameSource): () => void {
       return 'Waiting for an opponent to join.';
     }
     if (v.thinking) {
-      return 'Computer is thinking…';
+      return v.thinkingNote ?? 'Computer is thinking…';
     }
     const st = engineStatus(v.state);
     const side = v.state.sideToMove;

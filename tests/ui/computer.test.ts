@@ -393,3 +393,75 @@ describe('worker errors (2026-12-17)', () => {
     expect(describeWorkerError(new ErrorEvent('error'))).toBe('The computer stopped unexpectedly.');
   });
 });
+
+describe('the trained bot (2026-12-29)', () => {
+  it('is offered as an opponent, and the lobby starts it from a link', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    renderLobby(root, { configured: false });
+    const panel = root.querySelector('.vs-computer') as HTMLElement;
+    const select = panel.querySelector('select[name="bot"]') as HTMLSelectElement;
+    expect([...select.options].map((o) => [o.value, o.textContent])).toContainEqual(['trained', 'Trained bot']);
+    expect(panel.textContent).toContain('The trained bot');
+    select.value = 'trained';
+    (panel.querySelector('input[name="level"][value="easy"]') as HTMLInputElement).click();
+    click(panel.querySelector('[data-action="play-computer"]'));
+    expect(location.hash).toBe('#/computer?bot=trained&level=easy&side=chess');
+  });
+
+  it('reads and writes the trained bot in the link', () => {
+    expect(computerLink('trained', 'hard', 'checkers')).toBe('#/computer?bot=trained&level=hard&side=checkers');
+    expect(parseRoute('#/computer?bot=trained&level=hard&side=checkers')).toEqual({ name: 'computer', bot: 'trained', level: 'hard', side: 'checkers' });
+  });
+
+  it('says it is loading until its first move, then thinks as usual, and is named on the board', async () => {
+    const { think, release } = heldBot();
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    mountGame(root, computerSource({ bot: 'trained', level: 'hard', human: 'checkers', think, minThinkMs: 0 }));
+    await flush();
+    expect(root.querySelector('.status')!.textContent).toBe('Loading the trained bot… the first move takes a little longer.');
+    expect(root.textContent).toContain('Computer (Trained bot, Hard)');
+    await release();
+    expect(root.querySelector('.status')!.textContent).toBe('Your move');
+    const s = computerSource({ bot: 'trained', level: 'hard', human: 'chess', think: instantThink, minThinkMs: 0 });
+    expect(watch(s).latest().thinkingNote).toBeUndefined();
+  });
+
+  it('shows the plain thinking message once the bot has moved', async () => {
+    const { think, release } = heldBot();
+    const source = computerSource({ bot: 'trained', level: 'medium', human: 'checkers', think, minThinkMs: 0 });
+    const { latest } = watch(source);
+    await flush();
+    expect(latest().thinkingNote).toBe('Loading the trained bot… the first move takes a little longer.');
+    await release();
+    const s = latest().state;
+    const submitted = source.submit(legalMoves(s)[0], 0);
+    await flush();
+    expect(latest().thinking).toBe(true);
+    expect(latest().thinkingNote).toBeUndefined();
+    await release();
+    await submitted;
+  });
+
+  it('shows a failed load as the computer failing to move', async () => {
+    const think = async () => { throw new Error("Couldn't download the trained bot (HTTP 404). The game may have been updated: reload the page."); };
+    const source = computerSource({ bot: 'trained', level: 'easy', human: 'checkers', think, minThinkMs: 0 });
+    const { latest } = watch(source);
+    await flush();
+    await flush();
+    expect(latest().notice).toBe("The computer couldn't move: Couldn't download the trained bot (HTTP 404). The game may have been updated: reload the page.");
+    expect(latest().thinking).toBe(false);
+  });
+
+  it('never ponders, even on Hard', async () => {
+    const calls: string[] = [];
+    const ponder: Ponderer = { start: () => { calls.push('start'); }, stop: () => { calls.push('stop'); } };
+    const source = computerSource({ bot: 'trained', level: 'hard', human: 'chess', think: instantThink, minThinkMs: 0, ponder });
+    const { latest } = watch(source);
+    await source.submit(legalMoves(latest().state)[0], 0);
+    await flush();
+    await flush();
+    expect(calls.filter((c) => c === 'start')).toEqual([]);
+  });
+});

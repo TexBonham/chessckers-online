@@ -28,6 +28,8 @@ export interface GameView {
   notation: string[];
   /** Against the computer: it is choosing a move, so the board takes no input. */
   thinking?: boolean;
+  /** Against the computer, while it thinks: a status to show instead of the usual one, such as a bot still loading. */
+  thinkingNote?: string;
   /** Against the computer: there is a move of yours to take back. */
   canUndo?: boolean;
   /** A message to show above the move list, such as the computer failing to move. */
