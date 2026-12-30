@@ -1,7 +1,7 @@
 import type { RuleVariants, Side } from '../engine/types';
 import { variantsFromQuery, variantsToQuery } from '../engine/variants';
 
-export type BotKind = 'search' | 'mcts';
+export type BotKind = 'search' | 'mcts' | 'trained';
 export type BotLevel = 'easy' | 'medium' | 'hard';
 
 /** `start` is a position code (engine/position-code) to begin from instead of the opening. */
@@ -42,7 +42,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'computer') {
     const route: Extract<Route, { name: 'computer' }> = withStart({
       name: 'computer' as const,
-      bot: pick(q.get('bot'), ['search', 'mcts'] as const, 'search'),
+      bot: pick(q.get('bot'), ['search', 'mcts', 'trained'] as const, 'search'),
       level: pick(q.get('level'), ['easy', 'medium', 'hard'] as const, 'medium'),
       side: pick(q.get('side'), ['chess', 'checkers'] as const, 'chess'),
     }, q);

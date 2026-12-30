@@ -49,3 +49,4 @@ One row per main task, one per agent run. Archived rounds go to `docs/cost-log-a
 | 2026-12-28 | M2: best model gen-037 added to `models/` with a usage note | inline | ~30K | ~15 calls |
 | 2026-12-28 | Chains end at a landing past the ring (Q14 corrected); no-double variant run | inline | ~150K | ~45 calls; engine version 5, fixtures regenerated |
 | 2026-12-28 | M2: merge main (engine version 5) into trained-bot-m2; issue #19 for bringing the trained bot into the app | inline | ~60K | ~25 calls; gen-037 restamped to engine version 5, teacher fixture regenerated |
+| 2026-12-29 | Trained bot in the app (issue #19): browser loader, async worker, lobby option | inline | ~300K | ~85 calls; PR #16 merged first |

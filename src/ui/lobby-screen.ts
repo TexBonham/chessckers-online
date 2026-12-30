@@ -128,8 +128,9 @@ function computerPanel(): string {
     <label class="field">Opponent <select name="bot">
       <option value="search">Search bot</option>
       <option value="mcts">Monte Carlo bot</option>
+      <option value="trained">Trained bot</option>
     </select></label>
-    <p class="hint">The Search bot looks several moves ahead; the Monte Carlo bot plays out many quick games.</p>
+    <p class="hint">The Search bot looks several moves ahead; the Monte Carlo bot plays out many quick games. The trained bot learned from its own games and is the strongest; its first move waits for a 2 MB download.</p>
     <fieldset><legend>Difficulty</legend>
       <label><input type="radio" name="level" value="easy"> Easy</label>
       <label><input type="radio" name="level" value="medium" checked> Medium</label>

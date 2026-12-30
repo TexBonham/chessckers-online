@@ -31,7 +31,9 @@ export interface Ponderer {
   stop(): void;
 }
 
-const BOT_LABEL: Record<BotKind, string> = { search: 'Search', mcts: 'Monte Carlo' };
+const BOT_LABEL: Record<BotKind, string> = { search: 'Search', mcts: 'Monte Carlo', trained: 'Trained bot' };
+
+const TRAINED_LOADING = 'Loading the trained bot… the first move takes a little longer.';
 const LEVEL_LABEL: Record<BotLevel, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DEFAULT_MIN_THINK_MS = 400;
 
@@ -151,14 +153,24 @@ export function computerSource(o: ComputerOptions): GameSource {
     workerPonder = w.ponder;
   }
   let ponder: Ponderer | null = null;
-  if (o.level === 'hard') {
+  // The trained bot does not ponder (issue #19).
+  if (o.level === 'hard' && o.bot !== 'trained') {
     ponder = o.ponder ?? workerPonder;
   }
+  /** The trained bot downloads its model on its first move; every other bot is ready at once. */
+  let loaded = o.bot !== 'trained';
   const chooseMove = think;
   const computerName = `Computer (${BOT_LABEL[o.bot]}, ${LEVEL_LABEL[o.level]})`;
 
   const current = () => states[states.length - 1];
   const result = (): Result | null => manualResult ?? current().result;
+
+  const thinkingNote = (): string | undefined => {
+    if (thinking && !loaded) {
+      return TRAINED_LOADING;
+    }
+    return undefined;
+  };
 
   const view = (): GameView => {
     const players = { chess: 'You', checkers: 'You' };
@@ -171,6 +183,7 @@ export function computerSource(o: ComputerOptions): GameSource {
       state: current(), moves: [...moves], mySides: [o.human], players, status, result: result(), drawOffer: null,
       clock: null, integrityOk: true, gameId: null, isCreator: true, notation: [...notation], thinking,
       canUndo: !thinking && moves.some((m) => m.side === o.human), notice,
+      thinkingNote: thinkingNote(),
     };
   };
   const emit = () => listener?.(view());
@@ -216,6 +229,7 @@ export function computerSource(o: ComputerOptions): GameSource {
         if (mine !== generation) {
           return;
         }
+        loaded = true;
         play(m as Move);
       } catch (e) {
         if (mine === generation) {

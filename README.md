@@ -21,7 +21,7 @@ and playtesters. Anyone with the link can play: no accounts, no installs.
 | Rules engine | `src/engine/` | Pure TypeScript. The only place a rule lives. |
 | Online layer | `src/net/` | Firebase anonymous sign-in + Firestore. Pure document logic in `game-logic.ts`. |
 | Screens | `src/ui/` | Vanilla DOM + an SVG board. Input is a pure controller over the engine's legal moves. |
-| Computer opponents | `src/bot/` | Search and Monte Carlo bots on a fast path beside the engine (`src/engine/fast.ts`); in the browser they run in a Web Worker. |
+| Computer opponents | `src/bot/` | Search and Monte Carlo bots on a fast path beside the engine (`src/engine/fast.ts`), and the trained bot (`src/bot/trained-web.ts`, model in `models/`); in the browser they run in a Web Worker. |
 | Security rules | `firestore.rules` | Enforce seats, turn order, the move log and final results. Clients are trusted for game legality. |
 
 Each move is stored twice: in a move log (`games/{id}/moves/{n}`, the source of truth) and as a snapshot on the game.
@@ -55,16 +55,19 @@ CI runs `npm test`, the build, the rules tests and the two-player test on every 
 
 ## Computer opponents
 
-| Level | Search bot | Monte Carlo bot |
-| --- | --- | --- |
-| Easy | best move one move deep, random among near-best | 0.3 s per move |
-| Medium | 1 s per move | 1 s per move |
-| Hard | 3 s per move | 3 s per move |
+| Level | Search bot | Monte Carlo bot | Trained bot |
+| --- | --- | --- | --- |
+| Easy | best move one move deep, random among near-best | 0.3 s per move | 0.3 s per move |
+| Medium | 1 s per move | 1 s per move | 1 s per move |
+| Hard | 3 s per move | 3 s per move | 3 s per move, at most 2,000 simulations |
 
 - **Search** (`src/bot/search.ts`): alpha-beta with iterative deepening, a transposition table, move ordering and a
   capture-only extension so it doesn't stop mid-exchange.
 - **Monte Carlo** (`src/bot/mcts.ts`): tree search over short greedy playouts, scored by the evaluation. Its
   `prior`/`value` hooks are where a self-trained network will plug in.
+- **Trained bot** (`src/bot/trained-web.ts`): the network `models/gen-037.onnx` (see `models/README.md`) guiding the
+  Monte Carlo tree search, run in the browser with `onnxruntime-web` on one thread. The runtime and the 2 MB model load
+  only when it is picked, on its first move. At 2,000 simulations it scored 83% against Hard Search.
 - **Evaluation** (`src/bot/evaluate.ts`): the strategy guide's point values, threats, the four-corners race and checkers'
   progress; every weight is a named constant in `WEIGHTS`.
 - **Arena** (`npm run arena`): both bots play both sides with fixed seeds, games capped at 300 moves (a draw). It prints
