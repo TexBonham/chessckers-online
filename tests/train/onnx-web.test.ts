@@ -9,6 +9,10 @@ import type { NetMeta } from '../../src/train/net-core';
 import { loadWebNet, webNetFromBytes, type WebNetDeps } from '../../src/train/net-web';
 import { busiestPosition, rookCapturePosition } from './positions';
 
+// One thread, as the page runs it: left to choose, the runtime tries threads on a machine with more cores, and
+// those cannot start under Node.
+ortWeb.env.wasm.numThreads = 1;
+
 const expected: { logits: number[]; value: number }[] = JSON.parse(
   readFileSync(join('tests', 'train', 'fixtures', 'dummy-expected.json'), 'utf8'),
 );
